@@ -2,9 +2,23 @@ import {useRef} from 'react'
 import {clock,context,day,shortDate,type Intake,type Assignment,type Schedule,type Resource} from './data'
 import {Command} from './Intake'
 
-const bundles:Record<string,string[]>={
-  drill:['tractor','drill','operator'],rotavator:['tractor','rotavator','operator'],
-  combine:['combine','operator'],reaper:['reaper','operator'],tool:['tool']
+function ResourceChoices({kind,data,toolType,selected}:{kind:string,data:Schedule,toolType:string|null,selected?:number}){
+  const items=data.items.filter(unit=>unit.kind===kind && (!toolType||unit.code.startsWith(toolType)))
+  const operator=kind==='operator'
+  const label=operator?'Operator':data.equipment_types.find(type=>type.code===kind)?.name ?? kind
+  const options=(units:Resource[])=>units.map(unit=>
+    <option key={unit.id} value={unit.id} disabled={unit.status==='inactive'}>
+      {unit.code} · {unit.status==='available'?'Free':'Check times'}
+    </option>)
+  return <label>{label}
+    <select name="resource" required defaultValue={selected??''}>
+      <option value="">Choose {label}</option>
+      {operator ? options(items) : data.equipment_types.filter(type=>type.active).map(type=>{
+        const units=items.filter(unit=>unit.equipment_type===type.code)
+        return units.length>0 && <optgroup key={type.code} label={type.name}>{options(units)}</optgroup>
+      })}
+    </select>
+  </label>
 }
 function local(value:string){
   return new Date(Date.parse(value)+330*60000).toISOString().slice(0,16)
@@ -27,7 +41,7 @@ export function FreeTimes({data,unit}:{data:Schedule,unit:Resource}){
   return <small>{ranges.length?'Free '+ranges.join(', '):'No free time'}</small>
 }
 
-export function Booking({row,items,move}:{row:Intake,items:Resource[],move?:Assignment}){
+export function Booking({row,data,move}:{row:Intake,data:Schedule,move?:Assignment}){
   const selectedDay=useRef(day)
   const plan=move??context.labels[row.id]
   if(!plan)return <p>Refresh to load the latest booking details.</p>
@@ -56,12 +70,8 @@ export function Booking({row,items,move}:{row:Intake,items:Resource[],move?:Assi
     <Command path={url+'/reserve/'} action={move?'Save move':'Reserve'} values={{version:row.version}}>
       <label>Work starts (IST)<input type="datetime-local" name="start" required min={local(row.desired!)}
         max={local(row.latest!)} defaultValue={local(move?.start??row.desired!)}/></label>
-      {bundles[row.service!].map(kind=><label key={kind}>{kind[0].toUpperCase()+kind.slice(1)}
-        <select name="resource" required defaultValue={move?.codes[kind]??''}>
-          <option value="">Choose {kind}</option>
-          {items.filter(u=>u.kind===kind && (!plan.tool_type||u.code.startsWith(plan.tool_type))).map(u=>
-            <option key={u.id} value={u.id} disabled={u.status==='inactive'}>{u.code} · {u.status==='available'?'Free':'Check times'}</option>)}
-        </select></label>)}
+      {data.bundles[row.service!].map(kind=><ResourceChoices key={kind} kind={kind} data={data}
+        toolType={plan.tool_type} selected={move?.codes[kind]}/>)}
     </Command>}
     <details><summary>Cancel request</summary>
       <Command path={url+'/cancel/'} action="Confirm cancellation" values={{version:row.version}}>
@@ -83,7 +93,7 @@ export function Followups(){
   </section>
 }
 
-export function Reservations({items}:{items:Resource[]}){
+export function Reservations({data}:{data:Schedule}){
   if(!context.assignments.length&&!context.overruns.length)return null
   return <section className="panel assignments">
     {context.overruns.map(id=><p role="alert" key={id}>Request #{id} is past its slot. Check the active work before handoff.</p>)}
@@ -94,7 +104,7 @@ export function Reservations({items}:{items:Resource[]}){
         <summary>Earlier requests at this time · current check ({r.earlier.length})</summary>
         {r.earlier.map(reason=><small key={reason}>{reason}</small>)}
       </details>}
-      <Booking row={r} move={r} items={items}/>
+      <Booking row={r} move={r} data={data}/>
     </details>)}
   </section>
 }

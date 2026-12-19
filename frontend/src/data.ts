@@ -15,15 +15,28 @@ export interface Intake {
   crop: string | null
 }
 
+export interface EquipmentType {
+  id: number
+  code: string
+  name: string
+  behavior: string
+  position: number
+  active: boolean
+  version: number
+}
+
 export interface Resource {
   id: number
   code: string
   kind: string
+  equipment_type: string | null
   status: 'available' | 'reserved' | 'leave' | 'inactive'
 }
 
 export interface Schedule {
   items: Resource[]
+  equipment_types: EquipmentType[]
+  bundles: Record<string,string[]>
   slots: {resource:number, request:number|null, reason:string, start:string, end:string}[]
   queue: Intake[]
 }

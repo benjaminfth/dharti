@@ -4,13 +4,18 @@ from uuid import uuid4
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from desk.models import Event, Resource
+from desk.models import EquipmentType, Event, Request, Resource, Slot
 from .dispatch import DispatchCase
 
 
 class SettingsTests(DispatchCase):
     def setUp(self):
         super().setUp()
+        # TransactionTestCase flushes the data migration's rows between tests.
+        for code, name, position in (("tractor", "Tractor", 10), ("rotavator", "Rotavator", 20),
+                                     ("tool", "Tool", 60)):
+            EquipmentType.objects.get_or_create(code=code, defaults={
+                "name": name, "behavior": code, "position": position})
         self.client.force_login(self.owner)
         self.new = {"username": "sample", "name": "Test operator", "code": "OP15",
                     "phone": "", "role": "F", "password": token_urlsafe(18)}
@@ -74,6 +79,72 @@ class SettingsTests(DispatchCase):
         self.assertEqual(self.post(f"{path}26/", disable).status_code, 404)
         self.assertEqual(self.reserve().status_code, 200)
         self.assertEqual(self.post(f"{path}1/", disable).status_code, 409)
+
+    def test_equipment_type_is_configured_and_replayed(self):
+        path = "/settings/equipment-types/"
+        kind = {"code": "demo-tractor", "name": "Demo tractor", "behavior": "tractor", "position": 1}
+        self.assertEqual(self.post(path, {**kind, "behavior": "power-tiller"}).status_code, 400)
+        self.assertEqual(self.post(path, {k: v for k, v in kind.items() if k != "behavior"}).status_code, 400)
+        self.assertEqual(self.post(path, {**kind, "code": "operator"}).status_code, 400)
+        key = uuid4()
+        ack = self.post(path, kind, key).json()
+        self.assertEqual(self.post(path, kind, key).json(), ack)
+        self.assertEqual(self.post(path, {**kind, "name": "Different"}, key).status_code, 409)
+        self.assertEqual(self.post(path, kind).json()["code"], "duplicate_reference")
+        self.assertEqual(Event.objects.filter(action="create_equipment_type").count(), 1)
+        self.assertEqual(self.client.get("/api/settings/").json()["equipment_types"][0]["code"], kind["code"])
+        unit = self.post("/settings/resources/", {"code": "TEST-01", "kind": kind["code"]}).json()["id"]
+        board = f"/api/board/?day={self.start.date()}&equipment_type={kind['code']}"
+        item, = self.client.get(board).json()["items"]
+        self.assertEqual((item["id"], item["kind"], item["equipment_type"]), (unit, "tractor", kind["code"]))
+        self.assertEqual(self.reserve(resources=[unit, 12, 26]).status_code, 200)
+        self.assertTrue(Slot.objects.filter(request=self.row, resource_id=unit, released=None).exists())
+
+    def test_equipment_type_rename_deactivation_and_history(self):
+        row = EquipmentType.objects.get(code="rotavator")
+        path = f"/settings/equipment-types/{row.pk}/"
+        change = {"name": "Demo cultivator", "position": 1, "active": True, "version": row.version}
+        self.assertEqual(self.reserve().status_code, 200)
+        resource_ids = list(Slot.objects.filter(request=self.row).values_list("resource_id", flat=True))
+        self.assertEqual(self.post(path, change).status_code, 200)
+        self.assertEqual(self.post(path, change).json()["code"], "stale_version")
+        self.row.refresh_from_db()
+        self.assertEqual((self.row.service, self.row.rate, self.row.state), ("rotavator", 1000, "reserved"))
+        self.assertCountEqual(Slot.objects.filter(request=self.row).values_list("resource_id", flat=True),
+                              resource_ids)
+
+        deactivate = {**change, "version": 2, "active": False}
+        result = self.post(path, deactivate)
+        self.assertEqual(result.json()["code"], "slot_taken")
+        self.assertIn("move or cancel", result.json()["message"])
+        self.assertEqual(self.post("/requests/41/cancel/", {"version": self.row.version,
+                                                           "reason": "Synthetic"}).status_code, 200)
+        self.assertEqual(self.post(path, deactivate).status_code, 200)
+        self.assertEqual(self.post("/settings/resources/", {"code": "TEST-02", "kind": "rotavator"}).status_code, 422)
+        snapshot = self.client.get("/api/settings/").json()
+        self.assertIn(12, [unit["id"] for unit in snapshot["resources"]])
+        self.assertEqual(snapshot["equipment_types"][0]["name"], change["name"])
+        board = self.client.get(f"/api/board/?day={self.start.date()}&equipment_type=rotavator").json()
+        self.assertEqual({unit["status"] for unit in board["items"]}, {"inactive"})
+        new_request = Request.objects.create(
+            farmer=self.row.farmer, plot=self.row.plot, phone=self.row.phone, crop=self.row.crop,
+            channel="call", service=self.row.service, rate=self.row.rate, desired=self.start,
+            latest=self.row.latest, duration=self.row.duration, travel=self.row.travel, state="queued")
+        rejected = self.post(f"/requests/{new_request.pk}/reserve/", {
+            "version": new_request.version, "resources": self.ids, "start": self.start.isoformat()})
+        self.assertEqual(rejected.json()["code"], "slot_taken")
+
+    def test_equipment_type_requires_owner_and_csrf(self):
+        from django.test import Client
+
+        path = "/settings/equipment-types/"
+        kind = {"code": "demo-drill", "name": "Demo drill", "behavior": "drill", "position": 1}
+        self.client.force_login(self.staff)
+        self.assertEqual(self.post(path, kind).status_code, 403)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        self.assertEqual(client.post(path, kind, content_type="application/json",
+                                     headers={"Idempotency-Key": str(uuid4())}).status_code, 403)
 
     def test_village_snapshots(self):
         from desk.models import Plot

@@ -51,3 +51,4 @@ Each ticket gets its own branch. A00 covers local tooling and empty Django packa
 | A21 | Village conversion factors | Earlier plots retain their snapshot |
 | A22 | Business identity and standard rates | Only future intake uses new terms |
 | A23 | Audit view | Owner-only, paged and free of payloads |
+| A24 | Equipment types | Owner can manage a shared equipment catalog while existing resource roles and bookings retain their behavior. See the [configuration backlog](business-configuration.md). |

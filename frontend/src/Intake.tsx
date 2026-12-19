@@ -18,7 +18,7 @@ export function Command({path,action,children,values={},done=()=>location.reload
     for(const [key,value] of new FormData(form)){
       if(!value && !['phone','factor'].includes(key))continue
       if(['desired','latest','start','end'].includes(key))data[key]=value+':00+05:30'
-      else if(['farmer','village','plot','duration','travel','id'].includes(key))data[key]=Number(value)
+      else if(['farmer','village','plot','duration','travel','id','position'].includes(key))data[key]=Number(value)
       else if(key==='active')data[key]=value==='true'
       else data[key]=String(value)
     }

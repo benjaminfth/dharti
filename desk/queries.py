@@ -7,7 +7,8 @@ from django.utils import timezone
 
 from .booking import earlier_requests
 from .notices import key as notice_key
-from .bundles import unavailable
+from .bundles import KINDS, unavailable
+from .catalog import equipment_types, matches_equipment_type
 from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village
 
 
@@ -40,10 +41,12 @@ def intake(row):
     }
 
 
-def board(day, kind):
+def board(day, kind, equipment_type=None):
     resources = Resource.objects.order_by("kind", "pk")
     if kind:
         resources = resources.filter(kind=kind)
+    if equipment_type:
+        resources = resources.filter(matches_equipment_type(equipment_type))
     occupied = Slot.objects.filter(
         released=None, resource__in=resources, end__gt=midnight(day),
         start__lt=midnight(day + timedelta(days=1)),
@@ -53,13 +56,17 @@ def board(day, kind):
     busy.update({slot["resource"]: "leave" for slot in slots if slot["reason"] == "leave"})
     resources = list(resources.select_related("operator"))
     blocked = unavailable([u.pk for u in resources])
+    types = equipment_types()
+    inactive = {row["code"] for row in types if not row["active"]}
     items = [
-        {"id": row.pk, "code": row.code, "kind": row.kind,
+        {"id": row.pk, "code": row.code, "kind": row.kind, "equipment_type": row.type_code,
          "status": busy.get(row.pk, "available") if row.active and row.pk not in blocked
+         and row.type_code not in inactive
          and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources
     ]
-    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)]}
+    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)],
+            "equipment_types": types, "bundles": KINDS}
 
 
 def dashboard_context(day):
