@@ -21,6 +21,7 @@ COPY config/ config/
 COPY shared/ shared/
 COPY desk/ desk/
 COPY field/ field/
+COPY ledger/ ledger/
 COPY templates/ templates/
 COPY --from=desktop /build/static/shared/dist/ static/shared/dist/
 RUN mkdir /app/staticfiles && chown 10001:10001 /app/staticfiles
