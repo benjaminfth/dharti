@@ -48,6 +48,7 @@ def foreign(model, **kwargs):
 
 
 class Village(Record):
+    version = models.PositiveIntegerField(default=1)
     district = models.CharField(max_length=255)
     name = models.CharField(max_length=255)
     factor = quantity(null=True)

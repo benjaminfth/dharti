@@ -73,3 +73,13 @@ class SettingsTests(DispatchCase):
         self.assertEqual(self.post(f"{path}26/", disable).status_code, 404)
         self.assertEqual(self.reserve().status_code, 200)
         self.assertEqual(self.post(f"{path}1/", disable).status_code, 409)
+
+    def test_village_snapshots(self):
+        from desk.models import Plot
+        path = "/settings/villages/"
+        data = {"district": "Indore", "name": "New village", "factor": ""}
+        self.assertEqual(self.post(path, data).status_code, 200)
+        self.assertEqual(self.post(path, data).status_code, 409)
+        plot = Plot.objects.get(pk=1)
+        self.assertEqual(self.post(path+"1/", {"version": 1, "factor": "0.50"}).status_code, 200)
+        self.assertEqual(Plot.objects.get(pk=1).acres, plot.acres)

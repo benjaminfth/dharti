@@ -9,10 +9,11 @@ const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
 type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
-type Snapshot={resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
+type Snapshot={villages?:{id:number,name:string,district:string,factor:string,version:number}[];
+  resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
   operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
   employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees',resources:'Equipment',leave:'Leave'}
+const sections:Record<string,string>={employees:'Employees',villages:'Villages',resources:'Equipment',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -112,6 +113,26 @@ function Equipment({rows}:{rows:NonNullable<Snapshot['resources']>}){
   </>
 }
 
+function Villages({rows}:{rows:NonNullable<Snapshot['villages']>}){
+  const [query,set]=useState('')
+  const factor=(value='')=><label>Acres per bigha<input name="factor" inputMode="decimal" defaultValue={value} placeholder="Unverified"/></label>
+  return <>
+    <section className="panel"><div className="panelHeading"><h2>Add village</h2></div>
+      <Command path="/settings/villages/" action="Add village">
+        <label>District<input name="district" required/></label><label>Village name<input name="name" required/></label>{factor()}
+      </Command>
+      <p>Leave the factor blank until verified. Existing plots keep their original acreage.</p>
+    </section>
+    <section className="panel"><div className="panelHeading"><h2>Village directory</h2>
+      <SearchField value={query} set={set} placeholder="Search village or district"/></div>
+      {rows.filter(r=>(r.name+' '+r.district).toLowerCase().includes(query.toLowerCase())).map(r=><details className="simple" key={r.id}>
+        <summary>{r.name}, {r.district}<small>{r.factor?Number(r.factor)+' ac/bigha':'Acres only'}</small><ChevronDown size={16}/></summary>
+        <Command path={'/settings/villages/'+r.id+'/'} values={{version:r.version}} action="Update factor">{factor(r.factor)}</Command>
+      </details>)}
+    </section>
+  </>
+}
+
 export function Settings(){
   const [section,show]=useState(location.hash.slice(1))
   const [page,go]=useState(1)
@@ -129,6 +150,7 @@ export function Settings(){
       <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}</div>}
     {current==='leave' && <Leave data={data}/>}
     {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
+    {current==='villages' && data.villages && <Villages rows={data.villages}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>
 }

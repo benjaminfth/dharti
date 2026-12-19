@@ -10,6 +10,7 @@ from .commands import integer, invalid, read_object
 from .employees import create_employee, employees, edit_employee
 from .roster import book_leave, release_leave, roster
 from .catalog import activate_unit, equipment, register_unit
+from .catalog import save_village, villages
 from .views import dashboard, filters
 
 
@@ -27,6 +28,7 @@ def settings_data(request):
     result = roster()
     if role == "O":
         result["resources"] = equipment()
+        result["villages"] = villages()
         result["employees"] = list(employees())
     return JsonResponse(result)
 
@@ -74,5 +76,7 @@ urlpatterns = [
     change("leave/<int:id>/release/", release_leave, "version", "DO"),
     change("resources/", register_unit, "code kind"),
     change("resources/<int:id>/", activate_unit, "version active"),
+    change("villages/", save_village, "district name factor"),
+    change("villages/<int:id>/", save_village, "version factor"),
     change("employees/", create_employee, "username name code phone role password"),
 ]

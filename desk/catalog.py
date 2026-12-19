@@ -1,10 +1,11 @@
 import re
+from decimal import Decimal
 
 from shared.commands import check_version
 from shared.errors import Problem
 from .commands import invalid
 from .employees import protect_work
-from .models import Employee, Resource, SERVICES
+from .models import Employee, Resource, SERVICES, Village
 
 
 def equipment():
@@ -36,3 +37,28 @@ def activate_unit(actor, pk, data):
     unit.version += 1
     unit.save(update_fields=["active", "version"])
     return pk, "active" if unit.active else "disabled"
+
+
+def villages():
+    return [{"id": v.pk, "name": v.name, "district": v.district, "version": v.version,
+             "factor": str(v.factor) if v.factor else ""}
+            for v in Village.objects.order_by("district", "name")]
+
+
+def save_village(actor, pk, data):
+    factor = data["factor"]
+    if factor and (not re.fullmatch(r"[0-9]{1,10}(?:\.[0-9]{1,6})?", factor) or Decimal(factor) <= 0):
+        raise Problem(422, "invalid_measurement", "Use a positive conversion factor or leave it blank.")
+    if pk:
+        village = Village.objects.filter(pk=pk).first()
+        if not village:
+            raise Problem(404, "not_found", "Village unavailable.")
+        check_version(village, data["version"])
+        village.version += 1
+    else:
+        if Village.objects.filter(name__iexact=data["name"], district__iexact=data["district"]).exists():
+            raise Problem(409, "duplicate_reference", "Village already registered.")
+        village = Village(name=data["name"], district=data["district"])
+    village.factor = Decimal(factor) if factor else None
+    village.save()
+    return village.pk, "saved"
