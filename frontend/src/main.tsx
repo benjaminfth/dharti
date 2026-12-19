@@ -14,6 +14,7 @@ import {useDrawer} from './useDrawer'
 import './styles.css'
 import {Billing} from './Billing'
 import {Statement} from './Statement'
+import {Counter} from './Counter'
 
 const settings=location.pathname==='/settings/'
 const board = '/board/?day='+day
@@ -33,9 +34,10 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
       {context.role==='O' && <a href={'/owner/?day='+day} aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
-        <Icon/>{title}{key==='callbacks' && <span>{context.leads}</span>}</a>)}
+        <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
       <a href="/bills/">Farmer bills</a>
       <a href="/collections/">Collections</a>
+      <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
       <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
     </nav>
     <Furrows/>
@@ -130,7 +132,7 @@ function Board({page}:{page:string}){
 function current(){
   if(settings)return 'settings'
   const hash=location.hash.slice(1) || (location.pathname==='/desk/'?'callbacks':'board')
-  return context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
+  return context.counter?'tools':context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
 }
 
 function App(){

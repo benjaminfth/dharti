@@ -1,9 +1,11 @@
 from django.urls import path
 
 from .credit import terms_view
+from .payroll import pay as wage_pay
 from . import views, checkout_views
 
 urlpatterns = [
+    path("wages/<int:id>/pay/", wage_pay),
     path("requests/<int:id>/terms/", terms_view),
     path("charges/<int:id>/order/", checkout_views.order),
     path("attempts/<int:id>/verify/", checkout_views.verify),

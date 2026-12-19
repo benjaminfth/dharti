@@ -18,6 +18,8 @@ def reading():
 
 
 class FieldForm(forms.Form):
+    error_message = "Check the visit details."
+
     def validated(self):
         unknown = (set(self.data) | set(self.files)) - self.fields.keys()
         repeated = any(
@@ -36,7 +38,7 @@ class FieldForm(forms.Form):
                     raise Problem(400, "malformed", "Use decimal strings.", {key: "Invalid quantity."})
         if not self.is_valid():
             errors = {key: messages[0] for key, messages in self.errors.items()}
-            raise Problem(422, "invalid_measurement", "Check the visit details.", errors)
+            raise Problem(422, "invalid_measurement", self.error_message, errors)
         return self.cleaned_data
 
 

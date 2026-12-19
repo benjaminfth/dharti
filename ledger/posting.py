@@ -35,3 +35,26 @@ def post_work(visit):
         quantity=Decimal(terms["quantity"]), rate=Decimal(terms["rate"]), amount=Decimal(terms["amount"]),
     )
     Wage.objects.create(job=visit, hours=hours, rate=wage_rate, amount=wage_amount)
+
+
+def post_tool(loan):
+    """Post booked and late hire from a returned loan in the caller's gate."""
+    if not transaction.get_connection().in_atomic_block:
+        raise RuntimeError("Post tool inside the return transaction.")
+    booking = loan.request
+    if booking.service != "tool" or booking.state != "done" or loan.returned is None:
+        raise Problem(409, "already_closed", "Only returned tools can be posted.")
+    days = (loan.due - loan.issued).days
+    late = max(0, (loan.returned - loan.due).days)
+    rate = booking.rate
+    if rate is None or rate <= 0 or rate != rate.quantize(PAISE):
+        raise Problem(422, "invalid_rate", "Agree a tool hire rate before return.")
+    for kind, quantity in (("tool_base", days), ("tool_late", late)):
+        if quantity <= 0:
+            continue
+        amount = (Decimal(quantity) * rate).quantize(PAISE, rounding=ROUND_HALF_UP)
+        if amount >= MAX_INR:
+            raise Problem(422, "invalid_amount", "Tool hire exceeds the supported amount.")
+        Charge.objects.create(request=booking, job=None, machine_id=loan.machine_id,
+                              village_id=booking.farmer.village_id, kind=kind,
+                              quantity=Decimal(quantity), rate=rate, amount=amount)
