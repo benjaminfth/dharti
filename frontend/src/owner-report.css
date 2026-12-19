@@ -1,0 +1,9 @@
+.owner-report > main {max-width: 85rem;}
+.owner-report .statement-totals {display:flex;flex-wrap:wrap;gap:1.2rem;}
+.owner-report .statement-totals > div {min-width:10rem;}
+.owner-table {overflow-x:auto;margin:1rem 0;}
+.owner-table table {width:100%;border-collapse:collapse;min-width:70rem;table-layout:fixed;}
+.owner-table :is(th,td) {width:auto!important;padding:.7rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;}
+.owner-table :is(th,td):first-child {text-align:left;}
+.wage-action {display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
+@media print {.owner-report nav,.owner-actions,.owner-report > header {display:none!important;}}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fleet</h1>
+<form method="get"><label>Tool or machine tag <input name="q" maxlength="255" value="{{ request.GET.q }}"></label><button>Search</button></form>
+<h2>Open faults</h2>
+<ul>{% for fault in faults %}
+<li>{{ fault.machine.resource.code }} · {{ fault.detail }}
+{% if fault.job_id %} · Interrupted visit #{{ fault.job_id }}. Contact dispatch.{% endif %}
+{% if can_service %}
+<form data-command action="/faults/{{ fault.pk }}/repair/">{% csrf_token %}<button>Mark repaired</button><p role="status"></p></form>
+{% endif %}
+</li>
+{% empty %}<li>No open faults on this page.</li>{% endfor %}</ul>
+<h2>Machines</h2>
+<ul>{% for item in items %}<li>{{ item.code }} · {{ item.meter }} hours · {{ item.status }}
+{% if item.overdue %} · {{ item.overdue }} hours overdue{% elif item.approaching %} · Service due in {{ item.approaching }} hours{% endif %}
+{% if can_service and item.serviceable %}
+<form data-command action="/machines/{{ item.machine }}/service/">
+{% csrf_token %}<input type="hidden" name="reading" value="{{ item.meter }}">
+<label>Service cost (₹) <input name="cost" inputmode="decimal" required pattern="[0-9]+[.][0-9]{2}"></label>
+<button>Record service</button><p role="status"></p>
+</form>
+{% endif %}
+</li>{% empty %}<li>No tracked machines.</li>{% endfor %}</ul>
+{% if has_more %}<a href="?page={{ page|add:1 }}{% if request.GET.q %}&amp;q={{ request.GET.q|urlencode }}{% endif %}">Next page</a>{% endif %}
+<h2>Parts stock</h2>
+<ul>{% for part in parts %}<li>{{ part.sku }} · {{ part.label }} · {{ part.balance }} on hand
+{% if part.balance < part.minimum %} · Reorder{% endif %}
+{% if can_service %}
+<form data-command action="/parts/{{ part.pk }}/move/">
+{% csrf_token %}
+<label>Units received (+) or issued (−) <input name="delta" type="number" step="1" required></label>
+<label>Reason <input name="reason" maxlength="255" required></label>
+<label>Service record ID for an issue (optional) <input name="service" type="number" step="1" min="1"></label>
+<button>Record movement</button><p role="status"></p>
+</form>
+{% endif %}
+</li>{% empty %}<li>No parts configured.</li>{% endfor %}</ul>
+<script>
+for (const form of document.querySelectorAll('form[data-command]')) {
+  let pending;
+  const button = form.querySelector('button');
+  const status = form.querySelector('[role="status"]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    if (!pending) {
+      const values = Object.fromEntries(new FormData(form));
+      const csrf = values.csrfmiddlewaretoken;
+      delete values.csrfmiddlewaretoken;
+      if ('delta' in values) values.delta = Number(values.delta);
+      if (values.service) values.service = Number(values.service);
+      else delete values.service;
+      pending = {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf,
+                  'Idempotency-Key': crypto.randomUUID()},
+        body: Object.keys(values).length ? JSON.stringify(values) : undefined
+      };
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, pending);
+      if (response.ok) {
+        location.reload();
+        return;
+      }
+      if (response.status >= 500) throw new Error();
+      const result = await response.json();
+      status.textContent = result.message;
+      pending = undefined;
+      button.textContent = 'Submit again';
+      for (const input of form.querySelectorAll('input')) input.disabled = false;
+    } catch {
+      status.textContent = 'Outcome unknown. Retry this request or refresh to check the result.';
+      button.textContent = 'Retry';
+      for (const input of form.querySelectorAll('input')) input.disabled = true;
+    }
+    button.disabled = false;
+  });
+}
+</script>
+{% endblock %}
