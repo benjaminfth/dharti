@@ -62,7 +62,11 @@ async function check() {
       return canvas.toDataURL('image/jpeg').split(',')[1];
     });
     const good = file(Buffer.from(jpeg,'base64'));
-    await page.setInputFiles('#picker',good);
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button',{name:'Choose file'}).click();
+    const picker = await chooser;
+    assert.equal(await picker.element().getAttribute('capture'),null);
+    await picker.setFiles(good);
     await page.locator('#photo').waitFor();
     assert(await fits());
     if(process.env.C02_SCREENSHOT) await page.screenshot({path:process.env.C02_SCREENSHOT.replace('c02-work','c04-record'),fullPage:true});
@@ -87,6 +91,17 @@ async function check() {
       assert(!call.headers['idempotency-key']);
     }
     assert.equal(await page.innerText('#amount'),'₹3,000.00');
+    assert.equal(await page.innerText('#rate-unit'),'प्रति घंटा दर');
+    assert.equal(await page.innerText('#accept [lang=hi]'),'मुझे ये माप मंज़ूर हैं');
+    for (const width of [180,360]) {
+      await page.setViewportSize({width,height:800});
+      assert(await page.locator('#review').evaluate(el=>el.scrollWidth<=el.clientWidth));
+      for (const id of ['#accept','#edit']) {
+        await page.locator(id).scrollIntoViewIfNeeded();
+        assert(await page.locator(id).evaluate(el=>el.offsetHeight>=44 && el.offsetWidth>=44));
+      }
+    }
+    await page.locator('#review').evaluate(el=>el.scrollTop=0);
     assert(await page.isDisabled('[name=final]'));
     assert(await page.locator('#review').evaluate(el=>el.scrollWidth<=el.clientWidth));
     if(process.env.C02_SCREENSHOT) await page.screenshot({path:process.env.C02_SCREENSHOT.replace('c02-work','c04-review')});

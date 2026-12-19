@@ -14,6 +14,7 @@
     max-height:95dvh; overflow:auto; overflow-wrap:anywhere }
   #record dialog::backdrop { background:#123f31 }
   #record dialog h2 { margin-top:0 }
+  #review [lang="hi"] { display:block; line-height:1.55; font-size:1.05rem }
   #record dl { margin:8px 0 }
   #record dl div { display:flex; justify-content:space-between; flex-wrap:wrap;
     gap:6px; padding:8px 0; border-bottom:1px solid #d6e1d8 }
@@ -62,19 +63,19 @@
     </form>
     <a hidden id="open-cash" href="{% url 'collections' %}">Open Cash</a>
     <dialog aria-labelledby="review-heading" id="review">
-      <h2 id="review-heading">Farmer review</h2>
+      <h2 id="review-heading">Farmer review <span lang="hi">काम का विवरण जाँचें</span></h2>
       <p id="review-reference"></p>
       <dl>
-        <div><dt>Meter (hours)</dt><dd id="readings"></dd></div>
-        <div><dt>Excluded idle time</dt><dd id="excluded"></dd></div>
-        <div><dt>Acres worked</dt><dd id="area"></dd></div>
-        <div><dt>Billable quantity</dt><dd id="quantity"></dd></div>
-        <div><dt>Rate</dt><dd id="rate"></dd></div>
-        <div class="amount"><dt>Estimate</dt><dd id="amount"></dd></div>
+        <div><dt>Meter (hours) <span lang="hi">मीटर (घंटे)</span></dt><dd id="readings"></dd></div>
+        <div><dt>Excluded idle time <span lang="hi">घटाया गया समय (घंटे)</span></dt><dd id="excluded"></dd></div>
+        <div><dt>Acres worked <span lang="hi">क्षेत्रफल (एकड़)</span></dt><dd id="area"></dd></div>
+        <div><dt>Billable quantity <span lang="hi" id="billable-unit"></span></dt><dd id="quantity"></dd></div>
+        <div><dt>Rate <span lang="hi" id="rate-unit"></span></dt><dd id="rate"></dd></div>
+        <div class="amount"><dt>Estimate <span lang="hi">अनुमानित राशि</span></dt><dd id="amount"></dd></div>
       </dl>
-      <p>This is an estimate. No bill has been posted.</p>
-      <button type="button" id="accept" class="primary">I agree to these readings</button>
-      <button type="button" id="edit">Edit measurements</button>
+      <p>This is an estimate. No bill has been posted. <span lang="hi">यह अनुमान है। अभी बिल नहीं बना है।</span></p>
+      <button type="button" id="accept" class="primary">I agree to these readings <span lang="hi">मुझे ये माप मंज़ूर हैं</span></button>
+      <button type="button" id="edit">Edit measurements <span lang="hi">माप बदलें</span></button>
     </dialog>
   </section>
 </template>

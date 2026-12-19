@@ -14,13 +14,17 @@ COPY frontend/ ./
 COPY desk/whatsapp/ui/ /app/desk/whatsapp/ui/
 RUN npm run build
 
+FROM base AS runtime_sources
+COPY shared/ shared/
+COPY desk/ desk/
+RUN python -c "import shutil; shutil.copytree('/app', '/runtime', ignore=shutil.ignore_patterns('tests', 'tests.py', 'test_*.py', 'readiness.py', 'ui'))"
+
 FROM base AS app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt && python -m pip check
 COPY manage.py .
 COPY config/ config/
-COPY shared/ shared/
-COPY desk/ desk/
+COPY --from=runtime_sources /runtime/ ./
 COPY templates/ templates/
 COPY mobile/templates/ mobile/templates/
 COPY mobile/static/ mobile/static/
@@ -31,6 +35,8 @@ RUN chown -R 10001:10001 /app/staticfiles
 USER 10001:10001
 
 FROM app AS verify
+COPY shared/ shared/
+COPY desk/ desk/
 COPY --from=validators /validators/ /usr/local/
 RUN python -m pip check
 COPY planning/docs/check_contract.py planning/docs/openapi.yaml planning/docs/

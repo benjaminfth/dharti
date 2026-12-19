@@ -154,6 +154,8 @@ function mountRecord(job) {
       preview.hidden = true;
       message.textContent = '';
       $('review-reference').textContent = 'Job #' + job.job + ' · Request #' + job.request;
+      $('billable-unit').textContent = q.unit === 'hour' ? 'बिल के घंटे' : 'बिल का क्षेत्रफल (एकड़)';
+      $('rate-unit').textContent = q.unit === 'hour' ? 'प्रति घंटा दर' : 'प्रति एकड़ दर';
       $('readings').textContent = number(job.initial) + ' → ' + values.final;
       $('excluded').textContent = values.idle + ' h';
       $('area').textContent = values.acres;
