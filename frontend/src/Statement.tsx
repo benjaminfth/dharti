@@ -1,7 +1,7 @@
 import {Printer} from 'lucide-react'
 import './statement.css'
 
-type StatementData = {
+export type StatementData = {
   farmer: string
   date: string
   lines: {
@@ -38,29 +38,29 @@ const fixture: StatementData = {
   total: '3000.00', received: '1500.00', due: '1500.00',
 }
 
-function inr(value: string) {
+export function inr(value: string) {
   const [whole, paise] = value.split('.')
   const last = whole.slice(-3)
   const prefix = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')
   return '₹' + (prefix ? prefix + ',' : '') + last + '.' + paise
 }
 
-export function Statement() {
-  return <article className="statement" aria-label="Sample farmer statement">
+export function Statement({data = fixture}: {data?: StatementData}) {
+  return <article className="statement" aria-label={data === fixture ? "Sample farmer statement" : "Farmer statement"}>
     <div className="statement-heading">
       <div>
-        <p className="statement-note">Dharti Agri Rentals · Sample statement</p>
-        <h2>{fixture.farmer}</h2>
-        <p>As of {fixture.date} · INR</p>
+        <p className="statement-note">Dharti Agri Rentals · {data === fixture ? "Sample statement" : "Test money"}</p>
+        <h2>{data.farmer}</h2>
+        <p>As of {data.date} · INR</p>
       </div>
       <button className="outline statement-print" onClick={()=>window.print()}><Printer size={16}/>Print statement</button>
     </div>
     <dl className="statement-totals">
-      <div><dt>Total billed</dt><dd>{inr(fixture.total)}</dd></div>
-      <div><dt>Payments received</dt><dd>{inr(fixture.received)}</dd></div>
-      <div><dt>Balance due</dt><dd>{inr(fixture.due)}</dd></div>
+      <div><dt>Total billed</dt><dd>{inr(data.total)}</dd></div>
+      <div><dt>Payments received</dt><dd>{inr(data.received)}</dd></div>
+      <div><dt>Balance due</dt><dd>{inr(data.due)}</dd></div>
     </dl>
-    {fixture.lines.map(line=><section key={line.bill} className="statement-line" aria-label={line.bill}>
+    {data.lines.map(line=><section key={line.bill} className="statement-line" aria-label={line.bill}>
       <div className="statement-line-heading">
         <div><h3>{line.service}</h3><p>{line.village} · {line.date}</p></div>
         <p>{line.job} · {line.bill}</p>

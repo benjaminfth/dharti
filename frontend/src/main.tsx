@@ -12,6 +12,7 @@ import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
 import './styles.css'
+import {Billing} from './Billing'
 import {Statement} from './Statement'
 
 const settings=location.pathname==='/settings/'
@@ -33,6 +34,8 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && <span>{context.leads}</span>}</a>)}
+      <a href="/bills/">Farmer bills</a>
+      <a href="/collections/">Collections</a>
       <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
     </nav>
     <Furrows/>
@@ -181,4 +184,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(context.billing ? <Billing data={context.billing}/> : <App/>)
