@@ -56,17 +56,15 @@
   <main>
     <time datetime="{% now 'Y-m-d' %}">{% now "D, j M Y" %} · IST</time>
     <h1>{{ title }}</h1>
-    <section>
-      {% if request.resolver_match.url_name == "work" %}
-        <svg width="52" height="52" aria-hidden="true"><use href="#work"/></svg>
-        <h2>Schedule unavailable</h2>
-        <p>Contact dispatch for your assignments until the work schedule is connected.</p>
-      {% else %}
+    {% if request.resolver_match.url_name == "work" %}
+      {% include "mobile/work.html" %}
+    {% else %}
+      <section>
         <svg width="52" height="52" aria-hidden="true"><use href="#cash"/></svg>
         <h2>Cash collection unavailable</h2>
         <p>Contact dispatch to check a balance or record a payment.</p>
-      {% endif %}
-    </section>
+      </section>
+    {% endif %}
   </main>
   <nav aria-label="Operator">
     <div class="row">

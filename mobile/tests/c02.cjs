@@ -26,6 +26,7 @@ async function verify() {
         assert(await page.evaluate(() =>
           document.documentElement.scrollWidth <= innerWidth &&
           [...document.querySelectorAll('button, a, input:not([type=hidden])')]
+            .filter(el => el.getClientRects().length)
             .every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44)));
       }
     }

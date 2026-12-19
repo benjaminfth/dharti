@@ -1,0 +1,205 @@
+<style>
+  [hidden] { display:none !important }
+  #schedule { min-width:0; font-variant-numeric:tabular-nums }
+  #schedule section { margin-bottom:16px; padding:16px }
+  #schedule .row { gap:8px }
+  #schedule button { color:#155c43; background:white; min-width:44px; max-width:100%; padding:10px }
+  #schedule .primary { background:#155c43; color:white; border:none; width:100%; margin-top:12px }
+  #schedule input { font:inherit; min-height:46px; width:100%; min-width:0; border-radius:8px; padding:8px;
+    border:1px solid #75877f; color:inherit; background:white; scroll-margin-block:100px }
+  #schedule label { font-weight:600; display:block; margin:12px 0 4px }
+  #schedule button:disabled { opacity:.6; cursor:default }
+  #schedule .badge { color:#155c43; font-weight:650; font-size:.875rem; background:#e1f0e6; border-radius:16px; padding:4px 10px }
+  #schedule .issue { color:#842719; margin-top:8px }
+  #schedule p:empty { display:none }
+  #schedule h2 { font-size:1.3rem; margin-bottom:4px }
+  #schedule .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px }
+  #schedule .tools input { flex:2 1 10rem }
+  #schedule .tools button { flex:1 }
+  #schedule button { scroll-margin-block:100px }
+  #list-status { margin-bottom:12px }
+</style>
+<div id="schedule">
+  <div id="active"></div>
+  <form id="day-filter" action="{% url 'work' %}" method="get">
+    <label for="day">Assignment date · IST</label>
+    <div class="tools">
+      <input type="date" name="day" id="day" value="{% now 'Y-m-d' %}" required>
+      <button>Refresh</button>
+    </div>
+  </form>
+  <p id="list-status" role="status"></p>
+  <div id="assignments"></div>
+  <div class="row" id="paging" hidden>
+    <button type="button" id="prev">Previous</button>
+    <span id="page"></span>
+    <button type="button" id="next">Next</button>
+  </div>
+  <noscript>Enable JavaScript to load your schedule.</noscript>
+</div>
+<template id="assignment">
+  <section>
+    <div class="row"><strong class="clock"></strong><span class="badge"></span></div>
+    <h2></h2>
+    <p class="reference"></p>
+    <form autocomplete="off">
+      <label>Initial meter (hours)
+        <input inputmode="decimal" maxlength="17" required>
+      </label>
+      <p class="issue" role="alert"></p>
+      <button class="primary" type="submit">Start work</button>
+    </form>
+  </section>
+</template>
+{{ active_job|json_script:"active-job" }}
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const csrf = $('session-form').elements.csrfmiddlewaretoken.value;
+  const positiveId = n => Number.isSafeInteger(n) && n > 0;
+  const valid = s => typeof s === 'string' && /^\d{1,10}(\.\d{1,6})?$/.test(s);
+  const units = s => {
+    const [whole, fraction=''] = s.split('.');
+    return BigInt(whole + fraction.padEnd(6,'0'));
+  };
+  const active = JSON.parse($('active-job').textContent);
+  const status = $('list-status');
+  const list = $('assignments');
+  const day = $('day');
+  const query = new URLSearchParams(location.search);
+  if (query.has('day')) day.value = query.get('day');
+  const page = Number(query.get('page') || 1);
+  const clock = new Intl.DateTimeFormat('en-IN', {
+    hour:'numeric', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata'
+  });
+
+  async function request(url, body, key) {
+    const headers = {Accept:'application/json'};
+    if (body) {
+      headers['Content-Type'] = 'application/json';
+      headers['X-CSRFToken'] = csrf;
+    }
+    if (key) headers['Idempotency-Key'] = key;
+    const response = await fetch(url, {
+      headers, body, method:body ? 'POST' : 'GET', mode:'same-origin', credentials:'same-origin',
+      redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000)
+    });
+    if ([401,403].includes(response.status)) {
+      document.body.hidden = true;
+      location.replace("{% url 'login' %}");
+      throw new Error('Session unavailable');
+    }
+    if (!response.ok) return {code:response.status};
+    return {code:response.status, data:await response.json()};
+  }
+
+  function go(number) {
+    location.assign('?'+new URLSearchParams({day:day.value,page:number}));
+  }
+  $('prev').onclick = () => go(page-1);
+  $('next').onclick = () => go(page+1);
+  day.onchange = () => $('day-filter').requestSubmit();
+  let locked = false;
+  function lock(value) {
+    locked = value;
+    for (const el of document.querySelectorAll('#assignments input,#assignments button,#paging button,#day-filter input,#day-filter button')) {
+      el.disabled = value;
+    }
+  }
+
+  function renderCard(item, canStart) {
+    const card = $('assignment').content.firstElementChild.cloneNode(true);
+    card.querySelector('.clock').textContent = clock.format(new Date(item.start)) + ' IST';
+    card.querySelector('.badge').textContent = item.state;
+    card.querySelector('h2').textContent = item.village + ' · ' + item.code;
+    card.querySelector('.reference').textContent = 'Request #' + item.request + ' · Meter ' + item.meter + ' h';
+    const form = card.querySelector('form');
+    if (!canStart || item.state !== 'reserved') {
+      form.remove();
+      return card;
+    }
+    const field = form.querySelector('input');
+    const button = form.querySelector('button');
+    const issue = form.querySelector('.issue');
+    issue.id = 'error-' + item.request;
+    field.setAttribute('aria-describedby',issue.id);
+    let intent;
+    let sending = false;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (sending || (locked && !intent)) return;
+      if (!intent) {
+        const initial = field.value.trim();
+        if (!valid(initial) || units(initial) < units(item.meter)) {
+          issue.textContent = 'Enter a reading of at least ' + item.meter + ' hours.';
+          field.focus();
+          return;
+        }
+        intent = {key:crypto.randomUUID(), body:JSON.stringify({version:item.version, initial})};
+      }
+      sending = true;
+      lock(true);
+      button.textContent = 'Starting…';
+      issue.textContent = '';
+      try {
+        const {code,data} = await request('/requests/'+item.request+'/start/',intent.body,intent.key);
+        if (code === 200 && positiveId(data?.id) && positiveId(data.event) && typeof data.status === 'string' && data.status) {
+          button.textContent = 'Start acknowledged';
+          location.reload();
+          return;
+        }
+        if ([404,409].includes(code)) {
+          intent = null;
+          button.textContent = 'Start unavailable';
+          issue.textContent = 'Assignment changed or unavailable. Refresh and check with dispatch.';
+          day.disabled = false;
+          $('day-filter').querySelector('button').disabled = false;
+          return;
+        }
+        if ([400,413,415,422].includes(code)) {
+          intent = null;
+          lock(false);
+          button.textContent = 'Start work';
+          issue.textContent = 'Check the meter reading and start time with dispatch.';
+          field.focus();
+          return;
+        }
+      } catch { /* No acknowledgement. Keep the exact intent in this tab. */ }
+      finally { sending = false; }
+      issue.textContent = 'Start unconfirmed. Retry the same reading here or check with dispatch before starting again.';
+      button.textContent = 'Retry same start';
+      button.disabled = false;
+    };
+    return card;
+  }
+
+  async function load() {
+    if (!day.value || !positiveId(page)) {
+      status.textContent = 'Choose a valid date and refresh.';
+      return;
+    }
+    status.textContent = 'Loading assignments…';
+    try {
+      const {code,data} = await request('/api/work/?'+new URLSearchParams({day:day.value,page,sort:'id'}));
+      if (code !== 200 || data.page !== page || typeof data.has_more !== 'boolean' ||
+          !Array.isArray(data.items) || !data.items.every(item => positiveId(item.request) &&
+          positiveId(item.version) && valid(item.meter) && Number.isFinite(Date.parse(item.start)))) {
+        throw new Error('Invalid schedule');
+      }
+      const running = data.items.some(item => item.state === 'running');
+      const items = data.items.filter(item => item.request !== active?.request);
+      items.sort((a,b) => Number(b.state === 'running') - Number(a.state === 'running'));
+      list.replaceChildren(...items.map(item => renderCard(item,!active && !running)));
+      status.textContent = items.length || active ? '' : 'No assignments. Check date or contact dispatch.';
+      $('paging').hidden = page === 1 && !data.has_more;
+      $('page').textContent = 'Page '+page;
+      $('prev').hidden = page === 1;
+      $('next').hidden = !data.has_more;
+    } catch {
+      status.textContent = 'Schedule unavailable. Refresh or contact dispatch.';
+    }
+  }
+  if (active) $('active').textContent = 'Work in progress. Check with dispatch before starting another job.';
+  load();
+})();
+</script>
