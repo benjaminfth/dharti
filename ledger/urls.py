@@ -5,7 +5,12 @@ from .payroll import pay as wage_pay
 from .owner_report import owner as owner_report, export as owner_export
 from . import views, checkout_views
 
+from .obligations import commitment, remind
+
 urlpatterns = [
+    path("requests/<int:id>/remind/", remind),
+    path("commitments/", commitment),
+    path("commitments/<int:id>/advance/", commitment),
     path("api/owner/", owner_report, {"api": True}),
     path("export/", owner_export),
     path("wages/<int:id>/pay/", wage_pay),

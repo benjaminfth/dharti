@@ -2,6 +2,7 @@ import {useState, type FormEvent} from 'react'
 import {csrf, jsonCommand, RequestError} from './api'
 import {context} from './data'
 import {inr, Statement, type StatementData} from './Statement'
+import {Obligations, type ObligationData} from './Obligations'
 import './billing.css'
 
 type Page<T> = {items: T[], page: number, has_more: boolean}
@@ -9,7 +10,7 @@ type Receivable = {farmer: number, name: string, village: string, due: string, c
 type Checkout = {id:number, state:string, order_id:string, amount:number}
 type Collection = {checkout?:Checkout, blocked?:boolean,id: number, job: number|null, farmer: number, due: string}
 export type BillingData = ({kind: 'bills', villages?:{village:number,name:string,due:string}[]} & Page<Receivable>)
-  | ({kind: 'collections', test_key?:string} & Page<Collection>)
+  | ({kind: 'collections', test_key?:string} & Page<Collection> & ObligationData)
   | {kind: 'statement', statement: StatementData}
 
 function PaymentForm({item}: {item: Collection}) {
@@ -83,6 +84,7 @@ export function Billing({data}: {data: BillingData}) {
       {data.kind === 'statement' ? <Statement data={data.statement}/> : <>
         <h1>{data.kind === 'bills' ? 'Farmer bills' : 'Collections'}</h1>
         <p>Test money</p>
+        {data.kind==='collections' && !operator && <Obligations data={data}/> }
         {data.kind === 'bills' && <form action="/bills/" className="billing-nav" onSubmit={event=>{
           event.preventDefault()
           const value = String(new FormData(event.currentTarget).get('q')).trim()

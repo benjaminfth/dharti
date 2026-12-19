@@ -11,6 +11,7 @@ from field.views import json_body
 from shared.errors import Problem
 from shared.permissions import require_role
 
+from .obligations import commitment_context, reminder_rows
 from .models import Charge, Attempt, Credit
 from .credit import village_exposure
 from .receivables import ZERO, balances, record_payment, scoped_charges
@@ -56,6 +57,10 @@ def collections(request, api=False):
          "due": f'{row["due"]:.2f}'} for row in rows
     ]}
     if not api:
+        if role in "DO":
+            data["reminders"] = reminder_rows(timezone.localdate())
+        if role == "O":
+            data["commitments"] = commitment_context()
         attempts = Attempt.objects.filter(charge_id__in=[row["id"] for row in data["items"]],
                                           state__in=["creating", "ready", "review"]).order_by("id")
         if role == "F":

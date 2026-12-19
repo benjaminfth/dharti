@@ -116,3 +116,13 @@ def record_result(actor, token, notice_id, state, sid):
     return execute(actor_id=actor.pk, roles="DO", token=token, action="notice_result",
                    subject=f"notice:{notice_id}", payload={"state": state, "sid": sid},
                    scope=lambda _: lookup(notice_id), apply=apply)
+
+
+def enqueue_reminder(row, day, body):
+    """Persist the ledger's daily reminder inside its gated command."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Enqueue inside the reminder command")
+    return Notice.objects.get_or_create(
+        key=f"reminder:{row.pk}:{day.isoformat()}",
+        defaults={"request": row, "recipient": row.phone, "kind": "reminder", "body": body},
+    )
