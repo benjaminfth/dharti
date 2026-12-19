@@ -64,7 +64,10 @@ def command(request, action, handler, required, optional=(), id=None):
         invalid()
     data = read_object(request, required, optional)
     for name, value in data.items():
-        if name == "resources":
+        if name == "hold":
+            if type(value) is not bool:
+                invalid(name)
+        elif name == "resources":
             if (not isinstance(value, list) or not 1 <= len(value) <= 3
                     or not all(map(integer, value)) or len(value) != len(set(value))):
                 invalid(name)

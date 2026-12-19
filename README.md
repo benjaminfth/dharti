@@ -94,3 +94,9 @@ Open **Recovery and reaping** on the dispatch board to find affected requests ac
 - In B10's gated fault command, mark the machine down, close any running job as interrupted and call `desk.booking.disrupt(machine.resource)` before commit. The callback returns affected request IDs. It releases complete bundles, keeps arrival times and queues Hindi change notices. C handles authorised delivery after commit.
 - The existing completion callback creates one reaper request per completed combine. The provisional start is 06:00 IST the next day, with a seven-day window, 120 minutes of work and 30 minutes of travel. Confirm the agreed per-acre rate and adjust the provisional times before reserving. Other services generate no child.
 - On this branch the field fault command and ledger posting are pending. A failed posting rolls back the child and completion together. Use `python manage.py test desk.tests.test_recovery` with PostgreSQL to exercise the internal hooks independently. No provider call is required.
+
+### Group rates and weather holds
+
+On the dispatch board, expand **Group rates and weather holds** to register an agreed rate for a village and service. Select the deal while completing each farmer's callback. Each farmer keeps a separate request and original arrival order. The server copies the agreed rate into the request. The queue can be filtered by deal for the selected workday.
+
+Expand a priced queued request or reservation and select **Put on weather hold**. A hold releases reserved resources and queues a change notice for an existing reservation. When conditions improve, use **Return to queue** in the weather panel to preserve the original arrival time. Reserve again after checking the current schedule. The original requested window still applies.
