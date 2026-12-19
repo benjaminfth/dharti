@@ -1,3 +1,5 @@
+import {useState, type FormEvent} from 'react'
+import {jsonCommand, RequestError} from './api'
 import {Printer} from 'lucide-react'
 import './statement.css'
 
@@ -5,6 +7,9 @@ export type StatementData = {
   farmer: string
   date: string
   lines: {
+    request?:number
+    due_date?:string
+    note?:string
     job: string
     bill: string
     service: string
@@ -12,8 +17,9 @@ export type StatementData = {
     village: string
     hours: string
     acres: string
+    quantity?: string
     rate: string
-    unit: 'hour' | 'acre'
+    unit: 'hour' | 'acre' | 'day'
     amount: string
     due: string
     receipts: {reference: string, method: string, amount: string}[]
@@ -65,9 +71,12 @@ export function Statement({data = fixture}: {data?: StatementData}) {
         <div><h3>{line.service}</h3><p>{line.village} · {line.date}</p></div>
         <p>{line.job} · {line.bill}</p>
       </div>
+      {line.due_date && <p>Payment due {line.due_date}{line.note && ' · '+line.note}</p>}
+      {line.request && <Terms request={line.request} due={line.due_date!}/>}
       <dl className="statement-measures">
-        <div><dt>Billable hours</dt><dd>{line.hours} hours</dd></div>
-        <div><dt>Area worked</dt><dd>{line.acres} acres</dd></div>
+        {line.unit==='day' ? <div><dt>Hire days</dt><dd>{line.quantity} days</dd></div> : <>
+          <div><dt>Billable hours</dt><dd>{line.hours} hours</dd></div>
+          <div><dt>Area worked</dt><dd>{line.acres} acres</dd></div></>}
         <div><dt>Agreed rate</dt><dd>{inr(line.rate)} / {line.unit}</dd></div>
         <div><dt>Hire charge</dt><dd>{inr(line.amount)}</dd></div>
       </dl>
@@ -81,4 +90,35 @@ export function Statement({data = fixture}: {data?: StatementData}) {
       </table>
     </section>)}
   </article>
+}
+
+
+function Terms({request,due}:{request:number,due:string}) {
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [retry,setRetry]=useState<null|(()=>Promise<unknown>)>(null)
+  async function send(command:()=>Promise<unknown>) {
+    setBusy(true)
+    try {await command();location.reload()}
+    catch(e) {
+      setError(e instanceof RequestError ? e.message : 'Outcome unknown. Retry the same terms.')
+      if(!(e instanceof RequestError) || e.status>=500) setRetry(()=>command)
+      setBusy(false)
+    }
+  }
+  function submit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if(busy || retry) return
+    const values=Object.fromEntries(new FormData(event.currentTarget))
+    void send(jsonCommand('/requests/'+request+'/terms/',values))
+  }
+  return <form className="statement-print" onSubmit={submit}>
+    <fieldset disabled={busy || !!retry}>
+      <label>Mandi payment date <input name="due" type="date" required defaultValue={due}/></label>
+      <label>Note <input name="note" maxLength={255}/></label>
+      <button className="outline">Save payment terms</button>
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+    {retry && <button type="button" onClick={()=>void send(retry)}>Retry</button>}
+  </form>
 }
