@@ -1,0 +1,68 @@
+  finish.onclick = async () => {
+    if (closed || finish.disabled || finish.hidden) return;
+    if (!submission) {
+      if (!agreed || agreed.revision !== revision || agreed.evidence !== evidence) return;
+      // Let the browser choose the multipart boundary. Keep the same File and values.
+      const body = new FormData();
+      for (const name of names) body.append(name,agreed.values[name]);
+      body.append('assent','true');
+      body.append('photo',agreed.evidence);
+      submission = {key:crypto.randomUUID(),body};
+    }
+    const current = submission;
+    finish.disabled = true;
+    $('revise').hidden = true;
+    lock(true);
+    finish.textContent = 'Uploading…';
+    message.textContent = 'Submitting the agreed readings and photo…';
+    let result;
+    try {
+      result = await request('/jobs/'+job.job+'/finish/',current.body,current.key);
+    } catch { /* An interrupted upload may already have committed. */ }
+    if (current !== submission) return;
+    const {code,data,fields:errors,reason} = result || {};
+    if (code === 200 && acknowledged(data)) {
+      closed = true;
+      submission = null;
+      clearPhoto();
+      form.querySelector('fieldset').hidden = true;
+      preview.hidden = true;
+      $('record').querySelector('.badge').textContent = 'Finished';
+      message.textContent = 'Job #' + job.job + ' finished. Confirmation #' + data.id + ' · Event #' + data.event;
+      $('open-cash').hidden = false;
+      $('open-cash').focus();
+      lock(false);
+      load();
+      return;
+    }
+    if ([404,409].includes(code)) {
+      closed = true;
+      submission = null;
+      clearPhoto();
+      preview.hidden = true;
+      lock(false);
+      message.textContent = reason === 'duplicate_reference'
+        ? 'The submission conflicts with the original evidence. Check the job with dispatch. Do not resubmit.'
+        : 'Job unavailable or already closed. Check with dispatch before continuing.';
+      return;
+    }
+    if ([400,413,415,422].includes(code)) {
+      submission = null;
+      lock(false);
+      if (code === 413 || code === 415 || errors?.photo) {
+        clearPhoto();
+        message.textContent = 'Photo rejected. Choose another image, review again and obtain fresh agreement.';
+        $('choose').focus();
+      } else {
+        invalidate();
+        const field = names.find(name => typeof errors?.[name] === 'string');
+        if (field) invalid(field,errors[field]);
+        message.textContent = 'Check the readings and review again before finishing.';
+      }
+      return;
+    }
+    message.textContent = 'Finish unconfirmed. Retry only this submission. If you leave, verify job #' +
+      job.job + ' and its bill with dispatch before trying again.';
+    finish.textContent = 'Retry same finish';
+    finish.disabled = false;
+  };

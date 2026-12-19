@@ -55,9 +55,7 @@
 {% include "mobile/record.html" %}
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const csrf = $('session-form').elements.csrfmiddlewaretoken.value;
-  const positiveId = n => Number.isSafeInteger(n) && n > 0;
+  {% include "mobile/request_script.html" %}
   const valid = s => typeof s === 'string' && /^\d{1,10}(\.\d{1,6})?$/.test(s);
   const units = s => {
     const [whole, fraction=''] = s.split('.');
@@ -73,29 +71,6 @@
   const clock = new Intl.DateTimeFormat('en-IN', {
     hour:'numeric', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata'
   });
-
-  async function request(url, body, key) {
-    const headers = {Accept:'application/json'};
-    if (body) {
-      headers['Content-Type'] = 'application/json';
-      headers['X-CSRFToken'] = csrf;
-    }
-    if (key) headers['Idempotency-Key'] = key;
-    const response = await fetch(url, {
-      headers, body, method:body ? 'POST' : 'GET', mode:'same-origin', credentials:'same-origin',
-      redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000)
-    });
-    if ([401,403].includes(response.status)) {
-      document.body.hidden = true;
-      location.replace("{% url 'login' %}");
-      throw new Error('Session unavailable');
-    }
-    if (!response.ok) {
-      const error = await response.json().catch(() => null);
-      return {code:response.status, fields:error?.fields};
-    }
-    return {code:response.status, data:await response.json()};
-  }
 
   function go(number) {
     location.assign('?'+new URLSearchParams({day:day.value,page:number}));
@@ -147,7 +122,7 @@
       issue.textContent = '';
       try {
         const {code,data} = await request('/requests/'+item.request+'/start/',intent.body,intent.key);
-        if (code === 200 && positiveId(data?.id) && positiveId(data.event) && typeof data.status === 'string' && data.status) {
+        if (code === 200 && acknowledged(data)) {
           button.textContent = 'Start acknowledged';
           location.reload();
           return;
@@ -177,7 +152,9 @@
     return card;
   }
 
+  let loadVersion = 0;
   async function load() {
+    const version = ++loadVersion;
     if (!day.value || !positiveId(page)) {
       status.textContent = 'Choose a valid date and refresh.';
       return;
@@ -185,6 +162,7 @@
     status.textContent = 'Loading assignments…';
     try {
       const {code,data} = await request('/api/work/?'+new URLSearchParams({day:day.value,page,sort:'id'}));
+      if (version !== loadVersion) return;
       if (code !== 200 || data.page !== page || typeof data.has_more !== 'boolean' ||
           !Array.isArray(data.items) || !data.items.every(item => positiveId(item.request) &&
           positiveId(item.version) && valid(item.meter) && Number.isFinite(Date.parse(item.start)))) {
@@ -194,13 +172,14 @@
       const items = data.items.filter(item => item.request !== active?.request);
       items.sort((a,b) => Number(b.state === 'running') - Number(a.state === 'running'));
       list.replaceChildren(...items.map(item => renderCard(item,!active && !running)));
+      if (locked) lock(true);
       status.textContent = items.length || active ? '' : 'No assignments. Check date or contact dispatch.';
       $('paging').hidden = page === 1 && !data.has_more;
       $('page').textContent = 'Page '+page;
       $('prev').hidden = page === 1;
       $('next').hidden = !data.has_more;
     } catch {
-      status.textContent = 'Schedule unavailable. Refresh or contact dispatch.';
+      if (version === loadVersion) status.textContent = 'Schedule unavailable. Refresh or contact dispatch.';
     }
   }
   {% include "mobile/record_script.html" %}

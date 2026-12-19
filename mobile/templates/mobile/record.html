@@ -57,8 +57,10 @@
       </fieldset>
       <p id="quote-status" role="status"></p>
       <button type="submit" id="preview" class="primary">Review estimate</button>
+      <button type="button" id="finish" class="primary" hidden>Finish work</button>
       <button type="button" id="revise" hidden>Edit and review again</button>
     </form>
+    <a hidden id="open-cash" href="{% url 'collections' %}">Open Cash</a>
     <dialog aria-labelledby="review-heading" id="review">
       <h2 id="review-heading">Farmer review</h2>
       <p id="review-reference"></p>

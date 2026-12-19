@@ -111,6 +111,8 @@ async function check() {
     assert(await page.isDisabled('#preview'));
     assert.deepEqual(errors,[]);
     console.log('C04 browser contract checks passed');
+    await require('./c05.cjs')(page,good);
+    assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

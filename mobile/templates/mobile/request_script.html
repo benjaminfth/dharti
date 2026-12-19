@@ -1,0 +1,29 @@
+  const $ = id => document.getElementById(id);
+  const csrf = $('session-form').elements.csrfmiddlewaretoken.value;
+  const positiveId = n => Number.isSafeInteger(n) && n > 0;
+  async function request(url, body, key) {
+    const headers = {Accept:'application/json'};
+    if (body) {
+      if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
+      headers['X-CSRFToken'] = csrf;
+    }
+    if (key) headers['Idempotency-Key'] = key;
+    const response = await fetch(url, {
+      headers, body, method:body ? 'POST' : 'GET', mode:'same-origin', credentials:'same-origin',
+      redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000)
+    });
+    if ([401,403].includes(response.status)) {
+      document.body.hidden = true;
+      location.replace("{% url 'login' %}");
+      throw new Error('Session unavailable');
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      return {code:response.status, fields:error?.fields, reason:error?.code};
+    }
+    return {code:response.status, data:await response.json()};
+  }
+
+  function acknowledged(data) {
+    return positiveId(data?.id) && positiveId(data.event) && typeof data.status === 'string' && data.status.trim().length > 0;
+  }
