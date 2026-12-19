@@ -11,6 +11,7 @@ from desk.models import Event, Notice, Request, Slot
 from desk.tests.dispatch import DispatchCase
 from desk.seed import seed_monsoon
 from field.models import Fault, Job, Machine
+from ledger.models import Charge, Wage
 
 
 class FaultTests(TestCase):
@@ -80,6 +81,7 @@ class RecoveryIntegrationTests(DispatchCase):
         self.assertEqual(job.state, "running")
         self.assertFalse(machine.down)
         self.assertFalse(Fault.objects.exists())
+        self.assertFalse(Wage.objects.exists())
         self.assertFalse(Notice.objects.exists())
         self.assertEqual(Slot.objects.filter(request_id__in=waiting, released=None).count(), 12)
 
@@ -93,6 +95,8 @@ class RecoveryIntegrationTests(DispatchCase):
         job.refresh_from_db()
         machine.refresh_from_db()
         self.assertEqual((job.state, job.final - job.initial, job.idle), ("interrupted", 2, 2))
+        self.assertEqual(list(Wage.objects.values_list("hours", "amount")), [(2, 300)])
+        self.assertFalse(Charge.objects.exists())
         self.assertEqual((machine.down, machine.meter), (True, 102))
         self.client.force_login(self.owner)
         result = self.client.post(f"/faults/{ack.json()['id']}/repair/", data="",

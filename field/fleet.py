@@ -71,6 +71,8 @@ def report(*, actor_id, machine_id, token, payload):
             job.save(update_fields=["end", "final", "idle", "state"])
             job.machine.meter = final
             job.machine.save(update_fields=["meter"])
+            from ledger.posting import accrue_wage
+            accrue_wage(job)
         elif final is not None or idle is not None:
             raise Problem(422, "invalid_measurement", "Readings require active work.")
         machine.down = True
