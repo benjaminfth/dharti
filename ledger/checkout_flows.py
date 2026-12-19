@@ -67,6 +67,7 @@ def verify(*, actor_id, attempt_id, token, payload):
         if attempt.state == "posted":
             if attempt.payment_id != payload["razorpay_payment_id"]:
                 raise Problem(409, "already_closed", "Checkout already posted.")
+            snapshot.append((attempt.order_id, attempt.amount))
             return attempt.pk, "posted"
         if not attempt.order_id or attempt.state not in ("ready", "review"):
             raise Problem(409, "payment_review", "Reconcile this checkout before continuing.")
@@ -81,7 +82,7 @@ def verify(*, actor_id, attempt_id, token, payload):
                   apply=claim)
     if not snapshot:
         attempt = Attempt.objects.filter(pk=attempt_id, actor_id=actor_id).first()
-        if not attempt or attempt.state == "posted":
+        if not attempt:
             return ack
         if not attempt.order_id:
             raise Problem(409, "payment_review", "Reconcile checkout.")
