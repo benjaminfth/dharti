@@ -1,0 +1,69 @@
+"""Call under the shared command gate. Intervals include inbound travel."""
+from datetime import timedelta
+
+from django.db.models import Q
+from django.utils import timezone
+
+from field.models import Job, Machine
+from shared.errors import Problem
+from .models import Resource, Slot
+
+KINDS = {
+    "rotavator": {"tractor", "operator", "rotavator"},
+    "drill": {"tractor", "operator", "drill"},
+    "combine": {"combine", "operator"},
+    "reaper": {"reaper", "operator"},
+    "tool": {"tool"},
+}
+
+
+def interval(row, start):
+    if (timezone.is_naive(start) or not row.duration or row.duration < 1
+            or row.travel is None or (row.travel != 0 if row.service == "tool" else row.travel < 30)):
+        raise Problem(422, "invalid_measurement", "Check duration and inbound travel.")
+    try:
+        left = start - timedelta(minutes=row.travel)
+        right = start + timedelta(minutes=row.duration)
+        if start < row.desired or right > row.latest or left.year < 2 or right.year > 9998:
+            raise ValueError
+    except (OverflowError, ValueError):
+        raise Problem(422, "invalid_measurement", "Work must fit inside the request window.") from None
+    return left, right
+
+
+def unavailable(ids):
+    """Include overdue work even if its planned interval has already ended."""
+    busy = set(Machine.objects.filter(resource_id__in=ids, down=True)
+               .values_list("resource_id", flat=True))
+    busy.update(Slot.objects.filter(resource_id__in=ids, released=None,
+                                   request__state__in=["running", "out"])
+                .values_list("resource_id", flat=True))
+    visits = Job.objects.filter(state="running").filter(
+        Q(machine__resource_id__in=ids) | Q(attachment_id__in=ids)
+        | Q(operator__resource__id__in=ids))
+    for triple in visits.values_list("machine__resource_id", "attachment_id", "operator__resource__id"):
+        busy.update(triple)
+    return busy
+
+
+def overlaps(ids, left, right, exclude):
+    return Slot.objects.filter(resource_id__in=ids, released=None, start__lt=right,
+                               end__gt=left).exclude(request_id=exclude).exists()
+
+
+def validate(row, start, ids):
+    if row.state not in ("queued", "reserved"):
+        raise Problem(409, "already_closed", "Only queued or reserved work can be assigned.")
+    if not row.rate:
+        raise Problem(422, "invalid_measurement", "Confirm a rate before booking.")
+    left, right = interval(row, start)
+    units = list(Resource.objects.filter(pk__in=ids).select_related("operator"))
+    kinds = KINDS[row.service]
+    if (len(ids) != len(units) or len(ids) != len(kinds) or {u.kind for u in units} != kinds
+            or (row.service == "tool" and not units[0].code.startswith(row.tool_type))):
+        raise Problem(422, "invalid_measurement", "Choose the exact resource bundle.")
+    if (any(not u.active or (u.operator_id and not u.operator.is_active) for u in units)
+            or unavailable(ids) or overlaps(ids, left, right, row.pk)):
+        raise Problem(409, "slot_taken", "Refresh availability.",
+                      {"resources": "A selected unit is busy, inactive or on leave."})
+    return left, right
