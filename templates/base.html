@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+  {% if request.resolver_match.url_name == "login" or request.resolver_match.url_name == "work" or request.resolver_match.url_name == "collections" %}
+    {% include "mobile/manifest.html" %}
+  {% endif %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title|default:"Sign in" }} · Dharti</title>

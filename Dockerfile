@@ -23,6 +23,8 @@ COPY shared/ shared/
 COPY desk/ desk/
 COPY templates/ templates/
 COPY mobile/templates/ mobile/templates/
+COPY mobile/static/ mobile/static/
+COPY mobile/static/ staticfiles/
 COPY --from=desktop /app/static/shared/dist/ static/shared/dist/
 COPY --from=desktop /app/static/shared/dist/ staticfiles/shared/dist/
 RUN chown -R 10001:10001 /app/staticfiles

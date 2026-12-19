@@ -15,6 +15,11 @@ mobile/**
 !mobile/templates/
 !mobile/templates/mobile/
 !mobile/templates/**/*.html
+!mobile/static/
+!mobile/static/mobile/
+!mobile/static/mobile/v1/
+!mobile/static/mobile/v1/*.png
+!mobile/static/mobile/v1/*.webmanifest
 !desk/
 !desk/**/*.py
 **/__pycache__/
