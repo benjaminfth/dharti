@@ -9,6 +9,8 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from desk.models import Gate
+from desk.views import filters, read_day
+from field.queries import work_context
 from .errors import Problem
 from .permissions import LANDINGS, require_role
 
@@ -42,6 +44,18 @@ def sign_out(request):
 
 
 @require_GET
+def work_data(request):
+    require_role(request.user, "FDO")
+    params = filters(request, {"day", "page", "sort"})
+    page = params.get("page", "1")
+    if not page.isascii() or not page.isdigit() or not 1 <= int(page) <= 2147483647:
+        raise Problem(400, "malformed", "Check the page number.")
+    day = read_day(params["day"]) if "day" in params else timezone.localdate()
+    work = work_context(request.user, day, int(page), params.get("sort", "id"))
+    return JsonResponse({key: work[key] for key in ("items", "page", "has_more")})
+
+
+@require_GET
 def landing(request, roles, title):
     operator_page = request.resolver_match.url_name in {"work", "collections"}
     try:
@@ -52,7 +66,11 @@ def landing(request, roles, title):
                           status=error.status)
         raise
     if operator_page and role == "F":
+        active = None
+        if request.resolver_match.url_name == "work":
+            active = work_context(request.user, timezone.localdate())["active"]
         return render(request, "mobile/shell.html", {
+            "active_job": active,
             "title": title, "remaining": request.session.get_expiry_age(),
         })
     return render(request, "landing.html", {

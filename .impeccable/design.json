@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T10:04:28.917Z",
+  "title": "Design System: Dharti Agri Rentals",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#142d25",
+        "tonalRamp": [
+          "oklch(15% 0.015 165)",
+          "oklch(26% 0.027 165)",
+          "oklch(38% 0.038 165)",
+          "oklch(50% 0.054 165)",
+          "oklch(62% 0.058 165)",
+          "oklch(74% 0.042 165)",
+          "oklch(86% 0.027 165)",
+          "oklch(95% 0.012 165)"
+        ]
+      },
+      "green": {
+        "role": "primary",
+        "displayName": "Green",
+        "canonical": "#155c43",
+        "tonalRamp": [
+          "oklch(15% 0.025 165)",
+          "oklch(26% 0.044 165)",
+          "oklch(38% 0.063 165)",
+          "oklch(50% 0.088 165)",
+          "oklch(62% 0.094 165)",
+          "oklch(74% 0.069 165)",
+          "oklch(86% 0.044 165)",
+          "oklch(95% 0.019 165)"
+        ]
+      },
+      "rail": {
+        "role": "primary",
+        "displayName": "Rail",
+        "canonical": "#103f32",
+        "tonalRamp": [
+          "oklch(15% 0.024 165)",
+          "oklch(26% 0.042 165)",
+          "oklch(38% 0.059 165)",
+          "oklch(50% 0.083 165)",
+          "oklch(62% 0.089 165)",
+          "oklch(74% 0.065 165)",
+          "oklch(86% 0.042 165)",
+          "oklch(95% 0.018 165)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#54685f",
+        "tonalRamp": [
+          "oklch(15% 0.004 165)",
+          "oklch(26% 0.007 165)",
+          "oklch(38% 0.011 165)",
+          "oklch(50% 0.015 165)",
+          "oklch(62% 0.016 165)",
+          "oklch(74% 0.012 165)",
+          "oklch(86% 0.007 165)",
+          "oklch(95% 0.003 165)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#dce5de",
+        "tonalRamp": [
+          "oklch(15% 0.006 165)",
+          "oklch(26% 0.010 165)",
+          "oklch(38% 0.015 165)",
+          "oklch(50% 0.021 165)",
+          "oklch(62% 0.022 165)",
+          "oklch(74% 0.016 165)",
+          "oklch(86% 0.010 165)",
+          "oklch(95% 0.004 165)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#f6f8f4",
+        "tonalRamp": [
+          "oklch(15% 0.009 165)",
+          "oklch(26% 0.016 165)",
+          "oklch(38% 0.022 165)",
+          "oklch(50% 0.031 165)",
+          "oklch(62% 0.033 165)",
+          "oklch(74% 0.024 165)",
+          "oklch(86% 0.016 165)",
+          "oklch(95% 0.007 165)"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "#e8f3eb",
+        "tonalRamp": [
+          "oklch(15% 0.013 165)",
+          "oklch(26% 0.022 165)",
+          "oklch(38% 0.031 165)",
+          "oklch(50% 0.044 165)",
+          "oklch(62% 0.047 165)",
+          "oklch(74% 0.035 165)",
+          "oklch(86% 0.022 165)",
+          "oklch(95% 0.009 165)"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Warn",
+        "canonical": "#824500",
+        "tonalRamp": [
+          "oklch(15% 0.040 57)",
+          "oklch(26% 0.070 57)",
+          "oklch(38% 0.100 57)",
+          "oklch(50% 0.140 57)",
+          "oklch(62% 0.150 57)",
+          "oklch(74% 0.110 57)",
+          "oklch(86% 0.070 57)",
+          "oklch(95% 0.030 57)"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Danger",
+        "canonical": "#a12323",
+        "tonalRamp": [
+          "oklch(15% 0.026 27)",
+          "oklch(26% 0.045 27)",
+          "oklch(38% 0.064 27)",
+          "oklch(50% 0.090 27)",
+          "oklch(62% 0.096 27)",
+          "oklch(74% 0.071 27)",
+          "oklch(86% 0.045 27)",
+          "oklch(95% 0.019 27)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(62% 0.000 0)",
+          "oklch(74% 0.000 0)",
+          "oklch(86% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "green-hover": {
+        "role": "primary",
+        "displayName": "Green hover",
+        "canonical": "#0d4734",
+        "tonalRamp": [
+          "oklch(15% 0.028 165)",
+          "oklch(26% 0.048 165)",
+          "oklch(38% 0.069 165)",
+          "oklch(50% 0.097 165)",
+          "oklch(62% 0.104 165)",
+          "oklch(74% 0.076 165)",
+          "oklch(86% 0.048 165)",
+          "oklch(95% 0.021 165)"
+        ]
+      },
+      "available": {
+        "role": "secondary",
+        "displayName": "Available",
+        "canonical": "#30825f",
+        "tonalRamp": [
+          "oklch(15% 0.018 162)",
+          "oklch(26% 0.032 162)",
+          "oklch(38% 0.046 162)",
+          "oklch(50% 0.064 162)",
+          "oklch(62% 0.069 162)",
+          "oklch(74% 0.051 162)",
+          "oklch(86% 0.032 162)",
+          "oklch(95% 0.014 162)"
+        ]
+      },
+      "reserved": {
+        "role": "secondary",
+        "displayName": "Reserved",
+        "canonical": "#5774a2",
+        "tonalRamp": [
+          "oklch(15% 0.012 260)",
+          "oklch(26% 0.021 260)",
+          "oklch(38% 0.030 260)",
+          "oklch(50% 0.042 260)",
+          "oklch(62% 0.045 260)",
+          "oklch(74% 0.033 260)",
+          "oklch(86% 0.021 260)",
+          "oklch(95% 0.009 260)"
+        ]
+      },
+      "leave": {
+        "role": "secondary",
+        "displayName": "Leave",
+        "canonical": "#e2a143",
+        "tonalRamp": [
+          "oklch(15% 0.029 73)",
+          "oklch(26% 0.051 73)",
+          "oklch(38% 0.073 73)",
+          "oklch(50% 0.103 73)",
+          "oklch(62% 0.110 73)",
+          "oklch(74% 0.081 73)",
+          "oklch(86% 0.051 73)",
+          "oklch(95% 0.022 73)"
+        ]
+      },
+      "inactive": {
+        "role": "neutral",
+        "displayName": "Inactive",
+        "canonical": "#b7c4bc",
+        "tonalRamp": [
+          "oklch(15% 0.004 160)",
+          "oklch(26% 0.007 160)",
+          "oklch(38% 0.010 160)",
+          "oklch(50% 0.014 160)",
+          "oklch(62% 0.015 160)",
+          "oklch(74% 0.011 160)",
+          "oklch(86% 0.007 160)",
+          "oklch(95% 0.003 160)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page heading"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel heading"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text"
+      },
+      "table": {
+        "displayName": "Table",
+        "purpose": "Booking rows"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column headings"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "unfold",
+        "value": "unfold .18s ease-out",
+        "purpose": "Resource details unless reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "1240px"
+      },
+      {
+        "name": "drawer",
+        "value": "1090px"
+      },
+      {
+        "name": "stack",
+        "value": "875px"
+      },
+      {
+        "name": "phone",
+        "value": "680px"
+      },
+      {
+        "name": "narrow",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Refresh",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Reload the board.",
+      "html": "<button class=\"ds-ui ds-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 10a9 9 0 1 0 0 5M21 4v6h-6\"/></svg>Refresh</button>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-primary{background:var(--green,#155c43);border:1px solid var(--green,#155c43);color:white;padding:0 17px}.ds-primary:hover{background:#0d4734}"
+    },
+    {
+      "name": "Today",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Return to the business date.",
+      "html": "<a class=\"ds-ui ds-outline\" href=\"#today\">Today</a>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-outline{background:white;color:var(--green,#155c43);border:1px solid #cbd8ce;padding:0 14px}.ds-outline:hover{background:var(--tint,#e8f3eb)}"
+    },
+    {
+      "name": "Next page",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Move through queue pages.",
+      "html": "<button class=\"ds-ui ds-icon\" aria-label=\"Next page\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18l6-6-6-6\"/></svg></button>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-icon{width:44px}.ds-icon:hover:not(:disabled){background:var(--tint,#e8f3eb);color:var(--green,#155c43)}"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Find a matching request.",
+      "html": "<label class=\"ds-ui ds-search\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6\"/></svg><input aria-label=\"Search farmer, village or ID\" placeholder=\"Search farmer, village or ID\"></label>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-search{display:flex;gap:8px;align-items:center;background:white;border:1px solid #cbd8ce;border-radius:8px;min-height:44px;padding:0 12px}.ds-search input{border:0;min-width:0;flex:1;font:inherit;color:inherit;outline:0}.ds-search:focus-within{outline:3px solid var(--green,#155c43);outline-offset:2px}"
+    },
+    {
+      "name": "Workspace navigation",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "Mark the current section.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-ui ds-nav\" aria-current=\"page\" href=\"#board\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18v16H3ZM7 3v4M17 3v4M3 10h18\"/></svg>Dispatch board</a><a class=\"ds-ui ds-nav\" href=\"#requests\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5H4v16h16V5h-4M8 3h8v4H8ZM8 12h8M8 16h8\"/></svg>All requests</a></nav>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-rail{display:grid;background:var(--rail,#103f32);gap:6px;padding:12px}.ds-ui.ds-nav{padding:0 13px;justify-content:flex-start;gap:12px;min-height:46px;color:#d6e8df;font-weight:520;font-size:.9375rem}.ds-nav:hover{background:#21533f}.ds-nav[aria-current]{background:#d7edbc;color:#143c2c;font-weight:650}.ds-nav:focus-visible{outline-color:#f5c76c}"
+    },
+    {
+      "name": "Queue count",
+      "kind": "chip",
+      "refersTo": "count",
+      "description": "Show matching records beside the panel title.",
+      "html": "<span class=\"ds-ui ds-count\">45</span>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-count{display:inline-block;background:var(--tint,#e8f3eb);color:var(--green,#155c43);font-size:.8125rem;font-weight:670;padding:2px 8px;border-radius:16px}"
+    },
+    {
+      "name": "Queue panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Keep ordering visible.",
+      "html": "<section class=\"ds-ui ds-panel\"><h2>Booking queue</h2><span>Oldest first</span></section>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-panel{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--line,#dce5de);border-radius:14px;background:white;padding:20px 22px 16px}.ds-panel h2{margin:0;font-size:1.125rem;font-weight:670;letter-spacing:-.02em;line-height:1.4}.ds-panel span{font-size:.8125rem;color:var(--muted,#54685f)}"
+    },
+    {
+      "name": "Resource group",
+      "kind": "custom",
+      "refersTo": "capacity-row",
+      "description": "Compare free and total units.",
+      "html": "<button class=\"ds-ui ds-group\" aria-expanded=\"false\" aria-label=\"Operators, 3 free of 4, 1 on leave\"><span>Operators</span><strong>3 / 4</strong><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg><span class=\"ds-strip\"><i></i><i></i><i></i><i></i></span></button>",
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-group{display:grid;grid-template-columns:1fr auto 16px;text-align:left;gap:10px;width:100%;padding:13px 4px;border-radius:6px}.ds-group:hover{background:#f0f6ef}.ds-group[aria-expanded=true]{background:var(--tint,#e8f3eb)}.ds-strip{grid-column:1/-1;display:flex;gap:4px}.ds-strip i{flex:1;height:8px;border-radius:2px;background:#30825f}.ds-strip i:last-child{background:#e2a143}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dispatch Register",
+    "overview": "A dispatcher should be able to follow a line from a farmer’s name to the requested time, then look across to see how many machines are free. Keep the ordered table wide and the availability column close. Both refer to the same selected workday.\n\nThe sun and furrows in [Brand.tsx](frontend/src/Brand.tsx) give Dharti its identity at the edge of the screen. Inside the work area, repeated rows, aligned figures and short English labels carry the information. The owner sees demand by service in the same frame.",
+    "keyCharacteristics": [
+      "A forest green rail frames white work surfaces.",
+      "Compact rows keep names, services and times aligned.",
+      "One segment represents one resource."
+    ],
+    "rules": [],
+    "dos": [
+      "Do keep 44px targets for toolbar and paging controls.",
+      "Do preserve the 3px focus outline on controls and the inset 2px outline around a focused booking.",
+      "Do check long names and time windows at 360px and at desktop width."
+    ],
+    "donts": [
+      "Don't use strip color alone to communicate resource status.",
+      "Don't change queue order when filtering or expanding a request.",
+      "Don't hide the test money label when space is tight."
+    ]
+  }
+}

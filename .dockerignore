@@ -1,5 +1,7 @@
 **
 !requirements.txt
+!field/
+!field/**/*.py
 !ops/verify.py
 !planning/docs/check_contract.py
 !planning/docs/openapi.yaml
@@ -28,9 +30,9 @@ mobile/**
 frontend/**
 !frontend/package*.json
 !frontend/tsconfig.json
-!frontend/vite.config.mjs
+!frontend/vite.config.ts
 !frontend/src/
-!frontend/src/*.tsx
+!frontend/src/**
 !desk/whatsapp/ui/
 !desk/whatsapp/ui/*.tsx
 !desk/whatsapp/ui/*.css

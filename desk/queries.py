@@ -1,0 +1,97 @@
+"""Read-only dispatch projections. Call only after checking D/O access."""
+from datetime import datetime, time, timedelta
+
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
+from django.utils import timezone
+
+from .models import Request, Resource, Slot
+
+
+def midnight(day):
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
+def queue():
+    return Request.objects.filter(state="queued").order_by("created_at", "pk")
+
+
+def default_day(today):
+    if Slot.objects.filter(start__lt=midnight(today + timedelta(days=1)),
+                           end__gt=midnight(today), released=None).exists():
+        return today
+    first = queue().filter(desired__gte=midnight(today)).order_by("desired").first()
+    return timezone.localdate(first.desired) if first else today
+
+
+def day_queue(day):
+    return queue().filter(desired__gte=midnight(day), desired__lt=midnight(day + timedelta(days=1)))
+
+
+def intake(row):
+    return {
+        "id": row.pk, "version": row.version, "state": row.state,
+        "channel": row.channel, "phone": row.phone, "farmer": row.farmer_id,
+        "plot": row.plot_id, "crop": row.crop, "service": row.service,
+        "desired": row.desired, "latest": row.latest,
+    }
+
+
+def board(day, kind):
+    resources = Resource.objects.order_by("kind", "pk")
+    if kind:
+        resources = resources.filter(kind=kind)
+    occupied = Slot.objects.filter(
+        released=None, resource__in=resources, end__gt=midnight(day),
+        start__lt=midnight(day + timedelta(days=1)),
+    ).order_by("start", "pk")
+    slots = list(occupied.values("resource", "request", "start", "end", "reason"))
+    busy = {slot["resource"]: "reserved" for slot in slots}
+    busy.update({slot["resource"]: "leave" for slot in slots if slot["reason"] == "leave"})
+    items = [
+        {"id": row.pk, "code": row.code, "kind": row.kind,
+         "status": busy.get(row.pk, "available") if row.active else "inactive"}
+        for row in resources
+    ]
+    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)]}
+
+
+def dashboard_context(day):
+    monday = day - timedelta(days=day.weekday())
+    counts = queue().filter(
+        desired__gte=midnight(monday), desired__lt=midnight(monday + timedelta(days=7))
+    ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).order_by()
+    names = day_queue(day).select_related("farmer__village", "plot__village")
+    return {
+        "day": day,
+        "week": {row["day"].isoformat(): row["total"] for row in counts},
+        "leads": Request.objects.filter(state="lead").count(),
+        "labels": {row.pk: {
+            "name": row.farmer.name,
+            "village": (row.plot or row.farmer).village.name,
+            "plot": row.plot.label if row.plot else None,
+        } for row in names},
+    }
+
+
+def inbox(filters, page, sort):
+    rows = Request.objects.select_related("farmer", "plot")
+    if term := filters.get("q"):
+        rows = rows.filter(Q(phone__icontains=term) | Q(farmer__name__icontains=term)
+                           | Q(plot__label__icontains=term))
+    if state := filters.get("state"):
+        rows = rows.filter(state=state)
+    if village := filters.get("village"):
+        rows = rows.filter(Q(plot__village_id=village) | Q(plot=None, farmer__village_id=village))
+    start = (page - 1) * 25
+    rows = list(rows.order_by(sort)[start:start + 26])
+    farmers = {row.farmer_id: row.farmer for row in rows[:25] if row.farmer_id}
+    plots = {row.plot_id: row.plot for row in rows[:25] if row.plot_id}
+    return {
+        "items": [intake(row) for row in rows[:25]],
+        "farmers": [{"id": f.pk, "name": f.name, "phone": f.phone, "village": f.village_id}
+                    for f in farmers.values()],
+        "plots": [{"id": p.pk, "farmer": p.farmer_id, "village": p.village_id,
+                   "label": p.label, "acres": str(p.acres)} for p in plots.values()],
+        "page": page, "has_more": len(rows) > 25,
+    }

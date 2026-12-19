@@ -5,6 +5,7 @@ google-genai==2.34.0
 gunicorn==27.0.1
 httpx==0.29.0
 phonenumbers==9.0.45
+Pillow==13.0.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
 pydantic==2.14.4

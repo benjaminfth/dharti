@@ -9,7 +9,7 @@ function mountRecord(job) {
   const names = ['final','idle','acres'];
   const number = value => value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/,'');
   $('job-id').textContent = 'Job #' + job.job;
-  $('job-label').textContent = [job.village,job.code].filter(Boolean).join(' · ') || 'Request #' + job.request;
+  $('job-label').textContent = [job.village,job.code || job.machine].filter(Boolean).join(' · ') || 'Request #' + job.request;
   $('initial').textContent = 'Initial meter · ' + number(job.initial) + ' h';
   let revision = 0, fileRevision = 0, evidence, estimate, agreed;
   let closed = false;

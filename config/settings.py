@@ -26,6 +26,7 @@ if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
 INSTALLED_APPS = [
     'shared',
     'desk',
+    'field',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
