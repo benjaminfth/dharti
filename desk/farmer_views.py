@@ -31,6 +31,9 @@ def token(request):
 
 def form_page(request, title, form, error="", **context):
     context.setdefault("public", False)
+    context["form_base"] = ("auth_base.html" if context["public"] else
+                            "staff_workspace.html" if request.path.startswith("/board/") else
+                            "farmer_base.html")
     return render(request, "farmer_form.html", dict(title=title, form=form, error=error,
                   token=request.POST.get("token", uuid4()), **context))
 

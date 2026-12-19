@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, useLayoutEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
@@ -19,7 +19,18 @@ import {OwnerReport} from './OwnerReport'
 import {Counter} from './Counter'
 
 const settings=location.pathname==='/settings/'
-const board = '/board/?day='+day
+const board = day ? '/board/?day='+day : '/board/'
+const staffLinks = [
+  ['/bills/', 'Farmer bills', ClipboardList],
+  ['/board/farmers/', 'Farmers', LayoutGrid],
+  ['/board/farmer-registrations/', 'Farmer registrations', ClipboardList],
+  ['/messages/', 'Messages', PhoneIncoming],
+  ['/collections/', 'Collections', ClipboardList],
+] as const
+const path=location.pathname
+const activeStaffLink=path.startsWith('/farmers/') ? '/bills/' :
+  path.startsWith('/board/farmer-issues/') ? '/board/farmers/' :
+  staffLinks.find(([href])=>path.startsWith(href))?.[0]
 const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
@@ -35,14 +46,11 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
       {context.role==='O' && <a href="/owner/finances/">Owner finances</a>}
-      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings ? board+'#'+key : '#'+key}
+      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings || context.billing || context.serverPage ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
-      <a href="/bills/">Farmer bills</a>
-      <a href="/board/farmers/">Farmers</a>
-      <a href="/board/farmer-registrations/">Farmer registrations</a>
-      <a href="/messages/">Messages</a>
-      <a href="/collections/">Collections</a>
+      {staffLinks.map(([href,label,Icon])=><a key={href} href={href}
+        aria-current={activeStaffLink===href?'page':undefined}><Icon/>{label}</a>)}
       <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
       <a href="/fleet/"><Tractor/>Fleet</a>
       <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
@@ -200,9 +208,34 @@ function App(){
   </div>
 }
 
+function StaffWorkspace(){
+  const drawer=useDrawer()
+  const content=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const section=document.getElementById('staff-page-content')
+    if(section && content.current){
+      content.current.append(section)
+      section.hidden=false
+    }
+  },[])
+  const title=staffLinks.find(([href])=>href===activeStaffLink)?.[1]??'Staff workspace'
+  return <div className={drawer.open?'shell showing':'shell'}>
+    <div className="shade" onClick={drawer.close}/>
+    <Sidebar page="" drawer={drawer}/>
+    <div className="workspace" inert={drawer.open}>
+      <header className="staff-workspace-header">
+        <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation"
+          aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
+        <strong>{title}</strong>
+      </header>
+      <main>{context.billing ? <Billing data={context.billing} embedded/> : <div ref={content}/>}</main>
+    </div>
+  </div>
+}
+
 const remaining=()=>new Date(context.expires).getTime()-Date.now()
 setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)
+createRoot(document.getElementById('root')!).render(context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.serverPage || (context.billing && context.role!=='F') ? <StaffWorkspace/> : context.billing ? <Billing data={context.billing}/> : <App/>)

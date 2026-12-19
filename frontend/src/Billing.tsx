@@ -69,18 +69,18 @@ function Pagination({page, more}: {page: number, more: boolean}) {
   </nav>
 }
 
-export function Billing({data}: {data: BillingData}) {
+export function Billing({data, embedded=false}: {data: BillingData, embedded?: boolean}) {
   const operator = context.role === 'F'
   return <div className="workspace billing">
-    <header className="billing-nav">
+    {!embedded && <header className="billing-nav">
       <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Workspace'}</a>
       {!operator && <a href="/bills/">Farmer bills</a>}
       <a href="/collections/">Collections</a>
       <form method="post" action="/logout/">
         <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/><button className="outline">Sign out</button>
       </form>
-    </header>
-    <main>
+    </header>}
+    <div className="billing-content">
       {data.kind === 'statement' ? <Statement data={data.statement}/> : <>
         <h1>{data.kind === 'bills' ? 'Farmer bills' : 'Collections'}</h1>
         <p>Test money</p>
@@ -107,7 +107,7 @@ export function Billing({data}: {data: BillingData}) {
         </article>)}
         <Pagination page={data.page} more={data.has_more}/>
       </>}
-    </main>
+    </div>
   </div>
 }
 
