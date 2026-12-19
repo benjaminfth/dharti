@@ -1,0 +1,83 @@
+from datetime import timedelta
+
+from django.db.models import Q
+from django.utils.timezone import now
+
+from desk.models import Request, Slot
+from shared.commands import check_version, execute
+from shared.errors import Problem
+
+from .forms import StartForm
+from .models import Job, Machine
+
+
+def start_visit(*, actor_id, request_id, token, payload, begin):
+    """Start a visit in the shared gate, calling the desk-owned begin transition."""
+
+    if (not isinstance(payload, dict) or set(payload) != {"version", "initial"}
+            or type(payload["version"]) is not int or payload["version"] < 1):
+        raise Problem(400, "malformed", "Supply a version and initial meter reading.")
+    StartForm(payload, meter=0).validated()
+
+    def scope(actor):
+        assigned = Slot.objects.filter(
+            resource__operator=actor, released__isnull=True, reason="booking",
+        ).values("request_id")
+        return Request.objects.filter(pk=request_id, pk__in=assigned).first()
+
+    def apply(actor, booking):
+        check_version(booking, payload["version"])
+        if booking.state != "reserved":
+            raise Problem(409, "already_closed", "Booking is no longer reserved.")
+        slots = list(Slot.objects.filter(
+            request=booking, released__isnull=True, reason="booking",
+        ).select_related("resource"))
+        machine, attachment_id, operator_slot = visit_resources(booking, slots, actor)
+        started_at = now()
+        arrival = operator_slot.start + timedelta(minutes=booking.travel)
+        if not arrival <= started_at < operator_slot.end:
+            raise Problem(409, "slot_taken", "Start within the reserved work window.")
+
+        busy = Q(operator=actor) | Q(machine=machine)
+        if attachment_id is not None:
+            busy |= Q(attachment_id=attachment_id)
+        if Job.objects.filter(busy, state="running").exists():
+            raise Problem(409, "slot_taken", "An assigned resource is already working.")
+        readings = StartForm(payload, meter=machine.meter).validated()
+
+        begin(booking, actor)
+        visit = Job.objects.create(
+            request=booking, operator=actor, machine=machine, attachment_id=attachment_id,
+            start=started_at, initial=readings["initial"],
+        )
+        return visit.pk, visit.state
+
+    return execute(
+        actor_id=actor_id, roles="F", token=token, action="start",
+        subject=f"request:{request_id}", payload=payload, scope=scope, apply=apply,
+    )
+
+
+def visit_resources(booking, slots, actor):
+    paired = booking.service in {"rotavator", "drill"}
+    primary = "tractor" if paired else booking.service
+    expected = {"operator", primary}
+    if paired:
+        expected.add(booking.service)
+
+    by_kind = {slot.resource.kind: slot for slot in slots}
+    if (booking.service not in {"rotavator", "drill", "combine", "reaper"}
+            or set(by_kind) != expected or len(slots) != len(expected)
+            or any(not slot.resource.active for slot in slots)):
+        raise Problem(409, "slot_taken", "The assigned bundle is unavailable.")
+
+    operator = by_kind["operator"]
+    if any((slot.start, slot.end) != (operator.start, operator.end) for slot in slots):
+        raise Problem(409, "slot_taken", "The assigned slots no longer agree.")
+    resource_ids = [slot.resource_id for slot in slots]
+    machines = Machine.objects.filter(resource_id__in=resource_ids)
+    machine = machines.filter(resource_id=by_kind[primary].resource_id).first()
+    if operator.resource.operator_id != actor.pk or machine is None or machines.filter(down=True).exists():
+        raise Problem(409, "slot_taken", "The assigned bundle is unavailable.")
+    attachment_id = by_kind[booking.service].resource_id if paired else None
+    return machine, attachment_id, operator
