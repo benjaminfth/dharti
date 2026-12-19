@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{{ title }} · Dharti</title>
+  {% for file in assets.css %}<link rel="stylesheet" href="{% static 'shared/dist/' %}{{ file }}">{% endfor %}
+</head>
+<body>
+  <div id="root"><p>Loading {{ title }}…</p></div>
+  <noscript>Enable JavaScript to view the dashboard.</noscript>
+  {{ dashboard|json_script:"dashboard" }}
+  <script type="module" src="{% static 'shared/dist/' %}{{ assets.file }}"></script>
+</body>
+</html>

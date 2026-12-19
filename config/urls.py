@@ -1,5 +1,6 @@
 from django.urls import path
 
+from desk import views as desk
 from shared import views
 
 handler400 = "shared.errors.bad_request"
@@ -11,8 +12,10 @@ urlpatterns = [
     path("login/", views.sign_in, name="login"),
     path("logout/", views.sign_out, name="logout"),
     path("health/", views.health, name="health"),
-    path("board/", views.landing, {"roles": "DO", "title": "Dispatch board"}, name="board"),
+    path("board/", desk.dashboard, name="board"),
+    path("api/board/", desk.schedule, name="schedule"),
+    path("api/desk/", desk.inbox, name="inbox"),
     path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
     path("fleet/", views.landing, {"roles": "MDO", "title": "Fleet"}, name="fleet"),
-    path("owner/", views.landing, {"roles": "O", "title": "Overview"}, name="owner"),
+    path("owner/", desk.dashboard, {"owner": True}, name="owner"),
 ]
