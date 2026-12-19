@@ -54,3 +54,38 @@ class ChannelTests(TestCase):
         client.request.side_effect = TimeoutError
         self.assertEqual(submit(claim, connection=factory)[0], "uncertain")
         self.assertEqual(client.request.call_count, 3)
+
+    @patch.dict("os.environ", WHATSAPP_CONVERSATION_STORE="desk.whatsapp.test_agent.FakeStore",
+                WHATSAPP_BUSINESS_ADAPTER="desk.whatsapp.test_agent.FakeBusiness")
+    def test_signed_callback_to_worker_contract(self):
+        from .processor import process_event
+        from .schemas import GeminiExtraction
+        from .test_agent import FakeBusiness, FakeStore, PHONE, event, extraction
+
+        store, service = FakeStore(), FakeBusiness()
+        service.farmer_id = "F1"
+        item = event(text="I want to book a seed drill")
+        value = {"metadata": {"phone_number_id": item.account},
+                 "messages": [{"id": item.message_id, "from": PHONE[1:], "type": "text",
+                               "timestamp": item.payload["timestamp"],
+                               "text": {"body": item.payload["body"]}}]}
+        body = json.dumps({"object": "whatsapp_business_account", "entry": [
+            {"changes": [{"field": "messages", "value": value}]}]}).encode()
+        signature = "sha256=" + hmac.digest(b"secret", body, "sha256").hex()
+        response = self.client.post(self.url, body, "application/json",
+                                    HTTP_X_HUB_SIGNATURE_256=signature)
+        self.assertEqual(response.status_code, 200)
+        saved = WhatsAppEvent.objects.get(kind="incoming")
+        with (
+            patch("desk.whatsapp.test_agent.FakeStore", return_value=store),
+            patch("desk.whatsapp.test_agent.FakeBusiness", return_value=service),
+            patch("desk.whatsapp.processor.GeminiAudioService.extract") as extract,
+        ):
+            extract.return_value = GeminiExtraction.model_validate_json(
+                extraction(request={"equipment_type": "seed_drill"}))
+            self.assertEqual(process_event(saved), "done")
+            self.assertEqual(process_event(saved), "duplicate")
+            extract.assert_called_once_with("checking_farmer", text=item.payload["body"], audio=None)
+        self.assertEqual(service.lookup, [PHONE])
+        self.assertIn("date", store.results[0].reply)
+        self.assertFalse(service.bookings)

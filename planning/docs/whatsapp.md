@@ -1,5 +1,7 @@
 ﻿# WhatsApp integration review
 
+**Dev3 update** — See the [backend and database handoff](whatsapp-handoff.md) for the Gemini processor, storage and booking contracts, configuration and release checks. The review below describes the original scaffold before the agent module was added. The callback still requires a worker to process committed messages.
+
 A00 ships Django 5.2, PostgreSQL 16, Gunicorn, WhiteNoise, Compose and Django auth, sessions, content types and permissions. Only the rollback test exists. No product models, operational roles, gate, job runner, monitoring integration, business routes, React shell or PWA are installed. Field and ledger contain instructions. Planning prompts guide developers. Runtime prompts, agent orchestration, tools, skills, knowledge retrieval, speech and notification providers have no implementations.
 
 The proposed directory contains Village, Farmer, Plot and Request. Notice is the planned booking outbox. Farmer.phone can repeat. Never infer an account from a matching number alone. A01 and A07 must supply verified binding, consent evidence, revocation, scoped claims and audited results. Keep separate inbound events keyed by sender account and provider message ID, including status in receipt keys. Retain only necessary content and establish deletion policy before enabling ingestion.

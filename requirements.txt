@@ -1,9 +1,13 @@
 asgiref==3.14.0
 dj-database-url==3.2.0
 Django==5.2.20
+google-genai==2.34.0
 gunicorn==27.0.1
+httpx==0.29.0
+phonenumbers==9.0.45
 psycopg==3.3.10
 psycopg-binary==3.3.10
+pydantic==2.14.4
 sqlparse==0.6.1
 tzdata==2026.6
 whitenoise==6.12.0
