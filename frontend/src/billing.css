@@ -1,0 +1,9 @@
+.billing > main { max-width: 60rem; margin-inline: auto; }
+.billing > header { height: auto; flex-wrap: wrap; }
+.billing-nav, .billing-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; }
+.billing-row { background: white; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+.billing-row h2 { margin: 0 0 .4rem; }
+.billing-fields { border: 0; padding: 0; margin: .75rem 0 0; }
+.billing-fields label { display: grid; gap: .25rem; }
+.billing :is(input, select) { font: inherit; max-width: 100%; padding: .4rem; }
+@media print { .billing > header { display: none !important; } }
