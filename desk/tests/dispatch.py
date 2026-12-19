@@ -36,3 +36,13 @@ class DispatchCase(TransactionTestCase):
 
         with ThreadPoolExecutor(2) as pool:
             return list(pool.map(attempt, range(2)))
+
+    def post(self, path, data, token=None):
+        from uuid import uuid4
+        return self.client.post(path, data, content_type="application/json",
+                                headers={"Idempotency-Key": str(token or uuid4())})
+
+    def reserve(self, **changes):
+        return self.post("/requests/41/reserve/", {
+            "version": 2, "resources": self.ids, "start": self.start.isoformat(), **changes,
+        })
