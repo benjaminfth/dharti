@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/desk/", desk.inbox, name="inbox"),
     path("work/", flows.work_page, name="work"),
     path("fleet/", fleet_view, name="fleet"),
-    path("owner/", owner_report, name="owner"),
+    path("owner/", desk.dashboard, {"owner": True}, name="owner"),
+    path("owner/finances/", owner_report, name="owner-finances"),
     path("owner/dispatch/", desk.dashboard, {"owner": True}, name="owner-dispatch"),
 ]

@@ -463,7 +463,7 @@ paths:
       operationId: post_login
       tags:
       - A
-      summary: Django session login, invalid credentials redisplay generic error
+      summary: Django session login; local quick-login mode also accepts quick_role with server-side configured demo password
       x-roles: '*'
       security: []
       responses:
@@ -3354,6 +3354,69 @@ paths:
   /owner/:
     get:
       operationId: get_owner
+      tags:
+      - B
+      summary: Owner dispatch overview and availability
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Owner dispatch overview and availability
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum:
+          - today
+          - week
+          - season
+        required: true
+      - name: season
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+  /owner/finances/:
+    get:
+      operationId: get_owner_finances
       tags:
       - B
       summary: Machine and village figures, wages, instalments and claims

@@ -1,4 +1,5 @@
 from datetime import timedelta
+import os
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import get_user_model
@@ -16,13 +17,32 @@ from field.queries import work_context
 from .errors import Problem
 from .permissions import LANDINGS, require_role
 
+QUICK_ROLES = (("owner", "Owner"), ("dispatcher", "Dispatcher"), ("field_operator", "Field operator"), ("farmer", "Farmer"))
+
+
+def quick_login_enabled():
+    return os.getenv("DHARTI_QUICK_LOGIN", "false").lower() == "true"
+
 
 @sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
 def sign_in(request):
     if request.method == "GET":
-        return render(request, "login.html")
+        return render(request, "login.html", {"quick_login": quick_login_enabled(), "quick_roles": QUICK_ROLES})
     fields = request.POST
+    quick_roles = {"owner": "demo_owner", "dispatcher": "demo_dispatcher", "field_operator": "demo_operator", "farmer": "demo_farmer"}
+    if quick_login_enabled() and set(fields) == {"quick_role", "csrfmiddlewaretoken"}:
+        username = quick_roles.get(fields.get("quick_role"))
+        password = os.getenv(f"DHARTI_QUICK_LOGIN_{fields.get('quick_role', '').upper()}_PASSWORD") if username else None
+        actor = authenticate(request, username=username, password=password) if password else None
+        if actor is None:
+            return render(request, "login.html", {"failed": True, "quick_login": True, "quick_roles": QUICK_ROLES})
+        role = require_role(actor, LANDINGS)
+        if role == "Farmer" and not Farmer.objects.filter(user=actor).exists():
+            return render(request, "login.html", {"failed": True, "quick_login": True, "quick_roles": QUICK_ROLES})
+        login(request, actor)
+        request.session.set_expiry(timezone.now() + timedelta(hours=2))
+        return redirect(LANDINGS[role])
     if (request.content_type != "application/x-www-form-urlencoded"
             or set(fields) - {"username", "password", "csrfmiddlewaretoken"}
             or any(len(fields.getlist(k)) != 1 or not 1 <= len(fields[k]) <= 255

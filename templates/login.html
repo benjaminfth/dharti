@@ -17,4 +17,18 @@
 {% if request.session.registration_submitted %}<p><a href="/farmer/registration/submitted/">{% portal_text "Registration status" %}</a></p>{% endif %}
 <p><a href="/farmer/help/">{% portal_text "Forgot farmer password?" %}</a></p>
 {% include "mobile/session_form.html" %}
+{% if quick_login %}
+<section class="quick-login" aria-label="Quick login for local testing">
+  <p>Quick login for local testing</p>
+  <div class="quick-login__buttons">
+  {% for value, label in quick_roles %}
+  <form action="{% url 'login' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="quick_role" value="{{ value }}">
+    <button type="submit">{{ label }}</button>
+  </form>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

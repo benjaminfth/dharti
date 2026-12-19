@@ -7,8 +7,8 @@ from django.utils import timezone
 
 from .booking import earlier_requests
 from .notices import key as notice_key
-from .bundles import unavailable
-from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village
+from .bundles import KINDS, unavailable
+from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village, EquipmentType, Deal
 
 
 def midnight(day):
@@ -40,10 +40,12 @@ def intake(row):
     }
 
 
-def board(day, kind):
+def board(day, kind, equipment_type=None):
     resources = Resource.objects.order_by("kind", "pk")
     if kind:
         resources = resources.filter(kind=kind)
+    if equipment_type:
+        resources = resources.filter(Q(equipment_type_id=equipment_type) | Q(equipment_type__isnull=True, kind=equipment_type))
     occupied = Slot.objects.filter(
         released=None, resource__in=resources, end__gt=midnight(day),
         start__lt=midnight(day + timedelta(days=1)),
@@ -53,14 +55,20 @@ def board(day, kind):
     busy.update({slot["resource"]: "leave" for slot in slots if slot["reason"] == "leave"})
     resources = list(resources.select_related("operator"))
     blocked = unavailable([u.pk for u in resources])
+    active_types = set(EquipmentType.objects.filter(active=True).values_list("code", flat=True))
     items = [
         {"id": row.pk, "code": row.code, "kind": row.kind,
+         "equipment_type": row.type_code,
          "operator": (row.operator.get_full_name() or row.operator.username) if row.operator_id else None,
          "status": busy.get(row.pk, "available") if row.active and row.pk not in blocked
+         and (row.kind == "operator" or row.type_code in active_types)
          and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources
     ]
-    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)]}
+    types = list(EquipmentType.objects.order_by("position", "code").values(
+        "id", "code", "name", "behavior", "position", "active", "version"))
+    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)],
+            "equipment_types": types, "bundles": KINDS}
 
 
 def dashboard_context(day):
@@ -115,6 +123,10 @@ def dashboard_context(day):
     overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
                                   end__lte=timezone.now()).order_by("request_id")
     return {
+        "deals": list(Deal.objects.order_by("name", "pk").values("id", "name", "village_id", "service", "rate")),
+        "deal_by_request": dict(queue().exclude(deal=None).values_list("id", "deal_id")),
+        "held": list(Request.objects.filter(state="held").order_by("created_at", "pk")
+                     .values("id", "version", "desired", "service")),
         "attention": list(attention.values()),
         "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
         "assignments": list(assignments.values()),

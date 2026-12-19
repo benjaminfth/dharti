@@ -42,7 +42,8 @@ def quote_inputs(actor, job_id, payload):
         raise Problem(400, "malformed", "Supply final, idle and acres.")
     if type(job_id) is not int or not 0 < job_id <= 2**63 - 1:
         raise Problem(404, "not_found", "Job unavailable.")
-    job = assigned_jobs(actor).filter(pk=job_id).values(
+    from field.models import Job
+    job = Job.objects.filter(operator=actor, pk=job_id).values(
         "state", "initial", "request__state", "request__service", "request__rate"
     ).first()
     if not job:

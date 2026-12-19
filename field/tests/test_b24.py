@@ -62,9 +62,9 @@ class OwnerReportTests(TestCase):
         self.assertEqual(client.get("/api/owner/?period=today").status_code, 403)
         self.assertEqual(client.get("/export/?period=today").status_code, 403)
         client.force_login(User.objects.get(username="owner"))
-        self.assertEqual(client.get("/owner/?period=wrong").status_code, 400)
+        self.assertEqual(client.get("/owner/finances/?period=wrong").status_code, 400)
         self.assertEqual(client.get("/api/owner/?period=today").status_code, 200)
-        page = client.get("/owner/?period=today")
+        page = client.get("/owner/finances/?period=today")
         self.assertEqual(page.status_code, 200)
         self.assertIn("owner_report", page.context["dashboard"])
         with patch("ledger.owner_report.report", side_effect=lambda params: report(params, self.now)):

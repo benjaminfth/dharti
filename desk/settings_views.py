@@ -35,7 +35,7 @@ def settings_data(request):
         result["audit"] = [
             {"id": e.pk, "actor": e.actor.username, "time": e.created_at, "action": e.action,
              "subject": e.subject if ":" in e.subject else f"Record #{e.result.get('id', e.pk)}",
-             "status": e.result["status"]} for e in events[:25]
+             "status": e.result.get("status", "recorded")} for e in events[:25]
         ]
         result["resources"] = equipment()
         result["equipment_types"] = equipment_types()
