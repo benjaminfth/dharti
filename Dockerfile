@@ -6,6 +6,14 @@ FROM base AS validators
 RUN python -m pip install --no-cache-dir --prefix=/validators \
     openapi-spec-validator==0.9.0 openapi-schema-validator==0.9.0 PyYAML==6.0.5
 
+FROM node:22-alpine AS desktop
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend/ ./
+COPY desk/whatsapp/ui/ /app/desk/whatsapp/ui/
+RUN npm run build
+
 FROM base AS app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt && python -m pip check
@@ -15,7 +23,9 @@ COPY shared/ shared/
 COPY desk/ desk/
 COPY templates/ templates/
 COPY mobile/templates/ mobile/templates/
-RUN mkdir /app/staticfiles && chown 10001:10001 /app/staticfiles
+COPY --from=desktop /app/static/shared/dist/ static/shared/dist/
+COPY --from=desktop /app/static/shared/dist/ staticfiles/shared/dist/
+RUN chown -R 10001:10001 /app/staticfiles
 USER 10001:10001
 
 FROM app AS verify

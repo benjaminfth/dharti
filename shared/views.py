@@ -55,7 +55,9 @@ def landing(request, roles, title):
         return render(request, "mobile/shell.html", {
             "title": title, "remaining": request.session.get_expiry_age(),
         })
-    return render(request, "landing.html", {"title": title})
+    return render(request, "landing.html", {
+        "title": title, "can_message": request.resolver_match.url_name in {"board", "owner"},
+    })
 
 
 @require_GET

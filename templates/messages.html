@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages · Dharti</title>
+  {% for css in entry.css %}<link rel="stylesheet" href="{% static 'shared/dist/' %}{{ css }}">{% endfor %}
+</head>
+<body>
+  <header><strong>Dharti</strong><a href="{% url 'board' %}">Dispatch board</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+  </header>
+  <main id="messages">
+    {% if entry %}
+      <noscript>Enable JavaScript to review booking messages.</noscript>
+      <script type="module" src="{% static 'shared/dist/' %}{{ entry.file }}"></script>
+    {% else %}
+      <h1>Messages unavailable</h1><p>The desktop assets need to be built.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

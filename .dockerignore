@@ -19,3 +19,13 @@ mobile/**
 !desk/**/*.py
 **/__pycache__/
 **/AGENTS.md
+!frontend/
+frontend/**
+!frontend/package*.json
+!frontend/tsconfig.json
+!frontend/vite.config.mjs
+!frontend/src/
+!frontend/src/*.tsx
+!desk/whatsapp/ui/
+!desk/whatsapp/ui/*.tsx
+!desk/whatsapp/ui/*.css

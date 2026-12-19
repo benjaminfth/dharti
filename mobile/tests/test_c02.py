@@ -7,12 +7,13 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.core.management import call_command
-from django.test import LiveServerTestCase, override_settings
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings
 
 
 @skipUnless(os.environ.get("C02_BROWSER") == "1", "Requires Playwright Core and Chrome")
 @override_settings(SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
-class OperatorBrowserTest(LiveServerTestCase):
+class OperatorBrowserTest(StaticLiveServerTestCase):
     host = "127.0.0.1"
 
     def test_operator_session(self):
@@ -31,3 +32,6 @@ class OperatorBrowserTest(LiveServerTestCase):
                     ["node", str(root / f"mobile/tests/{ticket}.cjs"), self.live_server_url],
                     env=env, check=True, timeout=90,
                 )
+        if os.environ.get("C08_BROWSER") == "1":
+            from desk.whatsapp.test_messages import verify_messages
+            verify_messages(root, env, self.live_server_url)
