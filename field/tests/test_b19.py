@@ -24,6 +24,8 @@ class PostingTests(TestCase):
         cls.operator = User.objects.get(username="operator01")
         machine = Machine.objects.create(resource_id=1, meter=100)
         Request.objects.filter(pk=41).update(state="running")
+        from desk.tests.dispatch import assign_slots
+        assign_slots()
         cls.visit = Job.objects.create(request_id=41, operator=cls.operator, machine=machine,
                                        start=timezone.now(), initial=100)
 
