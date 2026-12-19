@@ -1,0 +1,56 @@
+from datetime import timedelta
+
+from django.contrib.auth import authenticate, login, logout
+from django.db import DatabaseError
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from desk.models import Gate
+from .errors import Problem
+from .permissions import LANDINGS, require_role
+
+
+@sensitive_post_parameters("password")
+@require_http_methods(["GET", "POST"])
+def sign_in(request):
+    if request.method == "GET":
+        return render(request, "login.html")
+    fields = request.POST
+    if (request.content_type != "application/x-www-form-urlencoded"
+            or set(fields) - {"username", "password", "csrfmiddlewaretoken"}
+            or any(len(fields.getlist(k)) != 1 or not 1 <= len(fields[k]) <= 255
+                   for k in ("username", "password"))):
+        raise Problem(400, "malformed", "Enter your username and password.")
+    actor = authenticate(request, username=fields["username"].strip(), password=fields["password"])
+    if actor is None:
+        return render(request, "login.html", {"failed": True})
+    role = require_role(actor, LANDINGS)
+    login(request, actor)
+    request.session.set_expiry(timezone.now() + timedelta(hours=2))
+    return redirect(LANDINGS[role])
+
+
+@require_POST
+def sign_out(request):
+    if not request.user.is_authenticated:
+        raise Problem(401, "login_required", "Please sign in.")
+    logout(request)
+    return redirect("/login/")
+
+
+@require_GET
+def landing(request, roles, title):
+    require_role(request.user, roles)
+    return render(request, "landing.html", {"title": title})
+
+
+@require_GET
+def health(request):
+    try:
+        ready = Gate.objects.filter(pk=1).exists()
+    except DatabaseError:
+        ready = False
+    return JsonResponse({"ok": ready}, status=200 if ready else 503)

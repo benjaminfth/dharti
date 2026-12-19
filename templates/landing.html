@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>Signed in as <strong>{{ user.username }}</strong></p>
+<p>This workspace is still being set up.</p>
+<form action="{% url 'logout' %}" method="post">
+  {% csrf_token %}
+  <button type="submit">Sign out</button>
+</form>
+<script>
+  window.addEventListener("pagehide", () => { document.body.hidden = true })
+  window.addEventListener("pageshow", event => { if (event.persisted) location.reload() })
+</script>
+{% endblock %}

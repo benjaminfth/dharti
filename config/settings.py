@@ -36,6 +36,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'shared.errors.PrivateResponses',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -83,3 +84,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+CSRF_FAILURE_VIEW = "shared.errors.csrf_failure"
+SESSION_COOKIE_AGE = 7200
+SESSION_COOKIE_SECURE = os.getenv("DJANGO_LOCAL_HTTP") != "true"
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE

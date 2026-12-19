@@ -15,7 +15,7 @@ docker compose -p dharti-a00 exec web python manage.py makemigrations --check --
 docker compose -p dharti-a00 exec web python manage.py test
 ```
 
-Gunicorn listens on the host at `127.0.0.1:8000`. Expect HTTP 404 until routes are registered. Use the checks above to verify setup. Rebuild after source changes. Stop with `docker compose -p dharti-a00 stop` to keep the data. Use a distinct project name for each checkout and run only one stack on port 8000 at a time.
+Gunicorn listens on the host at `127.0.0.1:8000`. Open [/login/](http://127.0.0.1:8000/login/) for staff sign-in. The /health/ probe requires the desk gate migration. The root URL is unused. Use the checks above to verify setup. Rebuild after source changes. Stop with `docker compose -p dharti-a00 stop` to keep the data. Use a distinct project name for each checkout and run only one stack on port 8000 at a time.
 
 See [Reading order](#reading-order) below for deployment steps and each developer?s tickets.
 

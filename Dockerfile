@@ -7,6 +7,7 @@ COPY manage.py .
 COPY config/ config/
 COPY shared/ shared/
 COPY desk/ desk/
+COPY templates/ templates/
 RUN mkdir /app/staticfiles && chown 10001:10001 /app/staticfiles
 USER 10001:10001
 EXPOSE 8000

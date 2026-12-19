@@ -1,3 +1,18 @@
-"""Application routes follow the A01 contract review."""
+from django.urls import path
 
-urlpatterns = []
+from shared import views
+
+handler400 = "shared.errors.bad_request"
+handler403 = "shared.errors.forbidden"
+handler404 = "shared.errors.missing"
+handler500 = "shared.errors.server_error"
+
+urlpatterns = [
+    path("login/", views.sign_in, name="login"),
+    path("logout/", views.sign_out, name="logout"),
+    path("health/", views.health, name="health"),
+    path("board/", views.landing, {"roles": "DO", "title": "Dispatch board"}, name="board"),
+    path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
+    path("fleet/", views.landing, {"roles": "MDO", "title": "Fleet"}, name="fleet"),
+    path("owner/", views.landing, {"roles": "O", "title": "Overview"}, name="owner"),
+]
