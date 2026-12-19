@@ -7,8 +7,28 @@ from desk.models import Request, Slot
 from shared.commands import check_version, execute
 from shared.errors import Problem
 
-from .forms import FinishForm, QuoteForm, StartForm
-from .models import Job, Machine
+from .forms import FinishForm, FuelForm, QuoteForm, StartForm
+from .models import Fill, Job, Machine
+
+
+def record_fuel(*, actor_id, job_id, token, payload):
+    if not isinstance(payload, dict) or set(payload) != {"litres", "cost"}:
+        raise Problem(400, "malformed", "Supply litres and cost.")
+    values = FuelForm(payload).validated()
+
+    def scope(actor):
+        return Job.objects.defer("photo").filter(pk=job_id, operator=actor).first()
+
+    def apply(actor, visit):
+        if visit.state != "running" or visit.request.state != "running":
+            raise Problem(409, "already_closed", "Visit is no longer running.")
+        fill = Fill.objects.create(job=visit, machine_id=visit.machine_id, **values)
+        return fill.pk, "recorded"
+
+    return execute(
+        actor_id=actor_id, roles="F", token=token, action="fuel", subject=f"job:{job_id}",
+        payload=payload, scope=scope, apply=apply,
+    )
 
 
 def finish_visit(*, actor_id, job_id, token, data, files, complete, post_work):
