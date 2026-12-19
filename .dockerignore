@@ -1,5 +1,8 @@
 **
 !requirements.txt
+!ops/verify.py
+!planning/docs/check_contract.py
+!planning/docs/openapi.yaml
 !manage.py
 !config/
 !config/*.py
