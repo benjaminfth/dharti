@@ -1,0 +1,47 @@
+# Proposed decisions · approval pending
+
+## ADR 01 · Shape
+
+Ratings are relative engineering estimates. Speed, parallelism, maintainability, ERP fit and scale favour high. Integration, testing effort, deployment effort and risk favour low.
+
+| Style | Speed | Parallel | Integration | Maintain | Tests | Deploy | ERP | Scale | Risk |
+|---|---|---|---|---|---|---|---|---|---|
+| Traditional monolith | H | L | M | L | M | L | H | M | M |
+| Modular monolith | H | H | L | H | L | L | H | M | L |
+| Layers across features | M | L | M | M | M | L | H | M | M |
+| Full clean architecture | L | M | M | H | M | L | H | M | H |
+| Vertical slices | H | H | M | H | L | L | H | M | L |
+| Microservices | L | H | H | M | H | H | M | H | H |
+| Event-driven services | L | M | H | M | H | H | M | H | H |
+
+Combine modules and slices. One transaction resolves the most dangerous failure, a signed job without its bill. A small service layer keeps business logic testable. Full ports and adapters, independent deployments and asynchronous business events would consume integration time. Revisit when distinct teams or throughput justify it.
+
+## ADR 02 · Stack
+
+Assumes Python familiarity and one developer comfortable with Django. A framework change requires separate team approval. Odoo optional. Avoid learning its extension model during the event.
+
+| Choice | Benefit | Effort and trap | Alternative |
+|---|---|---|---|
+| Python 3.12, Django 5.2 LTS, templates | Built-in users, forms, ORM and pages | Low for experienced team, watch timezone conversion | ASP.NET Core MVC |
+| PostgreSQL 16, psycopg, Django ORM | Decimal, constraints and row locks | Medium setup, test on same engine | Existing managed Postgres |
+| Django sessions and Groups | Same origin, simple roles | Low, object checks still needed | Identity cookies |
+| Native HTML, local CSS and small fetch helper | No Node build, direct form errors | Low, keep JS small | Locally bundled Bootstrap |
+| URL filters, server state, Django Forms | One authority for validation | Low, stale screens need refresh | HTMX partials |
+| ORM aggregates, CSS bars, CSV and print | Offline friendly | Medium, beware join duplication | Chart.js if already bundled |
+| Pillow, private binary storage | Atomic photo and visit | Medium, DB growth | Private object storage later |
+| Django TestCase and TransactionTestCase, phone smoke | Low tooling, real locks | Medium, independent DB connections | pytest-django |
+| Gunicorn on one HTTPS host with Postgres | One release | Medium, host access must exist | Local laptop |
+| Twilio WhatsApp Sandbox and Razorpay Python SDK + Standard Checkout | Real phone proof, simulated money | High account and connectivity risk | Manual handoff and simulated cash degrade coverage |
+| No AI at runtime | Deterministic pricing and booking | Manual transcription remains | Voice transcription later |
+
+## ADR 03 · Integrity and integration
+
+Serialize business writes through one gate. Scope is ten operators and a small desk. Revisit after measuring contention. Use a database outbox and explicit send/status actions, no Redis or worker. For Razorpay use browser success handler and server verification, no public webhook in the sprint. Interrupted sessions require reconciliation. Keep receipts and charges append-only. A consolidated statement avoids a second balance or invoice lifecycle.
+
+## ADR 04 · Cut line
+
+Approve P0 first. Treat P1 as a ranked queue with visible omissions if time slips. No production launch, live money, auto dial capture, full accounting, GPS optimizer, automated payroll transfer or claim filing.
+
+## ADR 05 · Online operator PWA and one preview operation · proposed
+
+Use the same Django origin, a focused operator layout and an installable manifest. No worker or durable drafts. A pure preview POST keeps measurements out of URLs and pricing in ledger before assent. Retain existing finish inputs and all web consumers. See [comparison and implementation boundaries](mobile-architecture.md) and [protocol](mobile-integration.md). Reconsider native delivery only with evidence of mandatory managed distribution, persistent offline capture or unavailable hardware access.

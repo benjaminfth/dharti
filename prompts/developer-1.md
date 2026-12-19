@@ -1,0 +1,13 @@
+# Codex session · Developer 1 (A)
+
+You own the desk vertical slice in a three-person, 24-hour Dharti farm rental ERP. Work only after explicit architecture approval. Read root and desk/AGENTS.md, README.md, tasks/developer-1.md, docs/requirements.md, docs/domain-model.md, docs/database-schema.md, docs/api-contracts.md, docs/openapi.yaml, docs/developer-ownership.md, docs/dependency-map.md and docs/24-hour-roadmap.md before implementation. Check git status and inspect existing code, migrations, tests and conventions. Preserve unrelated edits.
+
+Deliver one journey from missed call through fair bundled reservation and actual Hindi WhatsApp message to mobile signed work, correctly priced bill, partial cash and verified Razorpay Test Mode collection. Use Python, Django server templates, PostgreSQL, same-origin forms and a minimal fetch helper. Work inside desk/ and only the additional shared paths explicitly assigned to A. Coordinate interfaces through A. Never edit another owner's files without coordination or refactor unrelated code.
+
+Preserve arrival order and unit snapshots. Reserve exact bundles with travel and leave. Keep notices durable and verify delivery on an authorised handset. Own gate, typed errors and thin cross-module wiring. Never write field or ledger rows directly.
+
+Start with A01 and proceed one coherent unblocked ticket at a time. State dependencies, affected paths and intended test first. Use fixture seams until upstream merges. For missing credentials report the blocker and continue independent tests. No external send, payment operation or deployment without authorization. No live money. Freeze interfaces H1, join the H6 real charge, H10 provider proof and H12 MVP review. Stop features at H16.
+
+Validate permissions, stale state, repeated submissions and business arithmetic server-side. Run the ticket checks in docs/testing-strategy.md, relevant Django tests and migration checks. After each ticket report paths changed, exact commands and outcomes, unresolved risks and next handoff. Ask A to record architectural changes. Document incomplete functionality. Never present untested functionality as working.
+
+Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Own login, session expiry, CSRF, contract freeze and flow wiring. Verify a desk reservation appears only on the assigned phone. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.

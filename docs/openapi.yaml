@@ -1,0 +1,3825 @@
+openapi: 3.0.3
+info:
+  title: Dharti · shared web and operator PWA contract
+  version: 1.1.0
+paths:
+  /login/:
+    get:
+      operationId: get_login
+      tags:
+      - A
+      summary: Login form and CSRF cookie
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: Login form and CSRF cookie
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: post_login
+      tags:
+      - A
+      summary: Django session login, invalid credentials redisplay generic error
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: Django session login, invalid credentials redisplay generic
+            error
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '302':
+          description: Redirect after session change
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+              - username
+              - password
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /logout/:
+    post:
+      operationId: post_logout
+      tags:
+      - A
+      summary: End session
+      x-roles: ALL
+      security:
+      - session: []
+      responses:
+        '200':
+          description: End session
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '302':
+          description: Redirect after session change
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+  /health/:
+    get:
+      operationId: get_health
+      tags:
+      - A
+      summary: Probe DB and gate existence, no details
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: Probe DB and gate existence, no details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /desk/:
+    get:
+      operationId: get_desk
+      tags:
+      - A
+      summary: Search leads, farmers, fields and group intake. Include callback backlog
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Search leads, farmers, fields and group intake. Include callback
+            backlog
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: state
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: village
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /board/:
+    get:
+      operationId: get_board
+      tags:
+      - A
+      summary: Queue and resource day grid in IST including travel, absences and faults
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Queue and resource day grid in IST including travel, absences
+            and faults
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: day
+        in: query
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: kind
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+  /messages/:
+    get:
+      operationId: get_messages
+      tags:
+      - A
+      summary: Pending Hindi messages with delivery state and send history
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Pending Hindi messages with delivery state and send history
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /leads/:
+    post:
+      operationId: post_leads
+      tags:
+      - A
+      summary: Capture contact immediately, even without a name
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Capture contact immediately, even without a name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - phone
+              - channel
+              properties:
+                phone:
+                  type: string
+                  pattern: ^\+91[0-9]{10}$
+                channel:
+                  type: string
+                  enum:
+                  - call
+                  - missed
+                  - voice
+                  - group
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /farmers/:
+    post:
+      operationId: post_farmers
+      tags:
+      - A
+      summary: Create after checking possible duplicates, never infer identity solely
+        from number
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Create after checking possible duplicates, never infer identity
+            solely from number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              - phone
+              - village
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                phone:
+                  type: string
+                  pattern: ^\+91[0-9]{10}$
+                village:
+                  type: integer
+                  minimum: 1
+              additionalProperties: false
+  /plots/:
+    post:
+      operationId: post_plots
+      tags:
+      - A
+      summary: Convert once using verified village factor
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Convert once using verified village factor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - farmer
+              - village
+              - label
+              - original
+              - unit
+              properties:
+                farmer:
+                  type: integer
+                  minimum: 1
+                village:
+                  type: integer
+                  minimum: 1
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                original:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                unit:
+                  type: string
+                  enum:
+                  - acre
+                  - bigha
+              additionalProperties: false
+  /deals/:
+    post:
+      operationId: post_deals
+      tags:
+      - A
+      summary: Create agreed rate for matching group and service
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Create agreed rate for matching group and service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              - village
+              - service
+              - rate
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                village:
+                  type: integer
+                  minimum: 1
+                service:
+                  type: string
+                  enum:
+                  - rotavator
+                  - drill
+                  - combine
+                  - reaper
+                  - tool
+                rate:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /requests/{id}/queue/:
+    post:
+      operationId: post_requests_by_id_queue
+      tags:
+      - A
+      summary: Complete lead or price follow-up. Plot and crop except tools. Manual
+        price only for reaper
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Complete lead or price follow-up. Plot and crop except tools.
+            Manual price only for reaper
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - farmer
+              - service
+              - desired
+              - latest
+              - duration
+              - travel
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                farmer:
+                  type: integer
+                  minimum: 1
+                plot:
+                  type: integer
+                  minimum: 1
+                crop:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                service:
+                  type: string
+                  enum:
+                  - rotavator
+                  - drill
+                  - combine
+                  - reaper
+                  - tool
+                tool_type:
+                  type: string
+                  enum:
+                  - SPR
+                  - PMP
+                desired:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                latest:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                duration:
+                  type: integer
+                  minimum: 1
+                travel:
+                  type: integer
+                  minimum: 0
+                deal:
+                  type: integer
+                  minimum: 1
+                rate:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /requests/{id}/hold/:
+    post:
+      operationId: post_requests_by_id_hold
+      tags:
+      - A
+      summary: Hold queued or reserved work with reason or release held work to queue
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Hold queued or reserved work with reason or release held work
+            to queue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - hold
+              - reason
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                hold:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /requests/{id}/reserve/:
+    post:
+      operationId: post_requests_by_id_reserve
+      tags:
+      - A
+      summary: Assign or move whole bundle within window, enforce queue and create
+        notice
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Assign or move whole bundle within window, enforce queue and
+            create notice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - start
+              - resources
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                start:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                resources:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  minItems: 1
+                  uniqueItems: true
+              additionalProperties: false
+  /requests/{id}/cancel/:
+    post:
+      operationId: post_requests_by_id_cancel
+      tags:
+      - A
+      summary: Cancel lead, queued, held or reserved only, release slots and notify
+        if promised
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Cancel lead, queued, held or reserved only, release slots and
+            notify if promised
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - reason
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /absence/:
+    post:
+      operationId: post_absence
+      tags:
+      - A
+      summary: Block free operator interval only
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Block free operator interval only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - resource
+              - start
+              - end
+              properties:
+                resource:
+                  type: integer
+                  minimum: 1
+                start:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                end:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+              additionalProperties: false
+  /messages/{id}/send/:
+    post:
+      operationId: post_messages_by_id_send
+      tags:
+      - A
+      summary: Send pending or definitively failed eligible notice to allowlisted
+        joined phone only
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Send pending or definitively failed eligible notice to allowlisted
+            joined phone only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+  /messages/{id}/refresh/:
+    post:
+      operationId: post_messages_by_id_refresh
+      tags:
+      - A
+      summary: Fetch provider status by stored SID, no resend
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Fetch provider status by stored SID, no resend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+  /work/:
+    get:
+      operationId: get_work
+      tags:
+      - B
+      summary: Assigned jobs and active visit, operator restricted to own
+      x-roles: FDO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Assigned jobs and active visit, operator restricted to own
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: day
+        in: query
+        schema:
+          type: string
+          format: date
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /tools/:
+    get:
+      operationId: get_tools
+      tags:
+      - B
+      summary: Custody list with overdue days and borrower
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Custody list with overdue days and borrower
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: overdue
+        in: query
+        schema:
+          type: boolean
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /fleet/:
+    get:
+      operationId: get_fleet
+      tags:
+      - B
+      summary: Mechanic alert queue, service thresholds, parts and availability
+      x-roles: MDO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Mechanic alert queue, service thresholds, parts and availability
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /requests/{id}/start/:
+    post:
+      operationId: post_requests_by_id_start
+      tags:
+      - B
+      summary: Assigned, reserved, within slot, available machine, current reading
+        or higher
+      x-roles: F
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Assigned, reserved, within slot, available machine, current
+            reading or higher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - initial
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                initial:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+              additionalProperties: false
+  /jobs/{id}/quote/:
+    post:
+      operationId: post_jobs_by_id_quote
+      tags:
+      - B
+      summary: Preview hire for own running job without writing
+      x-roles: F
+      description: >
+        Assigned operator only. Reuse finish validation for proposed readings and
+        locked-in rate. No event or replay key. Reject closed job with 409.
+        Return Cache-Control no-store. Finish always recomputes.
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Preview hire for own running job without writing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkQuote'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - final
+              - idle
+              - acres
+              properties:
+                final:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                idle:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                acres:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+              additionalProperties: false
+  /jobs/{id}/finish/:
+    post:
+      operationId: post_jobs_by_id_finish
+      tags:
+      - B
+      summary: Require assent and image, sign once and post charge
+      x-roles: F
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Require assent and image, sign once and post charge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Image too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Unsupported image
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - final
+              - idle
+              - acres
+              - assent
+              - photo
+              properties:
+                final:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                idle:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                acres:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                assent:
+                  type: boolean
+                photo:
+                  type: string
+                  format: binary
+              additionalProperties: false
+  /jobs/{id}/fuel/:
+    post:
+      operationId: post_jobs_by_id_fuel
+      tags:
+      - B
+      summary: Only own running job, use job machine
+      x-roles: F
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Only own running job, use job machine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - litres
+              - cost
+              properties:
+                litres:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                cost:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /requests/{id}/checkout/:
+    post:
+      operationId: post_requests_by_id_checkout
+      tags:
+      - B
+      summary: Reserved tool, due within reservation, require 1000.00
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Reserved tool, due within reservation, require 1000.00
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - condition
+              - due
+              - deposit
+              properties:
+                condition:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                due:
+                  type: string
+                  format: date
+                deposit:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /loans/{id}/return/:
+    post:
+      operationId: post_loans_by_id_return
+      tags:
+      - B
+      summary: Open only, damage zero to deposit, settle custody and post hire
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Open only, damage zero to deposit, settle custody and post
+            hire
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - condition
+              - damage
+              properties:
+                condition:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                damage:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /machines/{id}/fault/:
+    post:
+      operationId: post_machines_by_id_fault
+      tags:
+      - B
+      summary: Running job requires readings. Operator must own current job. Quarantine
+        bundle and alert
+      x-roles: FMDO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Running job requires readings. Operator must own current job.
+            Quarantine bundle and alert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - detail
+              properties:
+                detail:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                reading:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                idle:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+              additionalProperties: false
+  /faults/{id}/repair/:
+    post:
+      operationId: post_faults_by_id_repair
+      tags:
+      - B
+      summary: Close open fault and release down flag
+      x-roles: MO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Close open fault and release down flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+  /machines/{id}/service/:
+    post:
+      operationId: post_machines_by_id_service
+      tags:
+      - B
+      summary: Idle machine, current reading and configured interval, advance due
+        meter
+      x-roles: MO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Idle machine, current reading and configured interval, advance
+            due meter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reading
+              - cost
+              properties:
+                reading:
+                  type: string
+                  pattern: ^\d{1,10}(\.\d{1,6})?$
+                cost:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /parts/{id}/move/:
+    post:
+      operationId: post_parts_by_id_move
+      tags:
+      - B
+      summary: Receipt or issue, check available units
+      x-roles: MO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Receipt or issue, check available units
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - delta
+              - reason
+              properties:
+                delta:
+                  type: integer
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                service:
+                  type: integer
+                  minimum: 1
+              additionalProperties: false
+  /bills/:
+    get:
+      operationId: get_bills
+      tags:
+      - C
+      summary: Farmer receivables list including credits
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Farmer receivables list including credits
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+      - name: village
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /farmers/{id}/bill/:
+    get:
+      operationId: get_farmers_by_id_bill
+      tags:
+      - C
+      summary: Print consolidated statement with line balances
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Print consolidated statement with line balances
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+  /collections/:
+    get:
+      operationId: get_collections
+      tags:
+      - C
+      summary: Own job cash collection for operators, all open lines and reminder
+        queue for desk
+      x-roles: FDO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Own job cash collection for operators, all open lines and reminder
+            queue for desk
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - id
+          - -id
+        required: false
+  /owner/:
+    get:
+      operationId: get_owner
+      tags:
+      - C
+      summary: Machine and village figures, wages, instalments and claims
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Machine and village figures, wages, instalments and claims
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum:
+          - today
+          - week
+          - season
+        required: true
+      - name: season
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+  /export/:
+    get:
+      operationId: get_export
+      tags:
+      - C
+      summary: Download same report as CSV
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Download same report as CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum:
+          - today
+          - week
+          - season
+        required: true
+      - name: season
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: false
+  /charges/{id}/order/:
+    post:
+      operationId: post_charges_by_id_order
+      tags:
+      - C
+      summary: Create bounded INR test order. Ack id identifies attempt, reload collections
+        for checkout options
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Create bounded INR test order. Ack id identifies attempt, reload
+            collections for checkout options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - amount
+              properties:
+                amount:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+              additionalProperties: false
+  /attempts/{id}/verify/:
+    post:
+      operationId: post_attempts_by_id_verify
+      tags:
+      - C
+      summary: Verify against stored order and fetched captured payment, post simulated
+        receipt once
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Verify against stored order and fetched captured payment, post
+            simulated receipt once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - razorpay_order_id
+              - razorpay_payment_id
+              - razorpay_signature
+              properties:
+                razorpay_order_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                razorpay_payment_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                razorpay_signature:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /charges/{id}/pay/:
+    post:
+      operationId: post_charges_by_id_pay
+      tags:
+      - C
+      summary: Require UPI ref, no excess, operator cash only for own job
+      x-roles: FDO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Require UPI ref, no excess, operator cash only for own job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - amount
+              - method
+              properties:
+                amount:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+                method:
+                  type: string
+                  enum:
+                  - cash
+                  - upi
+                reference:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /requests/{id}/terms/:
+    post:
+      operationId: post_requests_by_id_terms
+      tags:
+      - C
+      summary: Set crop sale date for outstanding work
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Set crop sale date for outstanding work
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - due
+              properties:
+                due:
+                  type: string
+                  format: date
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /requests/{id}/remind/:
+    post:
+      operationId: post_requests_by_id_remind
+      tags:
+      - C
+      summary: One outbox item per due unpaid request per IST day
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: One outbox item per due unpaid request per IST day
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+  /wages/{id}/pay/:
+    post:
+      operationId: post_wages_by_id_pay
+      tags:
+      - C
+      summary: Mark unpaid accrual settled once
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Mark unpaid accrual settled once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+  /commitments/:
+    post:
+      operationId: post_commitments
+      tags:
+      - C
+      summary: Calculate EMI as entered or 40 percent of eligible basis
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Calculate EMI as entered or 40 percent of eligible basis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - machine
+              - kind
+              - basis
+              - due
+              - ref
+              properties:
+                machine:
+                  type: integer
+                  minimum: 1
+                kind:
+                  type: string
+                  enum:
+                  - emi
+                  - subsidy
+                basis:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+                due:
+                  type: string
+                  format: date
+                ref:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+  /commitments/{id}/advance/:
+    post:
+      operationId: post_commitments_by_id_advance
+      tags:
+      - C
+      summary: EMI due to paid or subsidy draft to submitted to received
+      x-roles: O
+      security:
+      - session: []
+      responses:
+        '200':
+          description: EMI due to paid or subsidy draft to submitted to received
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict, refresh state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - state
+              properties:
+                state:
+                  type: string
+                  enum:
+                  - submitted
+                  - received
+                  - paid
+              additionalProperties: false
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      name: sessionid
+      in: cookie
+  schemas:
+    WorkQuote:
+      type: object
+      additionalProperties: false
+      required: [job, quantity, unit, rate, amount]
+      properties:
+        job: {type: integer, minimum: 1}
+        quantity: {type: string, pattern: '^\d{1,10}(\.\d{1,6})?$'}
+        unit: {type: string, enum: [hour, acre]}
+        rate: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        amount: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+      example: {job: 7, quantity: '3.000000', unit: hour, rate: '1000.00', amount: '3000.00'}
+    Ack:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          minLength: 1
+          maxLength: 255
+        event:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - status
+      - event
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 255
+        message:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 255
+      required:
+      - code
+      - message
+      - fields
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
