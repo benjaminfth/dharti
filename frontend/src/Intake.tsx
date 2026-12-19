@@ -18,8 +18,8 @@ export function Command({path,action,children,values={},done=()=>location.reload
     for(const [key,value] of new FormData(form)){
       if(!value && !['phone','factor'].includes(key))continue
       if(['desired','latest','start','end'].includes(key))data[key]=value+':00+05:30'
-      else if(['farmer','village','plot','duration','travel','id','position'].includes(key))data[key]=Number(value)
-      else if(key==='active')data[key]=value==='true'
+      else if(['farmer','village','plot','duration','travel','id','deal','position'].includes(key))data[key]=Number(value)
+      else if(key==='active'||key==='hold')data[key]=value==='true'
       else data[key]=String(value)
     }
     const resources=new FormData(form).getAll('resource')
@@ -114,7 +114,13 @@ function IntakeForm({row}:{row:Intake}){
           </select></label>
           <label>Crop<input name="crop" required maxLength={255}/></label>
         </>}
-        {service==='reaper' && <label>Agreed ₹ per acre<input required name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
+        <label key={service+':'+plot}>Group deal (optional)<select name="deal" defaultValue="">
+          <option value="">No group deal</option>
+          {context.deals.filter(d=>d.service===service && d.village_id===
+            (service==='tool'?farmers.find(f=>f.id===farmer)?.village:plots.find(p=>p.id===plot)?.village))
+            .map(d=><option key={d.id} value={d.id}>{d.name} ? ?{d.rate}</option>)}
+        </select></label>
+        {service==='reaper' && <label>Agreed ₹ per acre<input name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
         <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={day+'T06:00'}
           onChange={e=>selectedDay.current=e.target.value.slice(0,10)}/></label>
         <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={day+'T18:00'}/></label>

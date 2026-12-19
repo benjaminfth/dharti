@@ -50,6 +50,9 @@ interface Context {
   owner_report?: import("./OwnerReport").OwnerData
 
   attention:Followup[]
+  deals:{id:number,name:string,village_id:number,service:string,rate:string}[]
+  deal_by_request:Record<number,number>
+  held:{id:number,version:number,desired:string,service:string}[]
   overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]

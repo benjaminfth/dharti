@@ -5,7 +5,7 @@ import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
-import {FreeTimes,Reservations,Followups} from './Booking'
+import {FreeTimes,Reservations,Followups,GroupAndWeather} from './Booking'
 import {Settings as SettingsIcon} from 'lucide-react'
 import {Settings} from './Settings'
 import {Brand,Furrows} from './Brand'
@@ -136,7 +136,7 @@ function Board({page}:{page:string}){
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><Followups/><Reservations data={data}/><Queue data={data}/></div>}
+      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Reservations data={data}/><Queue data={data}/></div>}
       <Availability data={data} all={page==='resources'}/>
     </div>:<Feedback error={error} retry={retry}/>}
   </>

@@ -73,6 +73,11 @@ export function Booking({row,data,move}:{row:Intake,data:Schedule,move?:Assignme
       {data.bundles[row.service!].map(kind=><ResourceChoices key={kind} kind={kind} data={data}
         toolType={plan.tool_type} selected={move?.codes[kind]}/>)}
     </Command>}
+    {followup?.status!=='Awaiting rate' && <details><summary>Put on weather hold</summary>
+      <Command path={url+'/hold/'} action="Hold and release resources" values={{version:row.version,hold:true}}>
+        <label>Reason<input required name="reason" maxLength={255}/></label>
+      </Command>
+    </details>}
     <details><summary>Cancel request</summary>
       <Command path={url+'/cancel/'} action="Confirm cancellation" values={{version:row.version}}>
         <label>Reason<input required name="reason" maxLength={255}/></label>
@@ -89,6 +94,29 @@ export function Followups(){
       {context.attention.map(r=><a className="bottomLink" key={r.id} href={'/board/?day='+r.day+'#followup-'+r.id}>
         #{r.id} · {r.status} · {shortDate(r.day)}{r.parent && ' · Combine #'+r.parent}
       </a>)}
+    </details>
+  </section>
+}
+
+export function GroupAndWeather({data}:{data:Schedule}){
+  return <section className="panel assignments">
+    <details><summary>Group rates and weather holds</summary>
+      <Command path="/deals/" action="Create group deal">
+        <label>Group name<input name="name" required maxLength={255}/></label>
+        <label>Village<select name="village" required>{context.villages.map(v=>
+          <option key={v.id} value={v.id}>{v.name}, {v.district}</option>)}</select></label>
+        <label>Service<select name="service">{Object.keys(data.bundles).map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Agreed rate<input name="rate" required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}"/></label>
+      </Command>
+      {context.held.length===0 && <small>No requests on hold.</small>}
+      {context.held.map(r=><details key={r.id}>
+        <summary>#{r.id} ? {r.service} ? {shortDate(r.desired)} ? Held</summary>
+        <Command path={'/requests/'+r.id+'/hold/'} action="Return to queue"
+          values={{version:r.version,hold:false}}
+          done={()=>{history.replaceState(null,'','/board/?day='+local(r.desired).slice(0,10)+'#board');location.reload()}}>
+          <label>Reason<input required name="reason" maxLength={255}/></label>
+        </Command>
+      </details>)}
     </details>
   </section>
 }

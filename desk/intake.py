@@ -5,7 +5,7 @@ from shared.commands import check_version
 from shared.errors import Problem
 from .bundles import interval
 from .commands import invalid, timestamp
-from .models import Farmer, Plot, Request, Village, SERVICES
+from .models import Deal, Farmer, Plot, Request, Village, SERVICES
 
 from .catalog import business
 
@@ -60,6 +60,17 @@ def plot(_, data):
     return row.pk, "created"
 
 
+def deal(_, data):
+    if data["service"] not in SERVICES:
+        invalid("service")
+    find(Village, data["village"])
+    rate = data["rate"]
+    if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", rate) or Decimal(rate) <= 0:
+        invalid("rate")
+    return Deal.objects.create(name=data["name"], village_id=data["village"],
+                               service=data["service"], rate=Decimal(rate)).pk, "created"
+
+
 def queue(row, data):
     check_version(row, data["version"])
     followup = row.state == "queued" and row.parent_id and not row.rate
@@ -85,7 +96,15 @@ def queue(row, data):
         if row.plot.farmer_id != row.farmer_id:
             raise Problem(404, "not_found", "Field unavailable.")
         row.crop = data["crop"]
-    if row.service == "reaper":
+    if "deal" in data:
+        agreement = find(Deal, data["deal"])
+        village = row.plot.village_id if row.plot_id else row.farmer.village_id
+        if (followup or agreement.service != row.service or agreement.village_id != village
+                or "rate" in data):
+            raise Problem(422, "invalid_measurement", "Choose a deal for this service and village.")
+        row.deal = agreement
+        row.rate = agreement.rate
+    elif row.service == "reaper":
         if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", data.get("rate", "")) or Decimal(data["rate"]) <= 0:
             invalid("rate")
         row.rate = Decimal(data["rate"])

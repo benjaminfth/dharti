@@ -9,7 +9,7 @@ from .booking import earlier_requests
 from .notices import key as notice_key
 from .bundles import KINDS, unavailable
 from .catalog import equipment_types, matches_equipment_type
-from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village
+from .models import Deal, Notice, Request, Resource, Slot, Farmer, Plot, Village
 
 
 def midnight(day):
@@ -121,6 +121,10 @@ def dashboard_context(day):
     overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
                                   end__lte=timezone.now()).order_by("request_id")
     return {
+        "deals": list(Deal.objects.order_by("name", "pk").values("id", "name", "village_id", "service", "rate")),
+        "deal_by_request": dict(day_queue(day).exclude(deal=None).values_list("pk", "deal_id")),
+        "held": list(Request.objects.filter(state="held").order_by("created_at", "pk").values(
+            "id", "version", "desired", "service")),
         "attention": list(attention.values()),
         "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
         "assignments": list(assignments.values()),
