@@ -11,7 +11,7 @@ from field.views import json_body
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .models import Charge
+from .models import Charge, Attempt
 from .receivables import ZERO, balances, record_payment, scoped_charges
 
 
@@ -54,6 +54,22 @@ def collections(request, api=False):
         {"id": row["id"], "job": row["job_id"], "farmer": row["request__farmer_id"],
          "due": f'{row["due"]:.2f}'} for row in rows
     ]}
+    if not api:
+        attempts = Attempt.objects.filter(charge_id__in=[row["id"] for row in data["items"]],
+                                          state__in=["creating", "ready", "review"]).order_by("id")
+        if role == "F":
+            blocked = set(attempts.values_list("charge_id", flat=True))
+            data["items"] = [dict(row, blocked=row["id"] in blocked) for row in data["items"]]
+        else:
+            import os
+            by_charge = {attempt.charge_id: attempt for attempt in attempts}
+            for row in data["items"]:
+                attempt = by_charge.get(row["id"])
+                if attempt:
+                    row["checkout"] = dict(id=attempt.pk, state=attempt.state,
+                                           order_id=attempt.order_id, amount=int(attempt.amount * 100))
+            key = os.environ.get("RAZORPAY_KEY_ID", "")
+            data["test_key"] = key if key.startswith("rzp_test_") else None
     return JsonResponse(data) if api else billing_page(request, role, "Collections",
                                                         {"kind": "collections", **data})
 
