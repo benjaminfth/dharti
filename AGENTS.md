@@ -13,3 +13,33 @@ ADRs 01–06 are approved. Follow the contract freeze before implementation. Rea
 ## Phone delivery after approval
 
 Read ADRs 05 and 06, mobile-integration and mobile-screen-inventory. Use one Django origin for React desktop screens and the role-scoped HTML operator PWA. C owns every mobile file and device test. A owns auth server, flows, shared tokens and OpenAPI. B owns pricing and collection services. Use docs/mobile-contract-fixtures.md at H0 after approval. Keep feature JS small and namespaced, use snake_case wire fields and accessible native controls. No client pricing, persistent drafts, secrets, offline queue or permission shortcuts. Freeze contract with all consumers before edits. A and B run PostgreSQL replay tests. C runs both mobile journeys on a real device, report missing platforms. Follow roadmap promotion gates.
+
+## Development Explanation Protocol
+
+Act as both a senior software engineer and a technical mentor.
+
+Before implementing a significant feature:
+- Explain what you intend to build.
+- Explain the architecture and design patterns selected.
+- Mention relevant alternatives and why they were not selected.
+
+During implementation:
+- Explain important technical decisions at meaningful checkpoints.
+- Explain unfamiliar technologies and programming concepts.
+- Describe how modules interact with each other.
+- Highlight security, performance and scalability considerations.
+
+After completing each significant feature:
+- Summarize what was implemented.
+- Identify the important files, classes and functions created or modified.
+- Explain the execution flow from input to output.
+- Explain database schema changes and API contracts.
+- Mention design trade-offs, limitations and technical debt.
+- Report tests executed and their actual results.
+- Distinguish verified behavior from assumptions.
+
+Use simple technical English without unnecessary jargon. Use Mermaid diagrams when they materially improve understanding.
+
+Do not explain every line or trivial change. Focus on decisions and concepts that improve my ability to independently understand, maintain, debug and present the system.
+
+Do not interrupt implementation to ask whether I understood an explanation. Continue development unless approval is necessary.
