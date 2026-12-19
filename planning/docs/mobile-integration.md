@@ -1,6 +1,6 @@
 # One contract across two layouts
 
-[OpenAPI](openapi.yaml) defines wire shapes. [Route matrix](api-contracts.md) maps every operation to a role. Review of v1.0 covers 42 paths and 43 operations. Proposed v1.1 adds only quote. Existing paths, payloads and response shapes stay compatible. Freeze after owner agreement.
+[OpenAPI](openapi.yaml) defines wire shapes. [Route matrix](api-contracts.md) maps every operation to a role. The v1.2 contract retains operator HTML, includes the read-only quote POST and adds ten desktop JSON reads. See the [shared handoff](api-contracts.md#a01-handoff).
 
 | Existing set | Disposition |
 |---|---|
