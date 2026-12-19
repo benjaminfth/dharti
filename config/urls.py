@@ -5,7 +5,7 @@ from desk import chat
 from desk import views as desk
 from field.fleet import fleet_view
 from ledger.owner_report import owner as owner_report
-from shared import views
+from shared import flows, views
 
 handler400 = "shared.errors.bad_request"
 handler403 = "shared.errors.forbidden"
@@ -28,8 +28,9 @@ urlpatterns = [
     path("board/", desk.dashboard, name="board"),
     path("api/board/", desk.schedule, name="schedule"),
     path("api/desk/", desk.inbox, name="inbox"),
-    path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
+    path("work/", flows.work_page, name="work"),
     path("fleet/", fleet_view, name="fleet"),
-    path("owner/", owner_report, name="owner"),
+    path("owner/", desk.dashboard, {"owner": True}, name="owner"),
+    path("owner/finances/", owner_report, name="owner-finances"),
     path("owner/dispatch/", desk.dashboard, {"owner": True}, name="owner-dispatch"),
 ]

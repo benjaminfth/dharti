@@ -34,6 +34,7 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
+      {context.role==='O' && <a href="/owner/finances/">Owner finances</a>}
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Work</h1>
+<p>Signed in as <strong>{{ user.username }}</strong></p>
+
+{% if work.active %}
+<section aria-labelledby="current-work">
+  <h2 id="current-work">In progress</h2>
+  <p>Job #{{ work.active.job }} · {{ work.active.machine }}<br>
+     Starting meter {{ work.active.initial }}</p>
+  <p>Diesel refills are recorded against this job.</p>
+</section>
+{% endif %}
+
+<section aria-labelledby="assignments">
+  <h2 id="assignments">Assignments</h2>
+  <form method="get" action="{% url 'work' %}">
+    <label for="work-day">Work date (IST)</label>
+    <input type="date" id="work-day" name="day" value="{{ work.day }}" required>
+    <button type="submit">Load assignments</button>
+  </form>
+  {% for item in work.items %}
+  <article>
+    <h3>{{ item.code }} · Request #{{ item.request }}</h3>
+    <p>{{ item.village }}<br>
+       Starts <time datetime="{{ item.start }}">{{ item.time }} IST</time><br>
+       Machine meter {{ item.meter }}</p>
+  </article>
+  {% empty %}
+  <p>No assignments on this date. Check another date or contact dispatch.</p>
+  {% endfor %}
+  {% if work.page > 1 or work.has_more %}
+  <nav aria-label="Assignment pages">
+    {% if work.page > 1 %}<a href="?day={{ work.day }}&amp;page={{ work.page|add:'-1' }}">Previous</a>{% endif %}
+    {% if work.has_more %}<a href="?day={{ work.day }}&amp;page={{ work.page|add:'1' }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+<form action="{% url 'logout' %}" method="post" style="margin-top: 1.5rem">
+  {% csrf_token %}
+  <button type="submit">Sign out</button>
+</form>
+<script>
+  window.addEventListener("pagehide", () => { document.body.hidden = true })
+  window.addEventListener("pageshow", event => { if (event.persisted) location.reload() })
+</script>
+{% endblock %}
