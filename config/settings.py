@@ -23,10 +23,13 @@ DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"])}
 if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Dharti requires PostgreSQL.")
 
+WAGE_RATE = os.environ.get('WAGE_RATE', '150.00')
+
 INSTALLED_APPS = [
     'shared',
     'desk',
     'field',
+    'ledger',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

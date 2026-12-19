@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from PIL import Image
 
 from desk.models import Notice, Slot
@@ -13,6 +14,7 @@ from .dispatch import DispatchCase
 
 
 class BookingTests(DispatchCase):
+    @override_settings(WAGE_RATE="")
     def test_work_and_posting_failure(self):
         machine = Machine.objects.create(resource_id=1, meter=100)
         self.client.force_login(self.staff)

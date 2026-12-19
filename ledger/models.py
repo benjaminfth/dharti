@@ -1,4 +1,4 @@
-"""Work billing drafts. B19 registers and migrates the ledger app."""
+"""Ledger records for work charges, receipts, wages and checkout attempts."""
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
