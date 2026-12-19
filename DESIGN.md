@@ -175,3 +175,9 @@ Give panels and the week strip the broadest corners among work surfaces. Use sma
 - **Don't** use strip color alone to communicate resource status.
 - **Don't** change queue order when filtering or expanding a request.
 - **Don't** hide the test money label when space is tight.
+
+## Administration
+
+Keep Settings in the same workspace as the dispatch board. Owners use a section selector for employees, audit, business, villages, equipment and leave. Dispatchers see leave only. Place password changes within reach on both layouts. The standalone password form shares the staff sign-in layout.
+
+Keep employee names, codes, roles and account status readable in the collapsed directory. Show setup due, disabled and active as text. Expand records for editing and keep credential reset in its own disclosure. Place version conflicts and validation errors beside the form. At phone widths, stack input fields and keep row actions accessible without horizontal scrolling.

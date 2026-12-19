@@ -38,3 +38,16 @@ Each ticket gets its own branch. A00 covers local tooling and empty Django packa
 | A13 · Session lifecycle and quote wiring | P0 | 30 | A02,B16 | R29,R31 | Configure no-store, expiry, role landing and shared preview flow | Expired session fails, valid preview creates no event |
 | A14 · React shell and host | P0 | 60 | A02 | R10,R31 | Build React shell, accessible shared controls, CSRF and retry helper, static build, HTTPS and health check | Build assets, verify role navigation and expired session. Record HTTPS or loopback limits |
 | A15 · Deployment recovery | P0 | 60 | A14,B07 | R29,R31 | Rehearse private backup restore in a separate database and verify role smoke | Time local login without WAN and verify restored counts |
+
+## Owner administration
+
+| Ticket | Scope | Evidence |
+|---|---|---|
+| A16 | Employee directory, creation and initial owner command | Replay creates one account and operator |
+| A17 | Fixed role assignment, activation and profile edits | Deny self changes and protect assigned work |
+| A18 | Password changes, reset and sessions | Old sessions lose access, temporary credentials require rotation |
+| A19 | Operator leave | Reject overlaps and release once |
+| A20 | Equipment registry | Validate codes and protect busy resources |
+| A21 | Village conversion factors | Earlier plots retain their snapshot |
+| A22 | Business identity and standard rates | Only future intake uses new terms |
+| A23 | Audit view | Owner-only, paged and free of payloads |

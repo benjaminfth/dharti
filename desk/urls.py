@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import booking, intake, views
 from .commands import command
@@ -10,6 +10,7 @@ def route(pattern, handler, required, optional=""):
 
 
 urlpatterns = [
+    path("", include("desk.settings_views")),
     path("desk/", views.dashboard),
     route("leads/", intake.capture, "phone channel", "note"),
     route("farmers/", intake.farmer, "name phone village"),
