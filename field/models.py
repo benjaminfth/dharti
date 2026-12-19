@@ -100,3 +100,35 @@ class Fault(Record):
                 name="fault_repair_details",
             ),
         ]
+
+
+class Service(Record):
+    machine = foreign(Machine)
+    reading = quantity()
+    cost = models.DecimalField(max_digits=16, decimal_places=2)
+    mechanic = foreign(settings.AUTH_USER_MODEL)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(reading__gte=0, cost__gte=0),
+                                   name="valid_service_record"),
+        ]
+
+
+class Part(Record):
+    sku = models.CharField(max_length=255, unique=True)
+    label = models.CharField(max_length=255)
+    minimum = models.PositiveIntegerField(default=0)
+
+
+class Movement(Record):
+    part = foreign(Part)
+    delta = models.IntegerField()
+    reason = models.CharField(max_length=255)
+    service = foreign(Service, null=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(delta__lt=0) | Q(delta__gt=0, service__isnull=True),
+                                   name="signed_part_movement"),
+        ]

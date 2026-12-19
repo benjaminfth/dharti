@@ -1,5 +1,5 @@
 from django import forms
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -15,7 +15,7 @@ from shared.errors import Problem
 from shared.permissions import require_role
 
 from .forms import FieldForm, reading as meter_field
-from .models import Fault, Job, Machine
+from .models import Fault, Job, Machine, Part
 from .views import json_body
 
 
@@ -140,4 +140,15 @@ def fleet_view(request, *, api=False):
     if api:
         return JsonResponse(context)
     faults = Fault.objects.filter(fixed=None, machine__in=rows[:25]).select_related("machine__resource", "job")
-    return render(request, "field/fleet.html", {**context, "faults": faults, "role": role, "title": "Fleet"})
+    for item, machine in zip(items, rows[:25]):
+        if machine.due is not None:
+            remaining = machine.due - machine.meter
+            if remaining <= 0:
+                item["overdue"] = format(-remaining.normalize(), "f")
+            elif remaining <= 10:
+                item["approaching"] = format(remaining.normalize(), "f")
+        item["serviceable"] = item["status"] == "available" and machine.interval is not None
+    parts = Part.objects.annotate(balance=Sum("movement__delta", default=0)).order_by("sku")
+    return render(request, "field/fleet.html", {**context, "faults": faults, "role": role,
+                                                "parts": parts, "can_service": role in "MO",
+                                                "title": "Fleet"})
