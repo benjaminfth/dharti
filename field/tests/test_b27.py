@@ -13,6 +13,8 @@ class QuoteContractTests(DispatchCase):
         other = User.objects.get(username="operator02")
         self.row.state = "running"
         self.row.save(update_fields=["state"])
+        from desk.tests.dispatch import assign_slots
+        assign_slots()
         job = Job.objects.create(operator=actor, request=self.row, initial=100,
                                  machine=Machine.objects.create(resource_id=1), start=self.start)
         client = Client(enforce_csrf_checks=True)
