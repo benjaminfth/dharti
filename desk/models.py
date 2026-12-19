@@ -209,3 +209,12 @@ class Notice(Record):
         constraints = [
             models.CheckConstraint(condition=Q(state__in=NOTICE_STATES), name="notice_state"),
         ]
+
+
+class Employee(Record):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    code = models.CharField(max_length=32, unique=True)
+    phone = models.CharField(max_length=13, blank=True)
+    temporary = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+    session_generation = models.PositiveIntegerField(default=0)

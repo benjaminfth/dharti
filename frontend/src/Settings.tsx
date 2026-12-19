@@ -1,0 +1,78 @@
+import {useEffect,useState} from 'react'
+import {ChevronDown,UserRoundPlus} from 'lucide-react'
+import {context,useRead} from './data'
+import {Command} from './Intake'
+import {Feedback,SearchField} from './Queue'
+import './settings.css'
+
+const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
+type Role=keyof typeof roles
+type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
+  active:boolean,temporary:boolean,version:number}
+type Snapshot={employees?:Employee[]}
+const sections:Record<string,string>={employees:'Employees'}
+
+function Details({person}:{person?:Employee}){
+  return <>
+    <label>Full name<input name="name" required maxLength={150} defaultValue={person?.name}/></label>
+    <label>Phone (optional)<input name="phone" type="tel" placeholder="+91 and 10 digits"
+      pattern="[+]91[0-9]{10}" defaultValue={person?.phone}/></label>
+    <label>Role<select name="role" required defaultValue={person?.role??''}>
+      <option disabled value="">Choose role</option>
+      {Object.entries(roles).map(([code,title])=><option key={code} value={code}>{title}</option>)}
+    </select></label>
+  </>
+}
+
+function Password(){
+  return <label>Temporary password<input type="password" name="password" minLength={12}
+    maxLength={255} autoComplete="new-password" required placeholder="12 or more characters"/></label>
+}
+
+function Directory({people}:{people:Employee[]}){
+  const [query,set]=useState('')
+  const rows=people.filter(p=>[p.name,p.username,p.code,roles[p.role]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
+  return <>
+    <details className="panel add">
+      <summary><UserRoundPlus size={19}/>Add employee<ChevronDown size={16}/></summary>
+      <Command path="/settings/employees/" action="Create account">
+        <Details/>
+        <label>Username<input name="username" required autoComplete="off" maxLength={150}/></label>
+        <label>Employee code<input name="code" required maxLength={32} placeholder="e.g. OP15"/></label>
+        <Password/>
+      </Command>
+      <p className="muted">Field operators join the dispatch roster under their employee code. Share credentials privately.</p>
+    </details>
+    <section className="panel">
+      <div className="panelHeading"><h2>Employees <span className="count">{people.length}</span></h2>
+        <SearchField value={query} set={set} placeholder="Search employees"/></div>
+      {rows.map(p=><details className="record" key={p.id}>
+        <summary><b className="avatar">{p.name[0].toUpperCase()}</b>
+          <span><strong>{p.name}</strong><small>@{p.username} · {p.code}</small></span>
+          <span>{roles[p.role]}</span><span className={p.active?'good':'off'}>{p.active?'Active':'Disabled'}</span>
+          <ChevronDown size={16}/></summary>
+        <p>{p.phone||'No phone recorded'}</p>
+      </details>)}
+      {!rows.length && <p className="empty">No matching employees</p>}
+    </section>
+  </>
+}
+
+export function Settings(){
+  const [section,show]=useState(location.hash.slice(1))
+  const [page,go]=useState(1)
+  useEffect(()=>{
+    const navigate=()=>{show(location.hash.slice(1));go(1)}
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
+  const {data,error,retry}=useRead<Snapshot>('/api/settings/?page='+page)
+  const owner=context.role==='O'
+  const current=!owner?'leave':Object.hasOwn(sections,section)?section:'employees'
+  if(!data)return <Feedback error={error} retry={retry}/>
+  return <div className="admin">
+    {owner && <div className="sections">{Object.entries(sections).map(([key,title])=>
+      <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}</div>}
+    {current==='employees' && data.employees && <Directory people={data.employees}/>}
+  </div>
+}
