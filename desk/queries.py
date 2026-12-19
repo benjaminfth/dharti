@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from .bundles import unavailable
 from .models import Request, Resource, Slot, Farmer, Plot, Village
 
 
@@ -48,9 +49,12 @@ def board(day, kind):
     slots = list(occupied.values("resource", "request", "start", "end", "reason"))
     busy = {slot["resource"]: "reserved" for slot in slots}
     busy.update({slot["resource"]: "leave" for slot in slots if slot["reason"] == "leave"})
+    resources = list(resources.select_related("operator"))
+    blocked = unavailable([u.pk for u in resources])
     items = [
         {"id": row.pk, "code": row.code, "kind": row.kind,
-         "status": busy.get(row.pk, "available") if row.active else "inactive"}
+         "status": busy.get(row.pk, "available") if row.active and row.pk not in blocked
+         and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources
     ]
     return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)]}
@@ -61,13 +65,33 @@ def dashboard_context(day):
     counts = queue().filter(
         desired__gte=midnight(monday), desired__lt=midnight(monday + timedelta(days=7))
     ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).order_by()
-    names = day_queue(day).select_related("farmer__village", "plot__village")
+    names = list(day_queue(day).select_related("farmer__village", "plot__village"))
+    ranks = {}
+    totals = {}
+    for pk, service, subtype in queue().values_list("id", "service", "tool_type"):
+        key = (service, subtype)
+        totals[key] = totals.get(key, 0) + 1
+        ranks[pk] = totals[key]
+    assignments = {}
+    slots = Slot.objects.filter(released=None, request__state="reserved",
+                                start__lt=midnight(day + timedelta(days=1)), end__gt=midnight(day))
+    for slot in slots.select_related("request__farmer", "resource").order_by("start", "pk"):
+        row = slot.request
+        entry = assignments.setdefault(row.pk, {
+            **intake(row), "name": row.farmer.name, "duration": row.duration,
+            "travel": row.travel, "tool_type": row.tool_type, "codes": {},
+            "start": slot.start + timedelta(minutes=row.travel),
+        })
+        entry["codes"][slot.resource.kind] = slot.resource_id
     return {
+        "assignments": list(assignments.values()),
         "villages": list(Village.objects.order_by("name").values("id", "name", "district", "factor")),
         "day": day,
         "week": {row["day"].isoformat(): row["total"] for row in counts},
         "leads": Request.objects.filter(state="lead").count(),
         "labels": {row.pk: {
+            "rank": ranks.get(row.pk), "arrival": row.created_at, "duration": row.duration,
+            "travel": row.travel, "tool_type": row.tool_type,
             "name": row.farmer.name,
             "village": (row.plot or row.farmer).village.name,
             "plot": row.plot.label if row.plot else None,

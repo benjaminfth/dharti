@@ -4,9 +4,10 @@ from django.utils import timezone
 
 from shared.commands import check_version
 from shared.errors import Problem
-from .bundles import validate
+from .bundles import validate, interval, overlaps
+from django.db.models import Q
 from .commands import timestamp
-from .models import Slot
+from .models import Slot, Request
 from .notices import enqueue
 
 
@@ -17,11 +18,31 @@ def transition(row, state):
     return row.pk, state
 
 
+def check_fifo(row, start, ids, left, right):
+    older = Request.objects.filter(
+        Q(created_at__lt=row.created_at) | Q(created_at=row.created_at, pk__lt=row.pk),
+        service=row.service, tool_type=row.tool_type, state="queued", rate__isnull=False,
+        desired__lte=start, latest__gt=start,
+    ).order_by("created_at", "pk")
+    for other in older:
+        try:
+            a, b = interval(other, start)
+        except Problem:
+            continue
+        # The candidate interval has already passed exclusion. Only a longer
+        # buffer or duration needs another check against neighbouring slots.
+        if (a < left or b > right) and overlaps(ids, a, b, row.pk):
+            continue
+        raise Problem(409, "queue_blocked",
+                      f"Earlier request #{other.pk} can use this time and bundle.")
+
+
 def reserve(row, data):
     check_version(row, data["version"])
     start = timestamp(data["start"])
     ids = data["resources"]
     left, right = validate(row, start, ids)
+    check_fifo(row, start, ids, left, right)
     moving = row.state == "reserved"
     if moving:
         Slot.objects.filter(request=row, released=None).update(released=timezone.now())

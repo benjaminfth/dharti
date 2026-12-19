@@ -5,6 +5,7 @@ import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
+import {FreeTimes,Reservations} from './Booking'
 import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
@@ -77,6 +78,7 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
         </button>
         {expanded && <div className="units">{units.map(u=><div key={u.id}>
           <strong>{u.code}</strong><span>{status[u.status]}</span>
+          <FreeTimes data={data} unit={u}/>
           {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
             {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
           </small>)}
@@ -86,7 +88,7 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
     {!data.items.length && <p className="empty">No resources registered.</p>}
     <div className="legend">{Object.entries(status).map(([key,value])=>
       <span key={key}><i className={key}/>{value}</span>)}</div>
-    <p className="note">Free for the full day. Verify machine readiness before dispatch.</p>
+    <p className="note">Expand a group for free times. Booked periods include travel. Verify readiness before dispatch.</p>
     {!all && <a className="bottomLink" href={board+'#resources'}>View resources <ArrowRight size={16}/></a>}
   </section>
 }
@@ -110,7 +112,7 @@ function Board({page}:{page:string}){
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <Queue rows={data.queue}/>}
+      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><Reservations items={data.items}/><Queue rows={data.queue} items={data.items}/></div>}
       <Availability data={data} all={page==='resources'}/>
     </div>:<Feedback error={error} retry={retry}/>}
   </>

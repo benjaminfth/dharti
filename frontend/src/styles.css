@@ -273,3 +273,11 @@ footer{padding:8px 14px 8px 22px;border-top:1px solid var(--line)}
   .contact{grid-template-columns:36px minmax(0,1fr) auto}
   .contact a[href^="tel"]{overflow-wrap:anywhere;min-width:0}
 }
+
+.dispatch{min-width:0}
+.assignments{margin-bottom:18px;padding:18px 22px}
+.assignments h2{margin-bottom:8px}
+.booking{padding:8px 0}
+.booking summary,.assignments summary{padding:12px 0;color:var(--green);cursor:pointer;font-size:.875rem;font-weight:600}
+.booking .entry fieldset{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.booking summary{color:var(--danger)}
