@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import fleet, maintenance, tools, views
+from . import tools, views
 
 urlpatterns = [
     path("machines/<int:id>/service/", maintenance.service_view),

@@ -45,6 +45,10 @@ def accrue_wage(visit):
     except (InvalidOperation, TypeError, ValueError):
         raise Problem(503, "unavailable", "Wage rate is unavailable for this visit.") from None
 
+    Charge.objects.create(
+        request=booking, job=visit, machine_id=visit.machine_id, village_id=booking.plot.village_id,
+        quantity=Decimal(terms["quantity"]), rate=Decimal(terms["rate"]), amount=Decimal(terms["amount"]),
+    )
     Wage.objects.create(job=visit, hours=hours, rate=wage_rate, amount=wage_amount)
 
 
