@@ -11,7 +11,8 @@ from field.views import json_body
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .models import Charge, Attempt
+from .models import Charge, Attempt, Credit
+from .credit import village_exposure
 from .receivables import ZERO, balances, record_payment, scoped_charges
 
 
@@ -94,6 +95,8 @@ def bills(request, api=False):
          "village": row["request__farmer__village__name"], "due": f'{max(ZERO, row["total"]):.2f}',
          "credit": f'{max(ZERO, -row["total"]):.2f}'} for row in rows
     ]}
+    if not api:
+        data["villages"] = village_exposure()
     return JsonResponse(data) if api else billing_page(request, role, "Farmer bills",
                                                         {"kind": "bills", **data})
 
@@ -125,7 +128,11 @@ def statement(request, id, api=False):
         total += charge.amount
         received += paid
         job = charge.job
+        credit = Credit.objects.filter(request=charge.request).first()
         lines.append({
+            "request": charge.request_id,
+            "due_date": (credit.due if credit else timezone.localdate(charge.created_at)).isoformat(),
+            "note": credit.note if credit else "",
             "job": f"JOB-{job.pk:06d}", "bill": f"BILL-{charge.pk:06d}",
             "service": charge.request.service.title(), "date": timezone.localdate(job.end).isoformat(),
             "village": charge.village.name, "hours": f"{job.final - job.initial - job.idle:f}",

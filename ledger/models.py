@@ -89,3 +89,9 @@ class Attempt(Record):
                 name="valid_checkout_attempt",
             ),
         ]
+
+
+class Credit(Record):
+    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    due = models.DateField(db_index=True)
+    note = models.CharField(max_length=255, default="")

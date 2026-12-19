@@ -8,7 +8,7 @@ type Page<T> = {items: T[], page: number, has_more: boolean}
 type Receivable = {farmer: number, name: string, village: string, due: string, credit: string}
 type Checkout = {id:number, state:string, order_id:string, amount:number}
 type Collection = {checkout?:Checkout, blocked?:boolean,id: number, job: number, farmer: number, due: string}
-export type BillingData = ({kind: 'bills'} & Page<Receivable>)
+export type BillingData = ({kind: 'bills', villages?:{village:number,name:string,due:string}[]} & Page<Receivable>)
   | ({kind: 'collections', test_key?:string} & Page<Collection>)
   | {kind: 'statement', statement: StatementData}
 
@@ -91,6 +91,8 @@ export function Billing({data}: {data: BillingData}) {
           <label>Farmer name <input name="q" maxLength={255} defaultValue={new URLSearchParams(location.search).get('q') ?? ''}/></label>
           <button className="outline">Search</button>
         </form>}
+        {data.kind==='bills' && data.villages && <section><h2>Village outstanding</h2>
+          {data.villages.map(row=><p key={row.village}>{row.name} · {inr(row.due)} due</p>)}</section>}
         {!data.items.length && <p>{data.kind === 'bills' ? 'No matching bills.' : 'No open charges.'}</p>}
         {data.kind === 'bills' ? data.items.map(row=><article className="billing-row" key={row.farmer}>
           <h2><a href={`/farmers/${row.farmer}/bill/`}>{row.name}</a></h2>
