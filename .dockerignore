@@ -1,5 +1,13 @@
 **
 !requirements.txt
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/**
+!ops/verify.py
+!planning/docs/check_contract.py
+!planning/docs/openapi.yaml
 !manage.py
 !config/
 !config/*.py
