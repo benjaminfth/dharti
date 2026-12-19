@@ -1,14 +1,16 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
+from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
-from shared.commands import check_version
+from field.models import Job
+from shared.commands import check_version, lock_gate
 from shared.errors import Problem
 from .bundles import validate, interval, overlaps
 from .commands import timestamp
-from .models import Slot, Request
-from .notices import enqueue
+from .models import Notice, Slot, Request
+from .notices import enqueue, key
 
 
 def transition(row, state):
@@ -56,6 +58,9 @@ def reserve(row, data):
             raise Problem(409, "queue_blocked",
                           f"Earlier request #{pk} can use this time and bundle.")
     moving = row.state == "reserved"
+    replacing = moving or is_disrupted(row)
+    if not moving and replacing and start < timezone.now():
+        raise Problem(422, "invalid_measurement", "Choose a future restart within the agreed window.")
     if moving:
         Slot.objects.filter(request=row, released=None).update(released=timezone.now())
     Slot.objects.bulk_create([
@@ -63,7 +68,7 @@ def reserve(row, data):
         for pk in ids
     ])
     result = transition(row, "reserved")
-    enqueue(row, "change" if moving else "confirmation", start)
+    enqueue(row, "change" if replacing else "confirmation", start)
     return result
 
 
@@ -73,6 +78,8 @@ def cancel(row, data):
         raise Problem(409, "already_closed", "Work cannot be cancelled.")
     slots = Slot.objects.filter(request=row, released=None)
     old = slots.first() if row.state == "reserved" else None
+    if is_disrupted(row):
+        old = Slot.objects.filter(request=row, released__isnull=False).order_by("-released").first()
     slots.update(released=timezone.now())
     row.note = (row.note + "\nCancelled: " + data["reason"]).strip()
     row.save(update_fields=["note"])
@@ -89,8 +96,61 @@ def begin(row, actor):
     transition(row, "running")
 
 
+def is_disrupted(row):
+    return row.state == "queued" and Notice.objects.filter(key=key(row, "change")).exists()
+
+
+def require_command():
+    if not connection.in_atomic_block:
+        raise RuntimeError("Recovery must run inside the caller's gated command.")
+    lock_gate()
+
+
+def disrupt(resource):
+    """B's fault command closes interrupted visits first. Return affected request IDs."""
+    require_command()
+    now = timezone.now()
+    slots = Slot.objects.filter(resource=resource, released=None, reason="booking").filter(
+        Q(request__state="running") | Q(request__state="reserved", end__gt=now))
+    rows = Request.objects.filter(pk__in=slots.values("request_id")).select_related("farmer")
+    affected = []
+    for row in rows.order_by("created_at", "pk"):
+        if row.state == "running":
+            latest = Job.objects.filter(request=row).order_by("-start", "-pk").values_list(
+                "state", flat=True).first()
+            if latest != "interrupted":
+                raise Problem(409, "slot_taken", "Close the interrupted visit before releasing work.")
+        bundle = Slot.objects.filter(request=row, released=None, reason="booking")
+        start = bundle.get(resource=resource).start + timedelta(minutes=row.travel)
+        bundle.update(released=now)
+        transition(row, "queued")
+        enqueue(row, "change", start)
+        affected.append(row.pk)
+    return affected
+
+
+def enqueue_reaper(parent):
+    """The parent one-to-one constraint also protects retries after pricing."""
+    require_command()
+    parent = Request.objects.get(pk=parent.pk)
+    if parent.service != "combine" or parent.state != "done":
+        raise Problem(409, "already_closed", "Reaping follows a completed combine job.")
+    tomorrow = timezone.localdate() + timedelta(days=1)
+    start = timezone.make_aware(datetime.combine(tomorrow, time(6)))
+    child, _ = Request.objects.get_or_create(parent=parent, defaults={
+        "farmer_id": parent.farmer_id, "phone": parent.phone, "plot_id": parent.plot_id,
+        "crop": parent.crop, "channel": parent.channel, "service": "reaper",
+        "state": "queued", "desired": start, "latest": start + timedelta(days=7),
+        "duration": 120, "travel": 30,
+    })
+    return child.pk
+
+
 def complete(row):
+    require_command()
     if row.state != "running":
         raise Problem(409, "already_closed", "Work is not running.")
     Slot.objects.filter(request=row, released=None).update(released=timezone.now())
     transition(row, "done")
+    if row.service == "combine":
+        enqueue_reaper(row)

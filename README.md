@@ -71,3 +71,11 @@ Keep shared plans in [planning/](planning/). Each developer works in a separate 
 | 3 | Operator PWA and WhatsApp integration | [Prompts](planning/prompts/developer-3.md) · [Tickets](planning/tasks/developer-3.md) |
 
 Start A01, B01 and C01 together. B15 covers payment readiness. Confirm contracts before dependent code. Developer 3 owns the WhatsApp integration. Developer 1 persists booking notices atomically. Provider actions and deployment require separate human authorization.
+
+### A10 recovery and reaping
+
+Open **Recovery and reaping** on the dispatch board to find affected requests across dates. Choose an entry to open the original queue row. Review any partial work with the farmer before scheduling a full restart. Reassignment checks the original window, equipment availability, operator leave and queue priority again. An expired window requires manual resolution. Repairing machinery never restores released slots.
+
+- In B10's gated fault command, mark the machine down, close any running job as interrupted and call `desk.booking.disrupt(machine.resource)` before commit. The callback returns affected request IDs. It releases complete bundles, keeps arrival times and queues Hindi change notices. C handles authorised delivery after commit.
+- The existing completion callback creates one reaper request per completed combine. The provisional start is 06:00 IST the next day, with a seven-day window, 120 minutes of work and 30 minutes of travel. Confirm the agreed per-acre rate and adjust the provisional times before reserving. Other services generate no child.
+- On this branch the field fault command and ledger posting are pending. A failed posting rolls back the child and completion together. Use `python manage.py test desk.tests.test_recovery` with PostgreSQL to exercise the internal hooks independently. No provider call is required.

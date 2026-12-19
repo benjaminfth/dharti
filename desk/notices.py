@@ -37,6 +37,10 @@ def enqueue(row, kind, start):
     local = timezone.localtime(start)
     body = (f"{row.farmer.name} जी, आपकी {TITLES[kind]}। {service}, "
             f"{local:%d/%m/%Y %H:%M} IST। दर ₹{row.rate:,.2f} प्रति {unit}। संदर्भ {row.pk}।")
+    if kind == "change" and row.state == "queued":
+        body = (f"{row.farmer.name} जी, मशीन खराब होने से {service} की "
+                f"{local:%d/%m/%Y %H:%M} IST की बुकिंग प्रभावित हुई है। "
+                f"आपका क्रम सुरक्षित है। नए समय की पुष्टि अलग से होगी। संदर्भ {row.pk}।")
     Notice.objects.filter(request=row, state__in=["pending", "failed"]).exclude(
         key=key(row, kind)).update(state="suppressed")
     notice, _ = Notice.objects.get_or_create(key=key(row, kind), defaults={
@@ -66,6 +70,8 @@ def claim_notice(actor, token, notice_id):
             raise Problem(409, "already_closed", "Message already handled.")
         row = notice.request
         expected = "cancelled" if notice.kind == "cancel" else "reserved"
+        if notice.kind == "change" and row and row.state == "queued":
+            expected = "queued"
         if (not row or row.state != expected or notice.key != key(row, notice.kind)
                 or notice.recipient != row.phone):
             notice.state = "suppressed"

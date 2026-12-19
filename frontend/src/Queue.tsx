@@ -1,6 +1,6 @@
 import {Booking} from './Booking'
 import {Capture,Complete} from './Intake'
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
 import {clock, context, day, shortDate, when, useRead, type Intake,type Resource} from './data'
@@ -43,8 +43,9 @@ function Row({row,open,toggle,items}:{row:Intake,items:Resource[],open:boolean,t
   return <>
     <tr className={open?'expanded':''} onClick={toggle}>
       <td className="ref">#{row.id}</td>
-      <td><button className="name" aria-expanded={open}>{farmer?.name ?? 'Request #'+row.id}</button>
-        <small>{farmer?.village}</small></td>
+      <td><button id={'booking-'+row.id} className="name" aria-expanded={open}>{farmer?.name ?? 'Request #'+row.id}</button>
+        <small>{farmer?.village}</small>
+        {farmer?.followup && <small className="followup">{farmer.followup.status}</small>}</td>
       <td><span className={'service '+service}><Icon size={17}/>{label[service] ?? service}</span></td>
       <td>{clock(row.desired!)} – {clock(row.latest!)}{nextDay && <small>Ends {shortDate(row.latest!)}</small>}</td>
       <td aria-hidden="true">{open?<ChevronDown/>:<ChevronRight/>}</td>
@@ -66,6 +67,19 @@ export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
   const [kind,filter] = useState('')
   const [page,go] = useState(1)
   const [expanded,expand] = useState<number>()
+  useEffect(()=>{
+    function openFollowup(){
+      const id=Number(location.hash.match(/^#followup-(\d+)$/)?.[1])
+      if(!context.attention.some(r=>r.id===id && r.day===day))return
+      const index=rows.findIndex(r=>r.id===id)
+      if(index<0)return
+      search('');filter('');go(Math.floor(index/8)+1);expand(id)
+      requestAnimationFrame(()=>document.getElementById('booking-'+id)?.focus())
+    }
+    openFollowup()
+    window.addEventListener('hashchange',openFollowup)
+    return ()=>window.removeEventListener('hashchange',openFollowup)
+  },[rows])
   const matching = rows.filter(row=>{
     const who = context.labels[row.id]
     return (!kind || row.service===kind) &&
