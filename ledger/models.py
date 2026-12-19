@@ -1,12 +1,63 @@
+"""Work billing drafts. B19 registers and migrates the ledger app."""
+from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
-from desk.models import Record
-from field.models import Job
+from desk.models import Record, Request, Village, foreign, quantity
+from field.models import Job, Machine
+
+
+def money():
+    return models.DecimalField(max_digits=16, decimal_places=2)
 
 
 class Charge(Record):
+    request = foreign(Request)
+    job = foreign(Job)
+    machine = foreign(Machine)
+    village = foreign(Village)
+    kind = models.CharField(max_length=16, default="work")
+    quantity = quantity()
+    rate = money()
+    amount = money()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["request", "kind"], name="one_charge_per_request_kind"),
+            models.CheckConstraint(condition=Q(kind="work", quantity__gt=0, rate__gt=0,
+                                               amount__gte=0), name="valid_work_charge"),
+        ]
+
+
+class Receipt(Record):
+    charge = foreign(Charge)
+    actor = foreign(settings.AUTH_USER_MODEL)
+    method = models.CharField(max_length=16)
+    amount = money()
+    reference = models.CharField(max_length=255, null=True, unique=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gt=0) & (
+                    Q(method="cash") |
+                    (Q(method__in=["upi", "razorpay_test"], reference__isnull=False)
+                     & ~Q(reference=""))
+                ),
+                name="valid_receipt",
+            ),
+        ]
+
+
+class Wage(Record):
     job = models.OneToOneField(Job, on_delete=models.PROTECT)
-    quantity = models.DecimalField(max_digits=16, decimal_places=6)
-    unit = models.CharField(max_length=8)
-    rate = models.DecimalField(max_digits=16, decimal_places=2)
-    amount = models.DecimalField(max_digits=24, decimal_places=2)
+    hours = quantity()
+    rate = money()
+    amount = money()
+    paid = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(hours__gte=0, rate__gt=0, amount__gte=0),
+                                   name="valid_wage"),
+        ]

@@ -1,0 +1,60 @@
+.statement {
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.statement-heading, .statement-line-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: .75rem 1.5rem;
+}
+.statement h2, .statement h3 { margin: .25rem 0; }
+.statement-note, .statement-line-heading p, .statement dt {
+  color: var(--muted);
+  font-size: .875rem;
+}
+.statement-totals, .statement-measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .75rem 1rem;
+  padding: 1rem;
+  margin: 1.25rem 0;
+  border: 1px solid var(--line);
+  border-radius: .625rem;
+}
+.statement-totals { background: var(--tint); }
+.statement dd { margin: .15rem 0 0; font-weight: 650; }
+.statement-totals dd { font-size: 1.25rem; }
+.statement-line { margin-top: 1.5rem; }
+.statement-payments { width: 100%; table-layout: auto; border-collapse: collapse; }
+.statement-payments caption { text-align: left; font-weight: 650; margin-bottom: .5rem; }
+.statement-payments th, .statement-payments td {
+  border-bottom: 1px solid var(--line);
+  padding: .5rem .25rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.statement-payments tr > :last-child { text-align: right; }
+.statement-payments tfoot td { font-weight: 650; }
+@media print {
+  @page { margin: 14mm; }
+  body:has(.statement) { color: #000; background: #fff; }
+  body:has(.statement) .shell { display: block; }
+  body:has(.statement) :is(aside, header, .shade, .statement-print) { display: none !important; }
+  body:has(.statement) :is(.workspace, main, .statement) {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .statement-totals { background: #fff; }
+  .statement tr, .statement-totals { break-inside: avoid; }
+}

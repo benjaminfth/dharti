@@ -4144,8 +4144,420 @@ paths:
         '403': {$ref: '#/components/responses/Read403'}
         '404': {$ref: '#/components/responses/Read404'}
         '500': {$ref: '#/components/responses/Read500'}
+  /password/:
+    get:
+      operationId: password_form
+      tags: [A]
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: CSRF form for named staff password setup or change
+          content:
+            text/html: {schema: {type: string}}
+    post:
+      operationId: update_password
+      tags: [A]
+      x-roles: '*'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, current, password, confirmation, token, csrfmiddlewaretoken]
+              properties:
+                username: {type: string, maxLength: 150}
+                current: {type: string, format: password, writeOnly: true}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+                confirmation: {type: string, format: password, writeOnly: true}
+                token: {type: string, format: uuid}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '200':
+          description: Redisplay form after failed verification
+          content:
+            text/html: {schema: {type: string}}
+        '302': {description: Sign in with the new password}
+        '400': {$ref: '#/components/responses/Read400'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+  /settings/:
+    get:
+      operationId: get_settings
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Owner settings or dispatcher leave only. Page selects the audit slice.
+          content:
+            text/html: {schema: {type: string}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/settings/:
+    get:
+      operationId: read_settings
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Owner settings or dispatcher leave only. Page selects the audit slice.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Settings'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /settings/employees/:
+    post:
+      operationId: settings_employees
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, name, code, phone, role, password]
+              properties:
+                username: {type: string, minLength: 1, maxLength: 255}
+                name: {type: string, minLength: 1, maxLength: 255}
+                code: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                role: {type: string, enum: [O, D, F, M]}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/employees/{id}/:
+    post:
+      operationId: settings_employees_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, phone, role, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                role: {type: string, enum: [O, D, F, M]}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/employees/{id}/reset/:
+    post:
+      operationId: settings_employees_id_reset
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, password]
+              properties:
+                version: {type: integer, minimum: 1}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/leave/:
+    post:
+      operationId: settings_leave
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, start, end]
+              properties:
+                id: {type: integer, minimum: 1, maximum: 2147483647}
+                start: {type: string, format: date-time}
+                end: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/leave/{id}/release/:
+    post:
+      operationId: settings_leave_id_release
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/resources/:
+    post:
+      operationId: settings_resources
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, kind]
+              properties:
+                code: {type: string, minLength: 1, maxLength: 255}
+                kind: {type: string, enum: [tractor, drill, reaper, combine, rotavator, tool]}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/resources/{id}/:
+    post:
+      operationId: settings_resources_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/villages/:
+    post:
+      operationId: settings_villages
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [district, name, factor]
+              properties:
+                district: {type: string, minLength: 1, maxLength: 255}
+                name: {type: string, minLength: 1, maxLength: 255}
+                factor: {type: string}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/villages/{id}/:
+    post:
+      operationId: settings_villages_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, factor]
+              properties:
+                version: {type: integer, minimum: 1}
+                factor: {type: string}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/business/:
+    post:
+      operationId: settings_business
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, phone, rotavator, drill, combine, tool]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                rotavator: {type: string, minLength: 1, maxLength: 255}
+                drill: {type: string, minLength: 1, maxLength: 255}
+                combine: {type: string, minLength: 1, maxLength: 255}
+                tool: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
 components:
   responses:
+    SettingsConflict:
+      description: Stale revision, duplicate, assignment conflict or protected account
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    SettingsInvalid:
+      description: Invalid values
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
     Read400:
       description: Malformed input
       content:
@@ -4177,6 +4589,96 @@ components:
       name: sessionid
       in: cookie
   schemas:
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [operators, leave]
+      example: {operators: [], leave: []}
+      properties:
+        more: {type: boolean}
+        business: {$ref: '#/components/schemas/BusinessSettings'}
+        operators: {type: array, items: {$ref: '#/components/schemas/Settings_operators'}}
+        leave: {type: array, items: {$ref: '#/components/schemas/Settings_leave'}}
+        employees: {type: array, items: {$ref: '#/components/schemas/Settings_employees'}}
+        resources: {type: array, items: {$ref: '#/components/schemas/Settings_resources'}}
+        villages: {type: array, items: {$ref: '#/components/schemas/Settings_villages'}}
+        audit: {type: array, items: {$ref: '#/components/schemas/Settings_audit'}}
+    Settings_operators:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, active]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        active: {type: boolean}
+    Settings_leave:
+      type: object
+      additionalProperties: false
+      required: [id, code, start, end, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        version: {type: integer, minimum: 1}
+    Settings_employees:
+      type: object
+      additionalProperties: false
+      required: [id, code, username, name, phone, role, active, temporary, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        username: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        phone: {type: string}
+        role: {type: string, enum: [O, D, F, M]}
+        active: {type: boolean}
+        temporary: {type: boolean}
+        version: {type: integer, minimum: 1}
+    Settings_resources:
+      type: object
+      additionalProperties: false
+      required: [id, code, kind, active, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        kind: {type: string, enum: [tractor, drill, reaper, combine, rotavator, tool]}
+        active: {type: boolean}
+        version: {type: integer, minimum: 1}
+    Settings_villages:
+      type: object
+      additionalProperties: false
+      required: [id, district, name, factor, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        district: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        factor: {type: string}
+        version: {type: integer, minimum: 1}
+    Settings_audit:
+      type: object
+      additionalProperties: false
+      required: [id, actor, action, subject, time, status]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        actor: {type: string, minLength: 1, maxLength: 255}
+        action: {type: string, minLength: 1, maxLength: 255}
+        subject: {type: string, minLength: 1, maxLength: 255}
+        time: {type: string, minLength: 1, maxLength: 255}
+        status: {type: string, minLength: 1, maxLength: 255}
+    BusinessSettings:
+      type: object
+      additionalProperties: false
+      required: [version, name, phone, rotavator, drill, combine, tool]
+      properties:
+        version: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 255}
+        phone: {type: string}
+        rotavator: {type: string, minLength: 1, maxLength: 255}
+        drill: {type: string, minLength: 1, maxLength: 255}
+        combine: {type: string, minLength: 1, maxLength: 255}
+        tool: {type: string, minLength: 1, maxLength: 255}
     WorkQuote:
       type: object
       additionalProperties: false

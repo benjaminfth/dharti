@@ -1,0 +1,48 @@
+.admin{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.sections{display:flex;gap:5px;flex-wrap:wrap}
+.sections a{padding:0 14px;border-radius:24px;font-size:.875rem;font-weight:600}
+.sections a:hover{background:var(--tint)}
+.sections a[aria-current]{color:white;background:var(--green)}
+.admin .panelHeading .search{max-width:340px}
+.admin .panel{overflow-wrap:anywhere}
+.admin summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;gap:12px;padding:12px 22px;color:var(--green);font-size:.9rem;font-weight:600}
+.admin summary::-webkit-details-marker{display:none}
+.admin summary:hover,.admin .record[open]{background:#f4faf7}
+.admin summary svg:last-child{margin-left:auto}
+.admin details[open]>summary svg:last-child{transform:rotate(180deg)}
+.admin .add{overflow:hidden}
+.admin .add summary{padding-block:17px}
+.admin .entry,.admin .panel>p,.admin .record>p{padding:6px 22px 18px}
+.admin .panel>p,.admin .record>p{font-size:.875rem;color:var(--muted)}
+.admin .record{border-top:1px solid var(--line)}
+.admin .record summary{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(0,1fr) 96px 18px;color:var(--ink);font-weight:450}
+.admin .good,.admin .off{justify-self:start;background:var(--tint);color:var(--green);border-radius:18px;padding:4px 10px;font-size:.78rem;font-weight:600}
+.admin .off{background:#ffeecd;color:var(--warn)}
+.admin .entry input:focus-visible{outline-color:var(--green)}
+@media(max-width:680px){
+  .admin .record summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:5px 10px;padding-inline:14px}
+  .admin .record summary .avatar{display:none}
+  .admin .record summary span:nth-child(3){grid-column:1;grid-row:2;font-size:.8rem}
+  .admin .entry,.admin .panel>p,.admin .record>p{padding-inline:14px}
+  .sections a{padding:0 10px}
+}
+
+.admin .simple+.simple,.admin .event{border-top:1px solid var(--line)}
+.admin .event{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:14px 22px;font-size:.875rem}
+.admin .event strong{text-transform:capitalize}
+@media(max-width:680px){
+  .admin .event{grid-template-columns:1fr auto;padding-inline:14px}
+  .admin .event>div:nth-child(2){grid-row:2;grid-column:1/-1}
+  .admin .simple summary{padding-inline:14px;flex-wrap:wrap}
+}
+
+.admin .simple>p{padding:0 22px 14px}
+.admin .simple+.panelHeading{border-top:1px solid var(--line)}
+.sections .changePassword{margin-left:auto;background:white;border:1px solid var(--line)}
+@media(min-width:900px){
+  .admin .create fieldset{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .admin .create button{grid-column:3}
+}
+@media(max-width:680px){
+  .sections .changePassword{margin-left:0}
+}

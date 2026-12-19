@@ -31,6 +31,21 @@ Use `docker compose ps -a` for status. The expected result is healthy db and web
 
 For another checkout on this machine set distinct `COMPOSE_PROJECT_NAME` and `DHARTI_PORT` values in its own `.env`, for example `dharti-b` and `8001`. Use that project name with `ops/seed_local.py -p` too.
 
+### Staff administration
+
+For the seeded demo, sign in as `owner` and open [Settings](http://127.0.0.1:8000/settings/). For an unseeded installation with no accounts, run the following command after Compose starts. It prompts privately for a temporary password, creates one business owner under the gate, and refuses to run if any account exists. Choose either initial owner setup or demo seeding on an empty database.
+
+```sh
+docker compose exec web python manage.py create_owner
+```
+
+1. In **Settings ? Employees**, select **Add employee**. Enter a name, username, unique employee code, role and temporary password. Phone is optional. Field operators join the roster under their employee code. Never reuse a password or share it through the audit log.
+2. Give the named employee their credentials privately. At sign-in choose [First sign-in or password reset](http://127.0.0.1:8000/password/). Enter the temporary password, choose a different password of at least 12 characters and sign in with it. The temporary credential cannot open a workspace. Staff can also use this page to change an existing password.
+3. Expand an employee to update their contact details, assign one of the four fixed roles, disable access or issue a reset. Resetting credentials, disabling an employee and changing roles clear that employee's active database sessions. Another owner must change your own role or access. Keep a second trusted owner available for recovery. Accounts and employee codes are retained for history.
+4. **Leave** is available to dispatchers and owners. Review upcoming duties before booking or releasing an absence. Resolve reservations, ongoing work and future leave before disabling a resource or removing an operator from the roster.
+5. **Equipment** manages scheduling codes and activation. Powered equipment still needs field-side meter setup. **Villages** controls verified acres per bigha. Leave the factor blank for acres only. **Business** stores contact details and standard service prices for new queue entries. Existing plots and queued rates retain their snapshots.
+6. **Audit log** shows the newest 25 events per page with the named actor, time, action, record and outcome. It excludes request bodies and credentials.
+
 ### Local monsoon demo
 
 For a fresh demo with startup seeding, set `DHARTI_SEED_DEMO=true` and a generated disposable `DEMO_PASSWORD` (12 to 255 characters) in the ignored `.env` before startup. Keep them private. Only the verification container receives these settings. The seed refuses unrelated existing data and preserves a previous seed. Disable the flag after the first successful seed if desired.
