@@ -47,6 +47,7 @@ export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,n
 
 type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
 interface Context {
+  fleet?: import("./Fleet").FleetData
   billing?: import("./Billing").BillingData
   owner_report?: import("./OwnerReport").OwnerData
 
@@ -59,7 +60,7 @@ interface Context {
   villages:{id:number,name:string,district:string,factor:string|null}[]
   counter?: import('./Counter').CounterData
   username:string
-  role: 'O' | 'D' | 'F'
+  role: 'O' | 'D' | 'F' | 'M'
   owner:boolean
   day:string
   today:string
