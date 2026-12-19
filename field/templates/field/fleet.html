@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fleet</h1>
+<form method="get"><label>Tool or machine tag <input name="q" maxlength="255"></label><button>Search</button></form>
+<h2>Open faults</h2>
+<ul>{% for fault in faults %}
+<li>{{ fault.machine.resource.code }} · {{ fault.detail }}
+{% if fault.job_id %} · Interrupted visit #{{ fault.job_id }}. Contact dispatch.{% endif %}
+</li>
+{% empty %}<li>No open faults on this page.</li>{% endfor %}</ul>
+<h2>Machines</h2>
+<ul>{% for item in items %}<li>{{ item.code }} · {{ item.meter }} hours · {{ item.status }}</li>
+{% empty %}<li>No tracked machines.</li>{% endfor %}</ul>
+{% if has_more %}<a href="?page={{ page|add:1 }}&amp;q={{ request.GET.q|default:''|urlencode }}">Next page</a>{% endif %}
+{% endblock %}

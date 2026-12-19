@@ -81,3 +81,22 @@ class Fill(Record):
                 condition=Q(litres__gt=0, cost__gte=0), name="valid_fuel_fill",
             ),
         ]
+
+
+class Fault(Record):
+    machine = foreign(Machine)
+    job = foreign(Job, null=True)
+    detail = models.CharField(max_length=255)
+    fixed = models.DateTimeField(null=True)
+    mechanic = foreign(settings.AUTH_USER_MODEL, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["machine"], condition=Q(fixed__isnull=True),
+                                    name="one_open_machine_fault"),
+            models.CheckConstraint(
+                condition=Q(fixed__isnull=True, mechanic__isnull=True)
+                | Q(fixed__isnull=False, mechanic__isnull=False),
+                name="fault_repair_details",
+            ),
+        ]
