@@ -88,6 +88,7 @@ class Plot(Record):
 
 
 class Resource(Record):
+    version = models.PositiveIntegerField(default=1)
     code = models.CharField(max_length=255, unique=True)
     kind = models.CharField(max_length=255, db_index=True)
     operator = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)

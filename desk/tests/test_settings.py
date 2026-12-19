@@ -63,3 +63,13 @@ class SettingsTests(DispatchCase):
         release = f"{url}{pk}/release/"
         self.assertEqual(self.post(release, {"version": 1}).status_code, 200)
         self.assertEqual(self.post(release, {"version": 1}).status_code, 409)
+
+    def test_equipment(self):
+        path = "/settings/resources/"
+        self.assertEqual(self.post(path, {"code": "T001", "kind": "tool"}).status_code, 422)
+        pk = self.post(path, {"code": "SPR77", "kind": "tool"}).json()["id"]
+        disable = {"version": 1, "active": False}
+        self.assertEqual(self.post(f"{path}{pk}/", disable).status_code, 200)
+        self.assertEqual(self.post(f"{path}26/", disable).status_code, 404)
+        self.assertEqual(self.reserve().status_code, 200)
+        self.assertEqual(self.post(f"{path}1/", disable).status_code, 409)

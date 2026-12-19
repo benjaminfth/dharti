@@ -9,9 +9,10 @@ const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
 type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
-type Snapshot={operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
+type Snapshot={resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
+  operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
   employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees',leave:'Leave'}
+const sections:Record<string,string>={employees:'Employees',resources:'Equipment',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -93,6 +94,24 @@ function Leave({data}:{data:Snapshot}){
   </>
 }
 
+function Equipment({rows}:{rows:NonNullable<Snapshot['resources']>}){
+  const kinds:Record<string,string>={tractor:'Tractor',rotavator:'Rotavator',drill:'Seed drill',combine:'Combine',reaper:'Reaper',tool:'Tool'}
+  return <>
+    <section className="panel"><div className="panelHeading"><h2>Register equipment</h2></div>
+      <Command path="/settings/resources/" action="Add equipment">
+        <label>Equipment code<input name="code" required maxLength={32}/></label>
+        <label>Type<select name="kind">{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      </Command>
+      <p>Use SPR for sprayers and PMP for pumps. Registering equipment adds it to dispatch. Machine meter setup is separate.</p>
+    </section>
+    <section className="panel">{rows.map(r=><details className="simple" key={r.id}>
+      <summary>{r.code} · {kinds[r.kind]}<span className={r.active?'good':'off'}>{r.active?'Active':'Disabled'}</span><ChevronDown size={16}/></summary>
+      <Command path={'/settings/resources/'+r.id+'/'} action={r.active?'Disable equipment':'Activate equipment'}
+        values={{version:r.version,active:!r.active}}><small>Applies to future scheduling.</small></Command>
+    </details>)}</section>
+  </>
+}
+
 export function Settings(){
   const [section,show]=useState(location.hash.slice(1))
   const [page,go]=useState(1)
@@ -109,6 +128,7 @@ export function Settings(){
     {owner && <div className="sections">{Object.entries(sections).map(([key,title])=>
       <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}</div>}
     {current==='leave' && <Leave data={data}/>}
+    {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>
 }
