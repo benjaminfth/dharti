@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import tools, views
+from . import fleet, maintenance, tools, views
 
 urlpatterns = [
     path("jobs/<int:id>/quote/", views.quote, name="field_quote"),
