@@ -1,7 +1,9 @@
 """C01 offline inspection. Never imports a transport, reads a database or grants permission."""
 import os
+from datetime import datetime
 from decimal import Decimal
 
+from .booking import booking_text
 from .phone import normalize_phone
 
 
@@ -10,10 +12,9 @@ def notice_example():
     return {
         "id": 8, "request": 41, "kind": "booking", "state": "pending",
         "recipient_hint": "***41",
-        "body": (
-            "राम जी, आपकी बुकिंग पक्की है। ट्रैक्टर और रोटावेटर, "
-            "12 जून 2027, सुबह 6 बजे (भारतीय समय)। "
-            f"दर ₹{rate:,.0f} प्रति घंटा। संदर्भ 41।"
+        "body": booking_text(
+            name="राम", start=datetime.fromisoformat("2027-06-12T06:00:00+05:30"),
+            service="rotavator", rate=rate, reference=41,
         ),
     }
 

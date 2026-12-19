@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from desk.whatsapp.views import webhook
 from shared import views
@@ -9,6 +9,7 @@ handler404 = "shared.errors.missing"
 handler500 = "shared.errors.server_error"
 
 urlpatterns = [
+    path("", include("desk.whatsapp.urls")),
     path("whatsapp/webhook/", webhook, name="whatsapp-webhook"),
     path("login/", views.sign_in, name="login"),
     path("logout/", views.sign_out, name="logout"),

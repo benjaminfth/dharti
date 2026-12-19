@@ -9,5 +9,6 @@ psycopg==3.3.10
 psycopg-binary==3.3.10
 pydantic==2.14.4
 sqlparse==0.6.1
+twilio==9.14.1
 tzdata==2026.6
 whitenoise==6.12.0
