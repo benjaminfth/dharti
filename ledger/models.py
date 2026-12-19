@@ -61,3 +61,31 @@ class Wage(Record):
             models.CheckConstraint(condition=Q(hours__gte=0, rate__gt=0, amount__gte=0),
                                    name="valid_wage"),
         ]
+
+
+BLOCKING_ATTEMPT_STATES = ("creating", "ready", "review")
+
+
+class Attempt(Record):
+    charge = foreign(Charge)
+    actor = foreign(settings.AUTH_USER_MODEL)
+    amount = money()
+    order_id = models.CharField(max_length=255, null=True, unique=True)
+    payment_id = models.CharField(max_length=255, null=True, unique=True)
+    state = models.CharField(max_length=16, default="creating")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["charge"], condition=Q(state__in=BLOCKING_ATTEMPT_STATES),
+                name="one_blocking_attempt_per_charge",
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0) & (
+                    Q(state__in=["creating", "review", "failed"], payment_id__isnull=True)
+                    | Q(state="ready", order_id__isnull=False, payment_id__isnull=True)
+                    | Q(state="posted", order_id__isnull=False, payment_id__isnull=False)
+                ),
+                name="valid_checkout_attempt",
+            ),
+        ]
