@@ -33,6 +33,7 @@ class Event(Record):
 
 
 SERVICES = ("rotavator", "drill", "combine", "reaper", "tool")
+EQUIPMENT_BEHAVIORS = ("tractor", *SERVICES)
 NOTICE_STATES = (
     "pending", "sending", "queued", "sent", "delivered", "read", "failed",
     "uncertain", "suppressed",
@@ -88,18 +89,39 @@ class Plot(Record):
         ]
 
 
+class EquipmentType(Record):
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=80)
+    behavior = models.CharField(max_length=16)
+    position = models.PositiveIntegerField()
+    active = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ("position", "code")
+        constraints = [
+            models.CheckConstraint(condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0),
+                                   name="equipment_type_rules"),
+        ]
+
+
 class Resource(Record):
     version = models.PositiveIntegerField(default=1)
     code = models.CharField(max_length=255, unique=True)
     kind = models.CharField(max_length=255, db_index=True)
+    equipment_type = foreign(EquipmentType, to_field="code", null=True)
     operator = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
     active = models.BooleanField(default=True)
+
+    @property
+    def type_code(self):
+        return None if self.kind == "operator" else self.equipment_type_id or self.kind
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=Q(kind="operator", operator__isnull=False)
-                | Q(kind__in=("tractor", *SERVICES), operator__isnull=True),
+                | Q(kind__in=EQUIPMENT_BEHAVIORS, operator__isnull=True),
                 name="valid_resource_operator",
             )
         ]

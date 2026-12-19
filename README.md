@@ -36,6 +36,8 @@ docker compose exec web python manage.py create_owner
 5. **Equipment** manages scheduling codes and activation. Powered equipment still needs field-side meter setup. **Villages** controls verified acres per bigha. Leave the factor blank for acres only. **Business** stores contact details and standard service prices for new queue entries. Existing plots and queued rates retain their snapshots.
 6. **Audit log** shows the newest 25 events per page with the named actor, time, action, record and outcome. It excludes request bodies and credentials.
 
+In **Settings → Equipment types**, add a stable code, display name, display order and a matching scheduling behavior. Use **Equipment** to register individual units with the new type. Dispatch shows types in the availability filter and eligible units in the booking bundle. Renaming changes the catalog label. Before deactivating a type, finish current work, move or cancel future bookings and release upcoming leave on its units.
+
 ### Local monsoon demo
 
 For a fresh demo with startup seeding, set `DHARTI_SEED_DEMO=true` and a generated disposable `DEMO_PASSWORD` (12 to 255 characters) in the ignored `.env` before startup. Keep them private. Only the verification container receives these settings. The seed refuses unrelated existing data and preserves a previous seed. Disable the flag after the first successful seed if desired.

@@ -96,7 +96,8 @@ def protect_work(unit):
     if (slots.filter(Q(end__gt=timezone.now()) | Q(request__state__in=["running", "out"])).exists()
             or Job.objects.filter(state="running").filter(
                 Q(machine__resource=unit) | Q(attachment=unit) | Q(operator__resource=unit)).exists()):
-        raise Problem(409, "slot_taken", "Resolve current work, future bookings or leave first.")
+        raise Problem(409, "slot_taken", f"Finish current work on {unit.code}, move or cancel "
+                      "its future bookings, or release its upcoming leave before deactivating.")
 
 
 def edit_employee(actor, pk, data):
