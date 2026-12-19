@@ -1,3 +1,5 @@
-"""Application routes follow the A01 contract review."""
+from django.urls import path
 
-urlpatterns = []
+from desk.whatsapp.views import webhook
+
+urlpatterns = [path("whatsapp/webhook/", webhook)]
