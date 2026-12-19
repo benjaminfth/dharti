@@ -17,8 +17,9 @@ export type StatementData = {
     village: string
     hours: string
     acres: string
+    quantity?: string
     rate: string
-    unit: 'hour' | 'acre'
+    unit: 'hour' | 'acre' | 'day'
     amount: string
     due: string
     receipts: {reference: string, method: string, amount: string}[]
@@ -73,8 +74,9 @@ export function Statement({data = fixture}: {data?: StatementData}) {
       {line.due_date && <p>Payment due {line.due_date}{line.note && ' · '+line.note}</p>}
       {line.request && <Terms request={line.request} due={line.due_date!}/>}
       <dl className="statement-measures">
-        <div><dt>Billable hours</dt><dd>{line.hours} hours</dd></div>
-        <div><dt>Area worked</dt><dd>{line.acres} acres</dd></div>
+        {line.unit==='day' ? <div><dt>Hire days</dt><dd>{line.quantity} days</dd></div> : <>
+          <div><dt>Billable hours</dt><dd>{line.hours} hours</dd></div>
+          <div><dt>Area worked</dt><dd>{line.acres} acres</dd></div></>}
         <div><dt>Agreed rate</dt><dd>{inr(line.rate)} / {line.unit}</dd></div>
         <div><dt>Hire charge</dt><dd>{inr(line.amount)}</dd></div>
       </dl>

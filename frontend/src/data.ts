@@ -39,6 +39,7 @@ interface Context {
   overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
+  counter?: import('./Counter').CounterData
   username:string
   role: 'O' | 'D' | 'F'
   owner:boolean
