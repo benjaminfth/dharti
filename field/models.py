@@ -66,3 +66,18 @@ class Job(Record):
                 name="consistent_visit_state",
             ),
         ]
+
+
+class Fill(Record):
+    job = foreign(Job)
+    machine = foreign(Machine)
+    litres = quantity()
+    cost = models.DecimalField(max_digits=16, decimal_places=2)
+
+    class Meta:
+        indexes = [models.Index(fields=["machine", "created_at"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(litres__gt=0, cost__gte=0), name="valid_fuel_fill",
+            ),
+        ]

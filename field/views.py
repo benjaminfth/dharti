@@ -7,7 +7,26 @@ from django.views.decorators.http import require_POST
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .services import finish_visit, start_visit
+from .services import finish_visit, record_fuel, start_visit
+
+
+def json_body(request):
+    if request.content_type != "application/json":
+        raise Problem(400, "malformed", "Send a JSON object.")
+    try:
+        return json.loads(request.body)
+    except (ValueError, RecursionError) as exc:
+        raise Problem(400, "malformed", "Send a JSON object.") from exc
+
+
+@require_POST
+@csrf_protect
+def fuel(request, id):
+    require_role(request.user, "F")
+    return JsonResponse(record_fuel(
+        actor_id=request.user.pk, job_id=id,
+        token=request.headers.get("Idempotency-Key"), payload=json_body(request),
+    ))
 
 
 @require_POST
@@ -26,13 +45,7 @@ def finish(request, id, *, complete, post_work):
 @csrf_protect
 def start(request, id, *, begin):
     require_role(request.user, "F")
-    if request.content_type != "application/json":
-        raise Problem(400, "malformed", "Send a JSON object.")
-    try:
-        payload = json.loads(request.body)
-    except (ValueError, RecursionError) as exc:
-        raise Problem(400, "malformed", "Send a JSON object.") from exc
     return JsonResponse(start_visit(
         actor_id=request.user.pk, request_id=id,
-        token=request.headers.get("Idempotency-Key"), payload=payload, begin=begin,
+        token=request.headers.get("Idempotency-Key"), payload=json_body(request), begin=begin,
     ))

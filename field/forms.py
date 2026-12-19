@@ -30,7 +30,9 @@ class FieldForm(forms.Form):
         for key, field in self.fields.items():
             value = self.data.get(key)
             if isinstance(field, forms.DecimalField) and value is not None:
-                if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,10}(\.[0-9]{1,6})?", value):
+                pattern = (r"[0-9]{1,14}\.[0-9]{2}" if field.decimal_places == 2
+                           else r"[0-9]{1,10}(\.[0-9]{1,6})?")
+                if not isinstance(value, str) or not re.fullmatch(pattern, value):
                     raise Problem(400, "malformed", "Use decimal strings.", {key: "Invalid quantity."})
         if not self.is_valid():
             errors = {key: messages[0] for key, messages in self.errors.items()}
@@ -51,6 +53,11 @@ class StartForm(FieldForm):
         if initial < self.meter:
             raise ValidationError("Reading is below the machine meter.")
         return initial
+
+
+class FuelForm(FieldForm):
+    litres = forms.DecimalField(max_digits=16, decimal_places=6, min_value=Decimal("0.000001"))
+    cost = forms.DecimalField(max_digits=16, decimal_places=2, min_value=Decimal("0"))
 
 
 class QuoteForm(FieldForm):
