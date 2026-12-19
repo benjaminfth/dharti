@@ -81,3 +81,38 @@ class Fill(Record):
                 condition=Q(litres__gt=0, cost__gte=0), name="valid_fuel_fill",
             ),
         ]
+
+
+class Loan(Record):
+    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    machine = foreign(Machine)
+    issued = models.DateField()
+    due = models.DateField()
+    out_condition = models.CharField(max_length=255)
+    deposit = models.DecimalField(max_digits=16, decimal_places=2, default=1000)
+    returned = models.DateField(null=True)
+    in_condition = models.CharField(max_length=255, null=True)
+    damage = models.DecimalField(max_digits=16, decimal_places=2, null=True)
+    refund = models.DecimalField(max_digits=16, decimal_places=2, null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["due"], condition=Q(returned__isnull=True),
+                                name="open_loan_due")]
+        constraints = [
+            models.UniqueConstraint(fields=["machine"], condition=Q(returned__isnull=True),
+                                    name="one_open_tool_holder"),
+            models.CheckConstraint(condition=Q(due__gt=F("issued"), deposit=1000),
+                                   name="valid_tool_issue"),
+            models.CheckConstraint(
+                condition=(
+                    Q(returned__isnull=True, in_condition__isnull=True,
+                      damage__isnull=True, refund__isnull=True)
+                    | Q(returned__isnull=False, returned__gte=F("issued"),
+                        in_condition__isnull=False, damage__isnull=False, damage__gte=0,
+                        refund__isnull=False, refund__gte=0, refund=F("deposit") - F("damage"))
+                ), name="consistent_tool_return",
+            ),
+        ]
+
+    def late_days(self, today):
+        return max(0, ((self.returned or today) - self.due).days)
