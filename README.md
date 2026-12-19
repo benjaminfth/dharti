@@ -1,6 +1,6 @@
 # Dharti Agri Rentals · 24-hour build plan
 
-Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local build includes staff login, a read-only dispatch dashboard, owner overview, desk records and a demo seed.
+Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local build includes staff login, a dispatch dashboard with intake and reservations, owner overview, desk records and a demo seed.
 
 ## Local setup
 
@@ -27,7 +27,7 @@ For a fresh demo with startup seeding, set `DHARTI_SEED_DEMO=true` and a generat
 
 Alternatively, leave startup seeding off (the default) and run `python ops/seed_local.py` once after startup. This method generates the password in `.env.demo`. Keep the original credentials with the volume. Switching methods or changing the password variable does not rotate existing account passwords.
 
-Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Assignment, machine meters, evidence and ledger entries come later. No external services are contacted.
+Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Machine fixtures and financial posting require B’s handoff. No external services are contacted.
 
 See [Reading order](#reading-order) below for deployment steps and each developer's tickets.
 
@@ -35,7 +35,13 @@ See [Reading order](#reading-order) below for deployment steps and each develope
 
 Sign in as `dispatcher` to open [Dispatch board](http://127.0.0.1:8000/board/). Choose a day, filter the queue by service or search for a farmer, village or request ID. Select a row for contact details. Expand a resource group to check individual units. The board starts on the current IST day if it has slots or queued work, otherwise the next queued date when available. Requests belong to their requested start date. Callbacks and All requests span all days.
 
-Sign in as `owner` for [Owner overview](http://127.0.0.1:8000/owner/). It shows daily demand and capacity with a link to dispatch. Free means an active resource with no unreleased slot overlapping that day. Mechanical readiness, eligibility, reservation changes and finance are separate tickets. Refresh for a new snapshot.
+Sign in as `owner` for [Owner overview](http://127.0.0.1:8000/owner/). It shows daily demand and capacity with a link to dispatch. Free means an active resource with no unreleased slot overlapping that day. Expand a group for free intervals. Inactive includes units unavailable through active work or a down flag. Refresh for a new snapshot.
+
+Open **Callbacks** to log a phone number before registering a farmer. Complete a callback by choosing a matching contact or adding one. Use an existing field or add the original area and unit. Bigha requires a verified village factor. Enter the earliest start and latest finish in IST with a duration in minutes. Inbound travel is at least 30 minutes for machine work and zero for tools.
+
+Expand a booking to choose a start and each resource. Reservations appear above the queue on the occupied day. Open a reservation to change the bundle or time within the original window, or cancel with a reason. A feasible older request for the same service and tool subtype takes precedence. Changes queue Hindi notices locally without contacting a provider.
+
+The field app and scoped Work JSON are connected. Operator HTML is still a placeholder. The monsoon seed has no machine readings. Use B's [integration fixture](integration/B07.md) in a separate test database. A finish attempt rolls back until ledger posting is integrated. See [recovery checks](ops/smoke.md#private-recovery-rehearsal).
 
 Compose builds React and TypeScript in a Node stage and serves the resulting assets from Django through WhiteNoise. No separate frontend server is required. For local frontend work outside Docker, use Node 24 and run `npm --prefix frontend ci` then `npm --prefix frontend run build` before Django tests or static collection. Restart Django after rebuilding the manifest. Follow the [design system](DESIGN.md) and [product brief](PRODUCT.md).
 

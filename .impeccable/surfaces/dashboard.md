@@ -6,7 +6,7 @@ Mode: Operate. A dispatcher works through incoming requests at a daylight office
 
 **THESIS** Put the ordered queue and the day's resources within one glance. A dispatcher can compare demand with open units before making a promise.
 
-**OWN-WORLD** Forest green navigation, white work surfaces on cool sage, dark ink and amber for attention. Compact system type and unit-by-unit capacity strips echo planted rows.
+**OWN-WORLD** Mint navigation with a green selection, white panels on cool grey, dark ink and amber for attention. Compact system type and unit-by-unit capacity strips echo planted rows.
 
 **STORY** Pick a workday, find a request and inspect its window. Inspect individual resources and leave. Owners compare demand by service and open the same board.
 

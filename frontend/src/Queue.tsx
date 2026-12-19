@@ -1,7 +1,9 @@
+import {Booking} from './Booking'
+import {Capture,Complete} from './Intake'
 import {useState} from 'react'
 import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
-import {clock, context, day, shortDate, when, useRead, type Intake} from './data'
+import {clock, context, day, shortDate, when, useRead, type Intake,type Resource} from './data'
 
 export const icons:Record<string,LucideIcon> = {
   tractor:Tractor, rotavator:Sprout, tool:Wrench, operator:Users, combine:Combine,
@@ -33,7 +35,7 @@ export function Feedback({error,retry}:{error?:string,retry:()=>void}){
   return <div className="skeleton" role="status" aria-label="Loading records"><i/><i/><i/></div>
 }
 
-function Row({row,open,toggle}:{row:Intake,open:boolean,toggle:()=>void}){
+function Row({row,open,toggle,items}:{row:Intake,items:Resource[],open:boolean,toggle:()=>void}){
   const farmer = context.labels[row.id]
   const service = row.service!
   const Icon = icons[service] ?? Tractor
@@ -53,11 +55,13 @@ function Row({row,open,toggle}:{row:Intake,open:boolean,toggle:()=>void}){
         {row.crop && <span>Crop · {row.crop}</span>}
         <span>Source · {row.channel}</span>
       </div>
+      {farmer && <small>Service rank {farmer.rank} · Received {shortDate(farmer.arrival)} {clock(farmer.arrival)} IST</small>}
+      <Booking row={row} items={items}/>
     </td></tr>}
   </>
 }
 
-export function Queue({rows}:{rows:Intake[]}){
+export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
   const [term,search] = useState('')
   const [kind,filter] = useState('')
   const [page,go] = useState(1)
@@ -82,7 +86,7 @@ export function Queue({rows}:{rows:Intake[]}){
     {matching.length ? <>
       <table className="bookings">
         <thead><tr><th>ID</th><th>Farmer</th><th>Service</th><th>Requested time</th><th aria-label="Details"/></tr></thead>
-        <tbody>{matching.slice(start,start+8).map(row=><Row key={row.id} row={row} open={expanded===row.id}
+        <tbody>{matching.slice(start,start+8).map(row=><Row items={items} key={row.id} row={row} open={expanded===row.id}
           toggle={()=>expand(row.id===expanded?undefined:row.id)}/>)}</tbody>
       </table>
       <footer><span>{start+1}–{Math.min(start+8,matching.length)} of {matching.length}</span>
@@ -105,6 +109,7 @@ export function Requests({leads}:{leads:boolean}){
   return <section className="panel">
     <div className="panelHeading"><h2>{leads?'Open leads':'Request history'}</h2>
       <SearchField value={term} set={v=>{search(v);go(1)}} placeholder="Search name or phone"/></div>
+    {leads && <Capture/>}
     {!data ? <Feedback error={error} retry={retry}/> : <>
       {data.items.length===0 && <p className="empty">{term?'No matches. Try a different name or phone.':'There are no requests here.'}</p>}
       {data.items.map(r=><div key={r.id} className="contact">
@@ -112,6 +117,7 @@ export function Requests({leads}:{leads:boolean}){
         <div><strong>{data.farmers.find(f=>f.id===r.farmer)?.name ?? 'New contact'}</strong>
           <small>{r.channel} · {r.state}</small></div>
         <a href={'tel:'+r.phone}><Phone size={16}/>{r.phone}</a>
+        {r.state==='lead' && <Complete row={r}/>}
         {r.desired && <a href={'/board/?day='+when(r.desired,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-')}>
           {shortDate(r.desired)} <ArrowRight size={16}/></a>}
       </div>)}

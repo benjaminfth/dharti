@@ -5,7 +5,9 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from .models import Request, Resource, Slot
+from .booking import earlier_requests
+from .bundles import unavailable
+from .models import Request, Resource, Slot, Farmer, Plot, Village
 
 
 def midnight(day):
@@ -48,9 +50,12 @@ def board(day, kind):
     slots = list(occupied.values("resource", "request", "start", "end", "reason"))
     busy = {slot["resource"]: "reserved" for slot in slots}
     busy.update({slot["resource"]: "leave" for slot in slots if slot["reason"] == "leave"})
+    resources = list(resources.select_related("operator"))
+    blocked = unavailable([u.pk for u in resources])
     items = [
         {"id": row.pk, "code": row.code, "kind": row.kind,
-         "status": busy.get(row.pk, "available") if row.active else "inactive"}
+         "status": busy.get(row.pk, "available") if row.active and row.pk not in blocked
+         and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources
     ]
     return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)]}
@@ -61,12 +66,47 @@ def dashboard_context(day):
     counts = queue().filter(
         desired__gte=midnight(monday), desired__lt=midnight(monday + timedelta(days=7))
     ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).order_by()
-    names = day_queue(day).select_related("farmer__village", "plot__village")
+    names = list(day_queue(day).select_related("farmer__village", "plot__village"))
+    ranks = {}
+    totals = {}
+    for pk, service, subtype in queue().values_list("id", "service", "tool_type"):
+        key = (service, subtype)
+        totals[key] = totals.get(key, 0) + 1
+        ranks[pk] = totals[key]
+    assignments = {}
+    bookings = {}
+    slots = Slot.objects.filter(released=None, request__state="reserved",
+                                start__lt=midnight(day + timedelta(days=1)), end__gt=midnight(day))
+    for slot in slots.select_related("request__farmer", "resource").order_by("start", "pk"):
+        row = slot.request
+        bookings[row.pk] = row
+        entry = assignments.setdefault(row.pk, {
+            **intake(row), "name": row.farmer.name, "duration": row.duration,
+            "travel": row.travel, "tool_type": row.tool_type, "codes": {},
+            "start": slot.start + timedelta(minutes=row.travel),
+        })
+        entry["codes"][slot.resource.kind] = slot.resource_id
+    for pk, entry in assignments.items():
+        row = bookings[pk]
+        start = entry["start"]
+        entry["earlier"] = [
+            f"#{other} · {reason or 'fits this time now'}"
+            for other, reason in earlier_requests(
+                row, start, list(entry["codes"].values()), start - timedelta(minutes=row.travel),
+                start + timedelta(minutes=row.duration))
+        ]
+    overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
+                                  end__lte=timezone.now()).order_by("request_id")
     return {
+        "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
+        "assignments": list(assignments.values()),
+        "villages": list(Village.objects.order_by("name").values("id", "name", "district", "factor")),
         "day": day,
         "week": {row["day"].isoformat(): row["total"] for row in counts},
         "leads": Request.objects.filter(state="lead").count(),
         "labels": {row.pk: {
+            "rank": ranks.get(row.pk), "arrival": row.created_at, "duration": row.duration,
+            "travel": row.travel, "tool_type": row.tool_type,
             "name": row.farmer.name,
             "village": (row.plot or row.farmer).village.name,
             "plot": row.plot.label if row.plot else None,
@@ -87,11 +127,20 @@ def inbox(filters, page, sort):
     rows = list(rows.order_by(sort)[start:start + 26])
     farmers = {row.farmer_id: row.farmer for row in rows[:25] if row.farmer_id}
     plots = {row.plot_id: row.plot for row in rows[:25] if row.plot_id}
+    if term and not state:
+        matches = Farmer.objects.filter(Q(phone__icontains=term) | Q(name__icontains=term))
+        if village:
+            matches = matches.filter(village_id=village)
+        directory = list(matches.order_by(sort)[start:start + 26])
+        farmers.update({f.pk: f for f in directory[:25]})
+        plots.update({p.pk: p for p in Plot.objects.filter(farmer_id__in=farmers)})
+    else:
+        directory = []
     return {
         "items": [intake(row) for row in rows[:25]],
         "farmers": [{"id": f.pk, "name": f.name, "phone": f.phone, "village": f.village_id}
                     for f in farmers.values()],
         "plots": [{"id": p.pk, "farmer": p.farmer_id, "village": p.village_id,
                    "label": p.label, "acres": str(p.acres)} for p in plots.values()],
-        "page": page, "has_more": len(rows) > 25,
+        "page": page, "has_more": len(rows) > 25 or len(directory) > 25,
     }
