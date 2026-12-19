@@ -1,0 +1,16 @@
+{% extends public|yesno:'auth_base.html,farmer_base.html' %}
+{% load portal_language %}
+{% block panel %}
+<h1>{% portal_text title %}</h1>
+{% if app %}<p>{{ app.name }} · {{ app.phone }} · {{ app.village|default:app.requested_location }}</p><p>Status: {% portal_text app.state %} · {% portal_text "Reference" %} {{ app.reference }}</p>{% endif %}
+{% if error %}<p role="alert">{% portal_text error %}</p>{% endif %}
+<form method="post" class="portal-form" autocomplete="off">
+{% csrf_token %}
+<input type="hidden" name="token" value="{{ registration_token|default:token }}">
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{{ form.non_field_errors }}
+{% for field in form.visible_fields %}<p>{% for message in field.errors %}<span role="alert">{% portal_text message %}</span>{% endfor %}<label for="{{ field.id_for_label }}">{% portal_text field.label %}</label>{% portal_field field %} {{ field.help_text }}</p>{% endfor %}
+<button type="submit">{% portal_text "Submit" %}</button>
+</form>
+<p><a href="{% if public %}/login/{% elif app %}/board/farmer-registrations/{% else %}/login/{% endif %}">{% portal_text "Back" %}</a></p>
+{% endblock %}

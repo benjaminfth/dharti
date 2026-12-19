@@ -1,0 +1,143 @@
+const panel = $('cash-panel');
+const lines = $('lines');
+const status = $('cash-status');
+const error = $('cash-error');
+const dialog = $('cash-review');
+const confirm = $('confirm-cash');
+const retry = $('retry-payment');
+const paise = value => BigInt(value.replace('.',''));
+let page = 1;
+let loading = false;
+let sending = false;
+let proposed = null;
+let pending = null;
+let conflict = false;
+
+function controls() {
+  const busy = loading || sending;
+  $('refresh-cash').disabled = busy;
+  for (const control of panel.querySelectorAll('#lines input,#lines button,#cash-pages button')) {
+    control.disabled = busy || Boolean(pending);
+  }
+  panel.dataset.pending = String(Boolean(pending));
+  retry.hidden = !pending || busy || conflict;
+}
+
+function review(intent) {
+  if (sending || loading || dialog.open || conflict) return;
+  proposed = intent;
+  $('confirm-job').textContent = 'Job #' + intent.job + ' · Charge #' + intent.id;
+  $('confirm-amount').textContent = inr(intent.amount);
+  $('confirm-detail').textContent = pending
+    ? 'Only retry after checking with dispatch. This repeats the original entry with the same reference.'
+    : 'Check the job and amount before recording this test receipt.';
+  confirm.textContent = pending ? 'Retry same entry' : 'Record simulated cash';
+  dialog.showModal();
+  $('cancel-cash').focus();
+}
+
+function card(item) {
+  const node = $('charge-card').content.firstElementChild.cloneNode(true);
+  node.querySelector('strong').textContent = 'Job #' + item.job;
+  node.querySelector('span').textContent = 'Charge #' + item.id;
+  node.querySelector('.due').textContent = inr(item.due);
+  const input = node.querySelector('input');
+  const issue = node.querySelector('.issue');
+  issue.id = 'amount-error-' + item.id;
+  input.setAttribute('aria-describedby',issue.id);
+  input.oninput = () => {
+    issue.textContent = '';
+    input.removeAttribute('aria-invalid');
+  };
+  node.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    if (pending || loading || sending || dialog.open) return;
+    const value = input.value.trim();
+    const [whole, fraction=''] = value.split('.');
+    const amount = whole.replace(/^0+(?=\d)/,'') + '.' + fraction.padEnd(2,'0');
+    if (!/^\d{1,14}(\.\d{1,2})?$/.test(value) || !money(amount) ||
+        paise(amount) <= 0n || paise(amount) > paise(item.due)) {
+      issue.textContent = 'Enter ₹0.01 to ' + inr(item.due) + ' with up to two decimal places.';
+      input.setAttribute('aria-invalid','true');
+      input.focus();
+      return;
+    }
+    review({id:item.id,job:item.job,amount,body:JSON.stringify({amount,method:'cash'})});
+  };
+  return node;
+}
+
+async function load(target = page) {
+  if (loading || sending || dialog.open) return;
+  loading = true;
+  lines.replaceChildren();
+  $('cash-pages').hidden = true;
+  controls();
+  status.textContent = 'Checking open charges…';
+  try {
+    const {code,data} = await request('/api/collections/?'+new URLSearchParams({page:target,sort:'id'}));
+    if (code !== 200 || data?.page !== target || typeof data.has_more !== 'boolean' ||
+        !Array.isArray(data.items) || !data.items.every(item => positiveId(item.id) &&
+          (item.job === null || positiveId(item.job)) && money(item.due)) ||
+        new Set(data.items.map(item => item.id)).size !== data.items.length) {
+      throw new Error('Invalid collections');
+    }
+    page = target;
+    const open = data.items.filter(item => item.job !== null && paise(item.due) > 0n);
+    lines.replaceChildren(...open.map(card));
+    status.textContent = open.length ? '' :
+      (page > 1 || data.has_more ? 'No open job charges on this page.' : 'No open charges.');
+    $('cash-page').textContent = 'Page ' + page;
+    $('cash-pages').hidden = page === 1 && !data.has_more;
+    $('previous-cash').hidden = page === 1;
+    $('next-cash').hidden = !data.has_more;
+  } catch {
+    status.textContent = 'Balances unavailable. Refresh or contact dispatch.';
+  } finally {
+    loading = false;
+    controls();
+  }
+}
+
+$('previous-cash').onclick = () => load(page-1);
+$('next-cash').onclick = () => load(page+1);
+$('refresh-cash').onclick = () => load();
+$('cancel-cash').onclick = () => dialog.close();
+dialog.onclose = () => { proposed = null; };
+retry.onclick = () => { if (pending) review(pending); };
+
+confirm.onclick = async () => {
+  if (!dialog.open || !proposed || sending || loading) return;
+  if (!pending) pending = Object.freeze({...proposed,key:crypto.randomUUID()});
+  const intent = pending;
+  sending = true;
+  dialog.close();
+  controls();
+  error.textContent = $('receipt').textContent = '';
+  status.textContent = 'Recording simulated cash…';
+  let response;
+  try {
+    response = await request('/charges/'+intent.id+'/pay/',intent.body,intent.key);
+  } catch { /* Keep the reference until the result can be reconciled. */ }
+  sending = false;
+  status.textContent = '';
+  const {code,data} = response || {};
+  if (code === 200 && acknowledged(data)) {
+    pending = null;
+    $('receipt').textContent = 'Test receipt #' + data.id + ' · Job #' + intent.job + ' · ' + inr(intent.amount);
+    await load();
+  } else if ([400,413,415,422].includes(code)) {
+    pending = null;
+    error.textContent = 'Entry rejected. Check the refreshed balance and correct the amount.';
+    await load();
+  } else if ([404,409].includes(code)) {
+    conflict = true;
+    error.textContent = 'This entry conflicts with current records. Check with dispatch before entering more cash.';
+    await load();
+  } else {
+    error.textContent = 'Receipt unconfirmed for job #' + intent.job + ' · ' + inr(intent.amount) +
+      '. Check with dispatch. Do not start a new payment.';
+    controls();
+  }
+};
+load();

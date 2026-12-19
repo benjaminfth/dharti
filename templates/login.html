@@ -1,13 +1,20 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Staff sign in</h1>
-{% if failed %}<p role="alert">Sign-in failed. Check your username and password.</p>{% endif %}
-<form action="{% url 'login' %}" method="post">
+{% extends "auth_base.html" %}
+{% load portal_language %}
+{% block panel %}
+<h1>{% portal_text "Login" %}</h1>
+<p>{% portal_text "Staff and farmers can log in with their assigned username." %}</p>
+<p id="feedback" role="alert" {% if not failed %}hidden{% endif %}>{% portal_text feedback|default:"Sign-in failed. Check your username and password." %}</p>
+<form id="session-form" action="{% url 'login' %}" method="post">
   {% csrf_token %}
-  <label for="username">Username</label>
+  <label for="username">{% portal_text "Username" %}</label>
   <input id="username" name="username" autocomplete="username" required maxlength="150">
-  <label for="password">Password</label>
+  <label for="password">{% portal_text "Password" %}</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="255">
-  <button type="submit">Sign in</button>
+  <label><input type="checkbox" style="width:auto;min-height:0;margin:0 8px 16px 0" onchange="document.getElementById('password').type=this.checked?'text':'password'">{% portal_text "Show password" %}</label>
+  <button type="submit">{% portal_text "Login" %}</button>
 </form>
+<p><a href="/farmer/register/">{% portal_text "Create farmer account" %}</a></p>
+{% if request.session.registration_submitted %}<p><a href="/farmer/registration/submitted/">{% portal_text "Registration status" %}</a></p>{% endif %}
+<p><a href="/farmer/help/">{% portal_text "Forgot farmer password?" %}</a></p>
+{% include "mobile/session_form.html" %}
 {% endblock %}

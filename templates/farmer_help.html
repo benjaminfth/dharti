@@ -1,0 +1,8 @@
+{% extends request.user.is_authenticated|yesno:'farmer_base.html,auth_base.html' %}
+{% load portal_language %}
+{% block panel %}
+<h1>{% portal_text "Farmer help / सहायता" %}</h1>
+<p>{% portal_text "Contact" %} {{ office.name }} {% portal_text "to report booking, billing or equipment issues or recover account access. Staff will verify your identity before resetting your password." %}</p>
+{% if office.phone %}<a href="tel:{{ office.phone }}">{% portal_text "Call" %} {{ office.phone }}</a>{% else %}<p>{% portal_text "Please visit the rental office." %}</p>{% endif %}
+<p><a href="/login/">{% portal_text "Sign in" %}</a> · <a href="/farmer/">{% portal_text "Farmer portal" %}</a></p>
+{% endblock %}

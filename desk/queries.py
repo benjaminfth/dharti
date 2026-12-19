@@ -55,6 +55,7 @@ def board(day, kind):
     blocked = unavailable([u.pk for u in resources])
     items = [
         {"id": row.pk, "code": row.code, "kind": row.kind,
+         "operator": (row.operator.get_full_name() or row.operator.username) if row.operator_id else None,
          "status": busy.get(row.pk, "available") if row.active and row.pk not in blocked
          and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources

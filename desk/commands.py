@@ -39,10 +39,8 @@ def timestamp(value):
     invalid("time")
 
 
-@require_POST
-def command(request, action, handler, required, optional=(), id=None):
-    require_role(request.user, "DO")
-    if request.content_type != "application/json" or (id is not None and not integer(id)):
+def read_object(request, required, optional=()):
+    if request.content_type != "application/json":
         invalid()
     try:
         data = json.loads(request.body, object_pairs_hook=object_fields,
@@ -52,8 +50,24 @@ def command(request, action, handler, required, optional=(), id=None):
     if (not isinstance(data, dict) or not set(required) <= data.keys()
             or data.keys() - set(required) - set(optional)):
         invalid()
+    try:
+        json.dumps(data, ensure_ascii=False).encode()
+    except UnicodeError:
+        invalid()
+    return data
+
+
+@require_POST
+def command(request, action, handler, required, optional=(), id=None):
+    require_role(request.user, "DO")
+    if id is not None and not integer(id):
+        invalid()
+    data = read_object(request, required, optional)
     for name, value in data.items():
-        if name == "resources":
+        if name == "hold":
+            if type(value) is not bool:
+                invalid(name)
+        elif name == "resources":
             if (not isinstance(value, list) or not 1 <= len(value) <= 3
                     or not all(map(integer, value)) or len(value) != len(set(value))):
                 invalid(name)
@@ -68,8 +82,12 @@ def command(request, action, handler, required, optional=(), id=None):
             except UnicodeError:
                 invalid(name)
             data[name] = value.strip()
-    return JsonResponse(execute(
+    result = execute(
         actor_id=request.user.pk, roles="DO", token=request.headers.get("Idempotency-Key"),
         action=action, subject=f"request:{id}" if id else action, payload=data,
         scope=lambda _: Request.objects.filter(pk=id).first() if id else True,
-        apply=lambda actor, target: handler(target, data)))
+        apply=lambda actor, target: handler(target, data))
+    if action in ("reserve", "cancel"):
+        from .messaging import notify
+        notify(request.user, id, data["version"] + 1)
+    return JsonResponse(result)

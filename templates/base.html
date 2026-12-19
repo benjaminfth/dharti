@@ -1,28 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ request.portal_language|default:'en' }}">
 <head>
+  {% if request.resolver_match.url_name == "work" or request.resolver_match.url_name == "collections" %}
+    {% include "mobile/manifest.html" %}
+  {% endif %}
   <meta charset="utf-8">
+  {% block head %}{% endblock %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title|default:"Sign in" }} · Dharti</title>
   <style>
     * { box-sizing: border-box }
-    body { margin: 0; color: #193a2f; background: #f4f5ed; font: 1rem/1.5 system-ui,sans-serif }
-    header { background: #123f31; color: white; padding: 1rem 6vw; font-size: 1.4rem; font-weight: 700 }
-    header span { color: #ebc578; font-size: .9rem; font-weight: 500; margin-left: .75rem }
+    body { margin: 0; color: #171717; background: #fafafa; font: 14px/1.5 Inter,system-ui,sans-serif }
+    header { background: #fff; color: #171717; border-bottom: 1px solid #eaeaea; padding: 16px 4vw; font-size: 16px; font-weight: 600 }
+    header span { color: #737373; font-size: 12px; font-weight: 400; margin-left: 8px }
     main { width: min(26rem, 92%); margin: 9vh auto; padding: clamp(1.25rem,5vw,2.25rem);
-           border: 1px solid #d6ded3; background: white; border-radius: .8rem }
-    h1 { margin: 0 0 1.4rem; font-size: 1.75rem }
+           border: 1px solid #eaeaea; background: white; border-radius: 8px }
+    h1 { margin: 0 0 20px; font-size: 24px; font-weight: 600 }
     label { font-weight: 600 }
     input,button { width: 100%; min-height: 48px; font: inherit; border-radius: .4rem; padding: .65rem .8rem }
-    input { margin: .35rem 0 1.25rem; border: 1px solid #75877f }
-    button { background: #146345; color: white; border: none; font-weight: 600; cursor: pointer }
+    input { margin: .35rem 0 1.25rem; border: 1px solid #d4d4d4 }
+    button { background: #16a34a; color: white; border: none; font-weight: 600; cursor: pointer }
+    a { color: #15803d; text-decoration: none }
     :focus-visible { outline: 3px solid #ac5b00; outline-offset: 3px }
     [role=alert] { color: #9e2319 }
     p { overflow-wrap: anywhere }
   </style>
 </head>
 <body>
-  <header>Dharti <span>Agri Rentals</span></header>
+  {% block header %}<header>Dharti <span>Agri Rentals</span></header>{% endblock %}
   <main>{% block content %}{% endblock %}</main>
 </body>
 </html>

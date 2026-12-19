@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "mobile/manifest.html" %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ title }} · Dharti</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:#f6f8f4; color:#142d25; font:1rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+    body:not([hidden]) { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh }
+    header { background:#123f31; color:white; padding:calc(16px + env(safe-area-inset-top)) 16px 16px }
+    header .row,nav .row,main { width:min(100%,68rem); margin:auto }
+    main:has(#cash-panel) {max-width:34rem}
+    #schedule summary {cursor:pointer;font-weight:650;padding:12px 0;color:#146345}
+    #diesel {border-top:4px solid #146345}
+    #assignments {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1rem}
+    #assignments section {min-width:0}
+    @media(min-width:760px) {
+      #schedule:has(#diesel) {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:24px;align-items:start}
+      #schedule:has(#diesel) #active {grid-column:2;grid-row:1/7}
+      #schedule:has(#diesel) > :not(#active) {grid-column:1}
+    }
+    .row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
+    .brand { font-size:1.4rem; font-weight:750; letter-spacing:-.04em }
+    .brand svg { vertical-align:middle; margin-right:6px }
+    .name { font-size:.9rem; color:#e6f1e9; margin:4px 0 0 }
+    button,a { min-height:44px; font:inherit; font-weight:600; color:inherit }
+    button { border:1px solid #a6c8b6; background:none; border-radius:8px; padding:8px 12px; cursor:pointer }
+    :focus-visible { outline:3px solid #e19235; outline-offset:3px }
+    main { margin:0 auto; padding:24px 16px; flex:1 }
+    h1 { font-size:1.6rem; margin:4px 0 20px }
+    time { color:#526a60; font-size:.9rem }
+    section { border:1px solid #d6e1d8; border-radius:12px; background:white; padding:20px }
+    section svg { color:#155c43; padding:12px; border-radius:50%; background:#e6f2e7 }
+    h2 { font-size:1.125rem; margin:12px 0 6px }
+    p { margin:0; color:#476154 }
+    #feedback { padding:12px; color:#842719; background:#fff1e7 }
+    nav { background:white; position:sticky; bottom:0; border-top:1px solid #d6e1d8; padding:8px 8px calc(8px + env(safe-area-inset-bottom)) }
+    nav a { display:flex; flex:1; flex-direction:column; align-items:center; text-decoration:none; padding:8px; border-radius:8px }
+    nav a[aria-current] { background:#e1f0e6; color:#155c43 }
+    @media (max-height:360px) { nav { position:static } }
+    body { background:#fafafa; color:#171717; font-size:14px }
+    header { background:#fff; color:#171717; border-bottom:1px solid #eaeaea }
+    .brand { font-size:16px; font-weight:600; letter-spacing:0 }
+    .name,time,p { color:#737373 }
+    button { border-color:#e5e5e5; border-radius:6px }
+    h1 { font-size:24px; font-weight:600 }
+    h2 { font-size:16px; font-weight:600 }
+    section { border-color:#eaeaea; border-radius:8px }
+    section svg { color:#16a34a; background:#f5f5f5 }
+    #diesel { border-top:1px solid #eaeaea }
+    nav { border-color:#eaeaea }
+    nav a[aria-current] { background:#f0fdf4; color:#15803d }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="work" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 2v6m8-6v6M4 10h16M8 15l3 3 5-5"/>
+    </symbol>
+    <symbol id="cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M5 12h1m12 0h1"/>
+    </symbol>
+  </svg>
+  <header>
+    <div class="row">
+      <div>
+        <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#efc476" d="M12 21Q0 21 1 8Q13 8 12 21M12 15Q11 2 23 2Q24 14 12 15"/></svg>Dharti</div>
+        <p class="name">Operator · {{ user.username }}</p>
+      </div>
+      <form id="session-form" action="{% url 'logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <p id="feedback" role="alert" hidden></p>
+  <main>
+    <time datetime="{% now 'Y-m-d' %}">{% now "D, j M Y" %} · IST</time>
+    <h1>{{ title }}</h1>
+    {% if request.resolver_match.url_name == "work" %}
+      {% include "mobile/work.html" %}
+    {% else %}
+      {% include "mobile/cash.html" %}
+    {% endif %}
+  </main>
+  <nav aria-label="Operator">
+    <div class="row">
+      <a href="{% url 'work' %}" {% if request.resolver_match.url_name == "work" %}aria-current="page"{% endif %}>
+        <svg width="24" height="24" aria-hidden="true"><use href="#work"/></svg>Work
+      </a>
+      <a href="/bills/">
+        <svg width="24" height="24" aria-hidden="true"><use href="#cash"/></svg>History &amp; bills
+      </a>
+    </div>
+  </nav>
+  {% include "mobile/session_form.html" %}
+  <script>
+    // Revalidate after a shared phone changes hands or a suspended tab resumes.
+    let revision = 0;
+    document.addEventListener('visibilitychange', async () => {
+      const current = ++revision;
+      document.body.hidden = true;
+      if (document.hidden) return;
+      const job = document.getElementById('active-job');
+      const cashPending = document.getElementById('cash-panel')?.dataset.pending === 'true';
+      if (!cashPending && (!job || !document.getElementById('record'))) return location.reload();
+      // Recheck the operator before restoring private evidence or a pending cash entry.
+      try {
+        const response = await fetch(location.href, {
+          mode:'same-origin', cache:'no-store', redirect:'error',
+          headers:{Accept:'text/html'}, signal:AbortSignal.timeout(10000)
+        });
+        const fresh = new DOMParser().parseFromString(await response.text(),'text/html');
+        if (current !== revision) return;
+        if (response.ok && fresh.querySelector('.name')?.textContent === document.querySelector('.name').textContent &&
+            fresh.getElementById('active-job')?.textContent === job?.textContent) {
+          document.body.hidden = false;
+          return;
+        }
+      } catch { /* Keep private data hidden until the server approves access. */ }
+      if (current === revision) location.reload();
+    });
+    setTimeout(() => {
+      document.body.hidden = true;
+      location.reload();
+    }, Math.max(0, {{ remaining }}) * 1000 + 1000);
+  </script>
+</body>
+</html>

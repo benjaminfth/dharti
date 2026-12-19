@@ -4,7 +4,7 @@ from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
-from field.models import Job
+from field.models import Job, Machine
 from shared.commands import check_version, lock_gate
 from shared.errors import Problem
 from .bundles import validate, interval, overlaps
@@ -67,6 +67,9 @@ def reserve(row, data):
         Slot(request=row, resource_id=pk, start=left, end=right, reason="booking")
         for pk in ids
     ])
+    for slot in Slot.objects.filter(request=row, released=None,
+                                    resource__kind__in=["tractor", "combine", "reaper"]):
+        Machine.objects.get_or_create(resource_id=slot.resource_id)
     result = transition(row, "reserved")
     enqueue(row, "change" if replacing else "confirmation", start)
     return result
@@ -78,7 +81,7 @@ def cancel(row, data):
         raise Problem(409, "already_closed", "Work cannot be cancelled.")
     slots = Slot.objects.filter(request=row, released=None)
     old = slots.first() if row.state == "reserved" else None
-    if is_disrupted(row):
+    if is_disrupted(row) or row.state == "held":
         old = Slot.objects.filter(request=row, released__isnull=False).order_by("-released").first()
     slots.update(released=timezone.now())
     row.note = (row.note + "\nCancelled: " + data["reason"]).strip()
@@ -86,6 +89,36 @@ def cancel(row, data):
     result = transition(row, "cancelled")
     if old:
         enqueue(row, "cancel", old.start + timedelta(minutes=row.travel))
+    elif row.farmer_id:
+        Notice.objects.get_or_create(key=key(row, "cancel"), defaults={
+            "request": row, "recipient": row.farmer.phone, "kind": "cancel",
+            "body": f"Request #{row.pk} ({row.service or 'farm work'}) was rejected.",
+        })
+    return result
+
+
+def hold(row, data):
+    check_version(row, data["version"])
+    if data["hold"]:
+        if row.state not in ("queued", "reserved") or row.rate is None:
+            raise Problem(409, "already_closed", "Only priced queued or reserved work can be held.")
+        slots = Slot.objects.filter(request=row, released=None, reason="booking")
+        old = slots.order_by("pk").first() if row.state == "reserved" else None
+        slots.update(released=timezone.now())
+        if old is None:
+            Notice.objects.filter(request=row, state__in=["pending", "failed"]).update(state="suppressed")
+        state = "held"
+    else:
+        if row.state != "held":
+            raise Problem(409, "already_closed", "Only held work can return to the queue.")
+        Notice.objects.filter(request=row, state__in=["pending", "failed"]).update(state="suppressed")
+        old = None
+        state = "queued"
+    row.note = (row.note + "\n" + ("Held: " if data["hold"] else "Released: ") + data["reason"]).strip()
+    row.save(update_fields=["note"])
+    result = transition(row, state)
+    if old:
+        enqueue(row, "change", old.start + timedelta(minutes=row.travel))
     return result
 
 

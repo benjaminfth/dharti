@@ -3,6 +3,417 @@ info:
   title: Dharti · shared web and operator PWA contract
   version: 1.2.0
 paths:
+  /farmer/manifest.webmanifest:
+    get:
+      summary: Farmer application manifest
+      security: []
+      responses:
+        '200': {description: Public install metadata}
+  /farmer/sw.js:
+    get:
+      summary: Farmer service worker scoped to the portal
+      security: []
+      responses:
+        '200': {description: JavaScript service worker}
+  /farmer/offline/:
+    get:
+      summary: Public connection recovery page
+      security: []
+      responses:
+        '200': {description: Offline HTML fallback}
+  /farmer/:
+    get:
+      summary: Farmer dashboard
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/register/:
+    get:
+      summary: Farmer registration
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+    post:
+      summary: Farmer registration submission
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+  /farmer/registration/submitted/:
+    get:
+      summary: Registration confirmation for the submitting session
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+  /farmer/password/:
+    get:
+      summary: Change farmer password
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Change farmer password submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/equipment/:
+    get:
+      summary: Equipment catalogue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/plots/:
+    get:
+      summary: Owned fields
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/plots/new/:
+    get:
+      summary: Add a field
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Add a field submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/plots/{id}/edit/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Edit an owned field
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Edit an owned field submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/:
+    get:
+      summary: Farmer booking history
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bookings/new/:
+    get:
+      summary: Submit a booking request
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Submit a booking request submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Owned booking details
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/jobs/:
+    get:
+      summary: Owned jobs
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/jobs/{id}/photo/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Signed job completion photo
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: JPEG completion photo}
+        '403': {description: Access denied}
+  /farmer/tools/:
+    get:
+      summary: Tool bookings for the current farmer
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bills/:
+    get:
+      summary: Bills and outstanding amounts
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/payments/:
+    get:
+      summary: Farmer payment history
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bills/{id}/pay/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Create test payment attempt for a bill
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Create test payment attempt for a bill submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/payments/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review or verify a test checkout
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review or verify a test checkout submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/profile/:
+    get:
+      summary: Farmer profile and preferred language
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Farmer profile and preferred language submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/help/:
+    get:
+      summary: Rental office contact information
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+  /farmer/issues/new/:
+    get:
+      summary: Report an issue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Report an issue submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/{id}/issue/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Report a booking issue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Report a booking issue submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmer-issues/:
+    get:
+      summary: Farmer issue queue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmer-issues/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review and resolve issue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review and resolve issue submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/:
+    get:
+      summary: Farmer account directory
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmers/create/:
+    get:
+      summary: Create farmer and optionally enable access
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Create farmer and optionally enable access submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: View or update farmer profile
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: View or update farmer profile submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/{id}/{action}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      - {name: action, in: path, required: true, schema: {type: string, enum: [enable, reset, suspend, reactivate]}}
+    get:
+      summary: Manage farmer account access
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Manage farmer account access submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmer-registrations/:
+    get:
+      summary: Registration review queue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmer-registrations/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review farmer registration
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review farmer registration submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /whatsapp/webhook/:
+    get:
+      security: []
+      summary: Verify Meta subscription with hub.mode, hub.verify_token and hub.challenge
+      responses:
+        '200': {description: Plain challenge}
+        '403': {description: Verification failed}
+    post:
+      security: []
+      summary: Receive Meta events signed with X-Hub-Signature-256
+      responses:
+        '200': {description: Recorded or ignored}
+        '400': {description: Invalid payload}
+        '403': {description: Invalid signature}
+        '413': {description: Too large}
+        '503': {description: Disabled}
   /login/:
     get:
       operationId: get_login
@@ -329,6 +740,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
+      - name: equipment_type
+        in: query
+        description: Equipment type code. May include inactive types for historical lookup.
+        schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        required: false
       - name: day
         in: query
         schema:
@@ -1510,6 +1926,44 @@ paths:
           type: string
           format: uuid
         required: true
+  /inbox/:
+    get:
+      x-roles: DO
+      security: [{session: []}]
+      responses:
+        '200': {description: Private WhatsApp inbox}
+  /inbox/{id}/audio/:
+    get:
+      x-roles: DO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      responses:
+        '200': {description: Incoming audio}
+  /inbox/{id}/reply/:
+    post:
+      x-roles: DO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, format: uuid}
+                body: {type: string, maxLength: 4096}
+                voice: {type: string, format: binary}
+      responses:
+        '302': {description: Return to inbox}
+  /jobs/{id}/proof/:
+    get:
+      x-roles: FDO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      responses:
+        '200': {description: Private field completion JPEG}
   /work/:
     get:
       operationId: get_work
@@ -2712,8 +3166,8 @@ paths:
       operationId: get_bills
       tags:
       - B
-      summary: Farmer receivables list including credits
-      x-roles: DO
+      summary: Job bills scoped to the operator or all for dispatch and owners
+      x-roles: FDO
       security:
       - session: []
       responses:
@@ -3821,6 +4275,11 @@ paths:
       security:
       - session: []
       parameters:
+      - name: equipment_type
+        in: query
+        description: Equipment type code. May include inactive types for historical lookup.
+        schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        required: false
       - name: day
         in: query
         schema: {type: string, format: date}
@@ -3912,8 +4371,8 @@ paths:
     get:
       operationId: read_bills
       tags: [B]
-      summary: Farmer receivables list including credits
-      x-roles: DO
+      summary: Job bills scoped to the operator or all for dispatch and owners
+      x-roles: FDO
       security:
       - session: []
       parameters:
@@ -4102,8 +4561,492 @@ paths:
         '403': {$ref: '#/components/responses/Read403'}
         '404': {$ref: '#/components/responses/Read404'}
         '500': {$ref: '#/components/responses/Read500'}
+  /password/:
+    get:
+      operationId: password_form
+      tags: [A]
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: CSRF form for named staff password setup or change
+          content:
+            text/html: {schema: {type: string}}
+    post:
+      operationId: update_password
+      tags: [A]
+      x-roles: '*'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, current, password, confirmation, token, csrfmiddlewaretoken]
+              properties:
+                username: {type: string, maxLength: 150}
+                current: {type: string, format: password, writeOnly: true}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+                confirmation: {type: string, format: password, writeOnly: true}
+                token: {type: string, format: uuid}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '200':
+          description: Redisplay form after failed verification
+          content:
+            text/html: {schema: {type: string}}
+        '302': {description: Sign in with the new password}
+        '400': {$ref: '#/components/responses/Read400'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+  /settings/:
+    get:
+      operationId: get_settings
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Owner settings or dispatcher leave only. Page selects the audit slice.
+          content:
+            text/html: {schema: {type: string}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/settings/:
+    get:
+      operationId: read_settings
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Owner settings or dispatcher leave only. Page selects the audit slice.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Settings'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /settings/employees/:
+    post:
+      operationId: settings_employees
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, name, code, phone, role, password]
+              properties:
+                username: {type: string, minLength: 1, maxLength: 255}
+                name: {type: string, minLength: 1, maxLength: 255}
+                code: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                role: {type: string, enum: [O, D, F, M]}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/employees/{id}/:
+    post:
+      operationId: settings_employees_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, phone, role, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                role: {type: string, enum: [O, D, F, M]}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/employees/{id}/reset/:
+    post:
+      operationId: settings_employees_id_reset
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, password]
+              properties:
+                version: {type: integer, minimum: 1}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/leave/:
+    post:
+      operationId: settings_leave
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, start, end]
+              properties:
+                id: {type: integer, minimum: 1, maximum: 2147483647}
+                start: {type: string, format: date-time}
+                end: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/leave/{id}/release/:
+    post:
+      operationId: settings_leave_id_release
+      tags: [A]
+      x-roles: DO
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/equipment-types/:
+    post:
+      operationId: create_equipment_type
+      description: Create an active type with an explicitly selected scheduling behavior. Code and behavior are immutable. Requires CSRF.
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, name, behavior, position]
+              properties:
+                code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+                name: {type: string, minLength: 1, maxLength: 80}
+                behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
+                position: {type: integer, minimum: 1, maximum: 2147483647}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/equipment-types/{id}/:
+    post:
+      operationId: update_equipment_type
+      description: Edit a type. To deactivate it, finish current work and move or cancel reservations and release future leave first. Requires CSRF.
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, position, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 80}
+                position: {type: integer, minimum: 1, maximum: 2147483647}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/resources/:
+    post:
+      operationId: settings_resources
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, kind]
+              properties:
+                code: {type: string, minLength: 1, maxLength: 255}
+                kind:
+                  description: Stable equipment type code from Owner Settings.
+                  type: string
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/resources/{id}/:
+    post:
+      operationId: settings_resources_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/villages/:
+    post:
+      operationId: settings_villages
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [district, name, factor]
+              properties:
+                district: {type: string, minLength: 1, maxLength: 255}
+                name: {type: string, minLength: 1, maxLength: 255}
+                factor: {type: string}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/villages/{id}/:
+    post:
+      operationId: settings_villages_id
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, factor]
+              properties:
+                version: {type: integer, minimum: 1}
+                factor: {type: string}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/business/:
+    post:
+      operationId: settings_business
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, phone, rotavator, drill, combine, tool]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 255}
+                phone: {type: string}
+                rotavator: {type: string, minLength: 1, maxLength: 255}
+                drill: {type: string, minLength: 1, maxLength: 255}
+                combine: {type: string, minLength: 1, maxLength: 255}
+                tool: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
 components:
   responses:
+    SettingsConflict:
+      description: Stale revision, duplicate, assignment conflict or protected account
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    SettingsInvalid:
+      description: Invalid values
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
     Read400:
       description: Malformed input
       content:
@@ -4135,6 +5078,113 @@ components:
       name: sessionid
       in: cookie
   schemas:
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [operators, leave]
+      example: {operators: [], leave: []}
+      properties:
+        more: {type: boolean}
+        business: {$ref: '#/components/schemas/BusinessSettings'}
+        operators: {type: array, items: {$ref: '#/components/schemas/Settings_operators'}}
+        leave: {type: array, items: {$ref: '#/components/schemas/Settings_leave'}}
+        employees: {type: array, items: {$ref: '#/components/schemas/Settings_employees'}}
+        resources: {type: array, items: {$ref: '#/components/schemas/Settings_resources'}}
+        equipment_types: {type: array, items: {$ref: '#/components/schemas/EquipmentType'}}
+        villages: {type: array, items: {$ref: '#/components/schemas/Settings_villages'}}
+        audit: {type: array, items: {$ref: '#/components/schemas/Settings_audit'}}
+    Settings_operators:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, active]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        active: {type: boolean}
+    Settings_leave:
+      type: object
+      additionalProperties: false
+      required: [id, code, start, end, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        version: {type: integer, minimum: 1}
+    Settings_employees:
+      type: object
+      additionalProperties: false
+      required: [id, code, username, name, phone, role, active, temporary, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        username: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        phone: {type: string}
+        role: {type: string, enum: [O, D, F, M]}
+        active: {type: boolean}
+        temporary: {type: boolean}
+        version: {type: integer, minimum: 1}
+    EquipmentBehavior:
+      type: string
+      enum: [tractor, drill, reaper, combine, rotavator, tool]
+    EquipmentType:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, behavior, position, active, version]
+      properties:
+        id: {type: integer, minimum: 1}
+        code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        name: {type: string, minLength: 1, maxLength: 80}
+        behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
+        position: {type: integer, minimum: 1}
+        active: {type: boolean}
+        version: {type: integer, minimum: 1}
+    Settings_resources:
+      type: object
+      additionalProperties: false
+      required: [id, code, kind, equipment_type, active, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        code: {type: string, minLength: 1, maxLength: 255}
+        kind: {$ref: '#/components/schemas/EquipmentBehavior'}
+        equipment_type: {type: string}
+        active: {type: boolean}
+        version: {type: integer, minimum: 1}
+    Settings_villages:
+      type: object
+      additionalProperties: false
+      required: [id, district, name, factor, version]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        district: {type: string, minLength: 1, maxLength: 255}
+        name: {type: string, minLength: 1, maxLength: 255}
+        factor: {type: string}
+        version: {type: integer, minimum: 1}
+    Settings_audit:
+      type: object
+      additionalProperties: false
+      required: [id, actor, action, subject, time, status]
+      properties:
+        id: {type: integer, minimum: 1, maximum: 2147483647}
+        actor: {type: string, minLength: 1, maxLength: 255}
+        action: {type: string, minLength: 1, maxLength: 255}
+        subject: {type: string, minLength: 1, maxLength: 255}
+        time: {type: string, minLength: 1, maxLength: 255}
+        status: {type: string, minLength: 1, maxLength: 255}
+    BusinessSettings:
+      type: object
+      additionalProperties: false
+      required: [version, name, phone, rotavator, drill, combine, tool]
+      properties:
+        version: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 255}
+        phone: {type: string}
+        rotavator: {type: string, minLength: 1, maxLength: 255}
+        drill: {type: string, minLength: 1, maxLength: 255}
+        combine: {type: string, minLength: 1, maxLength: 255}
+        tool: {type: string, minLength: 1, maxLength: 255}
     WorkQuote:
       type: object
       additionalProperties: false
@@ -4237,11 +5287,13 @@ components:
     Resource:
       type: object
       additionalProperties: false
-      required: [id, code, kind, status]
+      required: [id, code, kind, equipment_type, status]
       properties:
         id: {type: integer, minimum: 1}
         code: {type: string, minLength: 1}
+        operator: {type: string, nullable: true}
         kind: {type: string, minLength: 1}
+        equipment_type: {type: string, nullable: true}
         status: {type: string, minLength: 1}
     Occupancy:
       type: object
@@ -4271,6 +5323,11 @@ components:
       additionalProperties: false
       required: [request, version, machine, code, village, start, state, meter]
       properties:
+        farmer: {type: string}
+        plot: {type: string}
+        crop: {type: string}
+        acres: {type: string}
+        service: {type: string}
         request: {type: integer, minimum: 1}
         version: {type: integer, minimum: 1}
         machine: {type: integer, minimum: 1}
@@ -4368,15 +5425,23 @@ components:
     Schedule:
       example:
         items:
-        - {id: 1, code: T01, kind: tractor, status: reserved}
+        - {id: 1, code: T01, kind: tractor, equipment_type: tractor, status: reserved}
         slots:
         - {resource: 1, request: 41, start: '2027-06-12T05:30:00+05:30', end: '2027-06-12T10:00:00+05:30',
           reason: booking}
         queue: []
+        equipment_types:
+        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, version: 1}
+        bundles: {rotavator: [tractor, rotavator, operator]}
       type: object
       additionalProperties: false
-      required: [items, slots, queue]
+      required: [items, slots, queue, equipment_types, bundles]
       properties:
+        equipment_types: {type: array, items: {$ref: '#/components/schemas/EquipmentType'}}
+        bundles:
+          type: object
+          description: Ordered operational roles required by service code.
+          additionalProperties: {type: array, items: {type: string}}
         items:
           type: array
           items: {$ref: '#/components/schemas/Resource'}

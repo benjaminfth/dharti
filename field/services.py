@@ -9,6 +9,7 @@ from shared.errors import Problem
 
 from .forms import FinishForm, FuelForm, QuoteForm, StartForm
 from .models import Fill, Job, Machine
+from .queries import assigned_jobs
 
 
 def record_fuel(*, actor_id, job_id, token, payload):
@@ -17,7 +18,7 @@ def record_fuel(*, actor_id, job_id, token, payload):
     values = FuelForm(payload).validated()
 
     def scope(actor):
-        return Job.objects.defer("photo").filter(pk=job_id, operator=actor).first()
+        return assigned_jobs(actor).defer("photo").filter(pk=job_id).first()
 
     def apply(actor, visit):
         if visit.state != "running" or visit.request.state != "running":
@@ -38,7 +39,7 @@ def finish_visit(*, actor_id, job_id, token, data, files, complete, post_work):
     measurements = {name: data[name] for name in ("final", "idle", "acres")}
 
     def scope(actor):
-        return Job.objects.defer("photo").filter(pk=job_id, operator=actor).first()
+        return assigned_jobs(actor).defer("photo").filter(pk=job_id).first()
 
     def apply(actor, visit):
         if visit.state != "running" or visit.request.state != "running":

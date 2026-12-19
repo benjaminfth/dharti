@@ -33,6 +33,7 @@ class Event(Record):
 
 
 SERVICES = ("rotavator", "drill", "combine", "reaper", "tool")
+EQUIPMENT_BEHAVIORS = ("tractor", *SERVICES)
 NOTICE_STATES = (
     "pending", "sending", "queued", "sent", "delivered", "read", "failed",
     "uncertain", "suppressed",
@@ -48,6 +49,7 @@ def foreign(model, **kwargs):
 
 
 class Village(Record):
+    version = models.PositiveIntegerField(default=1)
     district = models.CharField(max_length=255)
     name = models.CharField(max_length=255)
     factor = quantity(null=True)
@@ -60,6 +62,12 @@ class Village(Record):
 
 
 class Farmer(Record):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    language = models.CharField(max_length=2, default="en")
+    address = models.CharField(max_length=255, blank=True)
+    portal_source = models.CharField(max_length=16, blank=True)
+    temporary_password = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)
     name = models.CharField(max_length=255)
     phone = models.CharField(max_length=255, db_index=True)
     village = foreign(Village)
@@ -87,17 +95,58 @@ class Plot(Record):
         ]
 
 
+class FarmerRegistration(Record):
+    reference = models.UUIDField(unique=True)
+    source_hash = models.CharField(max_length=64, blank=True)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=255)
+    village = foreign(Village, null=True)
+    requested_location = models.CharField(max_length=255, blank=True)
+    language = models.CharField(max_length=2, default="en")
+    address = models.CharField(max_length=255, blank=True)
+    previous_customer = models.BooleanField(default=False)
+    state = models.CharField(max_length=16, default="pending")
+    version = models.PositiveIntegerField(default=1)
+    reviewer = foreign(settings.AUTH_USER_MODEL, null=True, related_name="+")
+    reviewed_at = models.DateTimeField(null=True)
+    reason = models.CharField(max_length=255, blank=True)
+    farmer = foreign(Farmer, null=True)
+
+
+class EquipmentType(Record):
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=80)
+    behavior = models.CharField(max_length=16)
+    position = models.PositiveIntegerField()
+    active = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ("position", "code")
+        constraints = [
+            models.CheckConstraint(condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0),
+                                   name="equipment_type_rules"),
+        ]
+
+
 class Resource(Record):
+    version = models.PositiveIntegerField(default=1)
     code = models.CharField(max_length=255, unique=True)
     kind = models.CharField(max_length=255, db_index=True)
+    equipment_type = foreign(EquipmentType, to_field="code", null=True)
     operator = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
     active = models.BooleanField(default=True)
+
+    @property
+    def type_code(self):
+        return None if self.kind == "operator" else self.equipment_type_id or self.kind
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=Q(kind="operator", operator__isnull=False)
-                | Q(kind__in=("tractor", *SERVICES), operator__isnull=True),
+                | Q(kind__in=EQUIPMENT_BEHAVIORS, operator__isnull=True),
                 name="valid_resource_operator",
             )
         ]
@@ -139,7 +188,7 @@ class Request(Record):
                    models.Index(fields=["farmer", "state"])]
         constraints = [
             models.CheckConstraint(
-                condition=Q(channel__in=("call", "missed", "voice", "group"),
+                condition=Q(channel__in=("call", "missed", "voice", "group", "portal"),
                             state__in=("lead", "queued", "reserved", "held", "running",
                                        "out", "done", "cancelled"), version__gt=0),
                 name="request_state",
@@ -193,6 +242,15 @@ class Slot(Record):
         ]
 
 
+class FarmerIssue(Record):
+    farmer = foreign(Farmer)
+    request = foreign("Request", null=True)
+    kind = models.CharField(max_length=24)
+    detail = models.CharField(max_length=255)
+    resolved = models.DateTimeField(null=True)
+    response = models.CharField(max_length=255, blank=True)
+
+
 class Notice(Record):
     request = foreign(Request, null=True)
     recipient = models.CharField(max_length=255)
@@ -208,4 +266,40 @@ class Notice(Record):
         indexes = [models.Index(fields=["sent", "kind"])]
         constraints = [
             models.CheckConstraint(condition=Q(state__in=NOTICE_STATES), name="notice_state"),
+        ]
+
+
+class WhatsAppEvent(models.Model):
+    account = models.CharField(max_length=32)
+    message_id = models.CharField(max_length=512)
+    kind = models.CharField(max_length=64)
+    payload = models.JSONField()
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = (("account", "message_id", "kind"),)
+
+class Employee(Record):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    code = models.CharField(max_length=32, unique=True)
+    phone = models.CharField(max_length=13, blank=True)
+    setup_hash = models.CharField(max_length=128, blank=True)
+    temporary = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+    session_generation = models.PositiveIntegerField(default=0)
+
+
+class Business(Record):
+    name = models.CharField(max_length=150, default="Dharti Agri Rentals")
+    phone = models.CharField(max_length=13, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    rotavator = models.DecimalField(max_digits=16, decimal_places=2, default="1000.00")
+    drill = models.DecimalField(max_digits=16, decimal_places=2, default="900.00")
+    combine = models.DecimalField(max_digits=16, decimal_places=2, default="2000.00")
+    tool = models.DecimalField(max_digits=16, decimal_places=2, default="300.00")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1, rotavator__gt=0, drill__gt=0,
+                                               combine__gt=0, tool__gt=0), name="single_business_rates")
         ]

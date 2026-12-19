@@ -15,15 +15,29 @@ export interface Intake {
   crop: string | null
 }
 
+export interface EquipmentType {
+  id: number
+  code: string
+  name: string
+  behavior: string
+  position: number
+  active: boolean
+  version: number
+}
+
 export interface Resource {
   id: number
   code: string
   kind: string
+  equipment_type: string | null
   status: 'available' | 'reserved' | 'leave' | 'inactive'
+  operator?: string | null
 }
 
 export interface Schedule {
   items: Resource[]
+  equipment_types: EquipmentType[]
+  bundles: Record<string,string[]>
   slots: {resource:number, request:number|null, reason:string, start:string, end:string}[]
   queue: Intake[]
 }
@@ -33,12 +47,19 @@ export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,n
 
 type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
 interface Context {
+  billing?: import("./Billing").BillingData
+  owner_report?: import("./OwnerReport").OwnerData
+
   attention:Followup[]
+  deals:{id:number,name:string,village_id:number,service:string,rate:string}[]
+  deal_by_request:Record<number,number>
+  held:{id:number,version:number,desired:string,service:string}[]
   overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
+  counter?: import('./Counter').CounterData
   username:string
-  role: 'O' | 'D'
+  role: 'O' | 'D' | 'F'
   owner:boolean
   day:string
   today:string

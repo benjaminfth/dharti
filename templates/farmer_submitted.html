@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}
+{% load portal_language %}
+{% block panel %}
+<h1>{% portal_text "Registration submitted" %}</h1>
+{% if app.state == 'rejected' %}<p>{% portal_text "Your registration was declined. Contact the rental office for assistance." %}</p>{% elif app.state == 'approved' %}<p>{% portal_text app.state %}</p>{% else %}<p>{% portal_text "Your registration has been submitted successfully. Your account will be activated after verification by the Dharti rental office." %}</p>{% endif %}
+<p>{% portal_text "Reference" %} {{ app.reference }}</p><p>{{ app.created_at|date:"j M Y" }} · {% portal_text app.state %}</p>
+<p>{{ office.name }} {{ office.phone }}</p>
+<a href="/login/">{% portal_text "Return to login" %}</a>
+{% endblock %}

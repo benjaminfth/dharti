@@ -9,6 +9,14 @@ from shared.errors import Problem
 from shared.permissions import active_actor, require_role
 from .models import Notice
 
+def enqueue_reminder(row, day, body):
+    if not connection.in_atomic_block:
+        raise RuntimeError("Enqueue inside the reminder command")
+    return Notice.objects.get_or_create(
+        key=f"reminder:{row.pk}:{day.isoformat()}",
+        defaults={"request": row, "recipient": row.phone, "kind": "reminder", "body": body},
+    )
+
 SERVICES = {
     "rotavator": ("ट्रैक्टर और रोटावेटर", "घंटा"),
     "drill": ("ट्रैक्टर और सीड ड्रिल", "एकड़"),
@@ -50,7 +58,7 @@ def enqueue(row, kind, start):
 
 
 def lookup(pk):
-    return Notice.objects.select_related("request").filter(pk=pk, kind__in=TITLES).first()
+    return Notice.objects.select_related("request").filter(pk=pk, kind__in=[*TITLES, "reply"]).first()
 
 
 def read_notice(actor, notice_id):
@@ -73,7 +81,8 @@ def claim_notice(actor, token, notice_id):
         if notice.kind == "change" and row and row.state == "queued":
             expected = "queued"
         if (not row or row.state != expected or notice.key != key(row, notice.kind)
-                or notice.recipient != row.phone):
+                or notice.recipient != row.phone or not row.farmer_id
+                or notice.recipient != row.farmer.phone):
             notice.state = "suppressed"
         else:
             notice.sender = sender
@@ -92,7 +101,7 @@ def claim_notice(actor, token, notice_id):
 
 def record_result(actor, token, notice_id, state, sid):
     if (not isinstance(state, str) or (sid is not None and
-            (not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", sid)))
+            (not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9_./+=-]{1,255}", sid)))
             or (not sid and state not in ("uncertain", "failed"))):
         raise Problem(400, "malformed", "Check delivery status and reference.")
 
@@ -112,3 +121,15 @@ def record_result(actor, token, notice_id, state, sid):
     return execute(actor_id=actor.pk, roles="DO", token=token, action="notice_result",
                    subject=f"notice:{notice_id}", payload={"state": state, "sid": sid},
                    scope=lambda _: lookup(notice_id), apply=apply)
+
+
+def list_notices(actor, *, page, sort, kind=None):
+    require_role(actor, "DO")
+    query = Notice.objects.filter(request__isnull=False, kind__in=TITLES)
+    if kind and kind != "booking":
+        query = query.filter(kind=kind)
+    offset = (page - 1) * 25
+    rows = list(query.order_by(sort)[offset:offset + 26])
+    return {"items": [dict(id=n.pk, request=n.request_id, kind=n.kind, body=n.body,
+                           recipient_hint="***" + n.recipient[-4:], state=n.state)
+                      for n in rows[:25]], "has_more": len(rows) > 25}

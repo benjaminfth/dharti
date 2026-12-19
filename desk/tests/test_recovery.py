@@ -155,6 +155,22 @@ class RecoveryTests(DispatchCase):
         self.assertEqual(self.post(path+"reserve/", {**data, "version": 2}).status_code, 200)
         self.assertFalse(dashboard_context(day)["attention"])
 
+    def test_stale_fault_revision_cannot_be_claimed(self):
+        row = self.assignment(0)
+
+        def recover(actor, target):
+            booking.disrupt(self.combine)
+            return target.pk, "queued"
+
+        self.command(row, recover)
+        notice = Notice.objects.get(request=row, kind="change")
+        # Simulate a later revision with the notice still pending.
+        Request.objects.filter(pk=row.pk).update(version=row.version + 2)
+        result = claim_notice(self.staff, uuid4(), notice.pk)
+        self.assertEqual(result["status"], "suppressed")
+        self.assertNotIn("recipient", result)
+        self.assertNotIn("body", result)
+
     def test_cancel_suppresses_disruption_and_preserves_history(self):
         row = self.assignment(0)
         def recover(actor, target):

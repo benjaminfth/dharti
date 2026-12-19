@@ -1,15 +1,24 @@
 from datetime import timedelta
 
-from django.db.models import DurationField, Exists, ExpressionWrapper, F, OuterRef
+from django.db.models import Q, DurationField, Exists, ExpressionWrapper, F, OuterRef
 from django.utils import timezone
 
 from desk.models import Slot
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .models import Job
+from .models import Job, Loan
 
 PAGE_SIZE = 25
+
+
+def assigned_jobs(actor):
+    """Signed jobs retain their original owner after completion releases slots."""
+    slots = Slot.objects.filter(request_id=OuterRef("request_id"), released=None,
+                                resource__active=True, reason="booking")
+    operator = Exists(slots.filter(resource__operator=actor))
+    machine = Exists(slots.filter(resource_id=OuterRef("machine__resource_id")))
+    return Job.objects.filter(operator=actor).filter(~Q(state="running") | (operator & machine))
 
 
 def work_context(actor, day, page=1, sort="id"):
@@ -27,7 +36,7 @@ def work_context(actor, day, page=1, sort="id"):
             request_id=OuterRef("request_id"), resource__operator=actor, released=None,
         )
         slots = slots.filter(Exists(assignment))
-        job = Job.objects.filter(operator=actor, state="running").values(
+        job = assigned_jobs(actor).filter(state="running").values(
             "id", "request_id", "machine__resource__code", "initial",
         ).first()
         if job:
@@ -58,3 +67,10 @@ def work_context(actor, day, page=1, sort="id"):
     ]
     return {"day": day.isoformat(), "page": page, "has_more": len(rows) > PAGE_SIZE,
             "items": items, "active": active}
+
+
+def occupied_tools(resource_ids):
+    """Desk can recheck these tags under the gate, even after a slot expires."""
+    return set(Loan.objects.filter(
+        machine__resource_id__in=resource_ids, returned=None,
+    ).values_list("machine__resource_id", flat=True))

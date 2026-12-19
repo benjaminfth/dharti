@@ -3,7 +3,7 @@ import {context,day,useRead,type Intake} from './data'
 import {jsonCommand,RequestError} from './api'
 
 type Ack = {id:number,status:string,event:number}
-type Values = Record<string,string|number>
+type Values = Record<string,string|number|boolean>
 
 export function Command({path,action,children,values={},done=()=>location.reload()}:{
   path:string,action:string,children:ReactNode,values?:Values,done?:(id:number)=>void
@@ -16,9 +16,10 @@ export function Command({path,action,children,values={},done=()=>location.reload
     if(busy.current)return
     const data={...values}
     for(const [key,value] of new FormData(form)){
-      if(!value)continue
-      if(['desired','latest','start'].includes(key))data[key]=value+':00+05:30'
-      else if(['farmer','village','plot','duration','travel'].includes(key))data[key]=Number(value)
+      if(!value && !['phone','factor'].includes(key))continue
+      if(['desired','latest','start','end'].includes(key))data[key]=value+':00+05:30'
+      else if(['farmer','village','plot','duration','travel','id','deal','position'].includes(key))data[key]=Number(value)
+      else if(key==='active'||key==='hold')data[key]=value==='true'
       else data[key]=String(value)
     }
     const resources=new FormData(form).getAll('resource')
@@ -75,9 +76,9 @@ const village=(id:number)=>context.villages.find(v=>v.id===id)?.name
 
 function IntakeForm({row}:{row:Intake}){
   const selectedDay=useRef(day)
-  const [farmer,choose]=useState(0)
-  const [service,select]=useState('rotavator')
-  const [plot,setPlot]=useState(0)
+  const [farmer,choose]=useState(row.farmer ?? 0)
+  const [service,select]=useState(row.service ?? 'rotavator')
+  const [plot,setPlot]=useState(row.plot ?? 0)
   const {data,error,retry}=useRead<Directory>('/api/desk/?q='+encodeURIComponent(row.phone))
   if(!data)return <p>{error?<button onClick={retry}>Retry lookup</button>:'Checking contacts…'}</p>
   const farmers=data.farmers.filter(f=>f.phone===row.phone)
@@ -111,9 +112,15 @@ function IntakeForm({row}:{row:Intake}){
           <label>Field<select name="plot" required value={plot||''} onChange={e=>setPlot(+e.target.value)}>
             <option value="">Choose field</option>{plots.map(p=><option key={p.id} value={p.id}>{p.label} · {village(p.village)} · {Number(p.acres)} ac</option>)}
           </select></label>
-          <label>Crop<input name="crop" required maxLength={255}/></label>
+          <label>Crop<input name="crop" required maxLength={255} defaultValue={row.crop ?? ''}/></label>
         </>}
-        {service==='reaper' && <label>Agreed ₹ per acre<input required name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
+        <label key={service+':'+plot}>Group deal (optional)<select name="deal" defaultValue="">
+          <option value="">No group deal</option>
+          {context.deals.filter(d=>d.service===service && d.village_id===
+            (service==='tool'?farmers.find(f=>f.id===farmer)?.village:plots.find(p=>p.id===plot)?.village))
+            .map(d=><option key={d.id} value={d.id}>{d.name} ? ?{d.rate}</option>)}
+        </select></label>
+        {service==='reaper' && <label>Agreed ₹ per acre<input name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
         <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={day+'T06:00'}
           onChange={e=>selectedDay.current=e.target.value.slice(0,10)}/></label>
         <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={day+'T18:00'}/></label>

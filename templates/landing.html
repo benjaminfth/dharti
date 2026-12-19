@@ -2,7 +2,8 @@
 {% block content %}
 <h1>{{ title }}</h1>
 <p>Signed in as <strong>{{ user.username }}</strong></p>
-<p>This workspace is still being set up.</p>
+{% if can_message %}<p><a href="{% url 'messages' %}">WhatsApp messages</a></p>
+{% else %}<p>This workspace is still being set up.</p>{% endif %}
 <form action="{% url 'logout' %}" method="post">
   {% csrf_token %}
   <button type="submit">Sign out</button>
@@ -11,4 +12,5 @@
   window.addEventListener("pagehide", () => { document.body.hidden = true })
   window.addEventListener("pageshow", event => { if (event.persisted) location.reload() })
 </script>
+<p><a href="/password/">Change password</a></p>
 {% endblock %}

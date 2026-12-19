@@ -5,9 +5,9 @@ from shared.commands import check_version
 from shared.errors import Problem
 from .bundles import interval
 from .commands import invalid, timestamp
-from .models import Farmer, Plot, Request, Village, SERVICES
+from .models import Deal, Farmer, Plot, Request, Village, SERVICES
 
-RATES = {"rotavator": "1000.00", "drill": "900.00", "combine": "2000.00", "tool": "300.00"}
+from .catalog import business
 
 
 def find(model, pk):
@@ -60,11 +60,24 @@ def plot(_, data):
     return row.pk, "created"
 
 
+def deal(_, data):
+    if data["service"] not in SERVICES:
+        invalid("service")
+    find(Village, data["village"])
+    rate = data["rate"]
+    if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", rate) or Decimal(rate) <= 0:
+        invalid("rate")
+    return Deal.objects.create(name=data["name"], village_id=data["village"],
+                               service=data["service"], rate=Decimal(rate)).pk, "created"
+
+
 def queue(row, data):
     check_version(row, data["version"])
     followup = row.state == "queued" and row.parent_id and not row.rate
     if row.state != "lead" and not followup:
         raise Problem(409, "already_closed", "This request is no longer open for intake.")
+    if row.channel == "portal" and row.farmer_id != data["farmer"]:
+        raise Problem(422, "invalid_measurement", "Keep the verified portal farmer.")
     row.service = data["service"]
     if row.service not in SERVICES:
         invalid("service")
@@ -85,14 +98,22 @@ def queue(row, data):
         if row.plot.farmer_id != row.farmer_id:
             raise Problem(404, "not_found", "Field unavailable.")
         row.crop = data["crop"]
-    if row.service == "reaper":
+    if "deal" in data:
+        agreement = find(Deal, data["deal"])
+        village = row.plot.village_id if row.plot_id else row.farmer.village_id
+        if (followup or agreement.service != row.service or agreement.village_id != village
+                or "rate" in data):
+            raise Problem(422, "invalid_measurement", "Choose a deal for this service and village.")
+        row.deal = agreement
+        row.rate = agreement.rate
+    elif row.service == "reaper":
         if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", data.get("rate", "")) or Decimal(data["rate"]) <= 0:
             invalid("rate")
         row.rate = Decimal(data["rate"])
     elif "rate" in data:
         invalid("rate")
     else:
-        row.rate = Decimal(RATES[row.service])
+        row.rate = Decimal(getattr(business(), row.service))
     row.desired, row.latest = timestamp(data["desired"]), timestamp(data["latest"])
     row.travel, row.duration = data["travel"], data["duration"]
     interval(row, row.desired)

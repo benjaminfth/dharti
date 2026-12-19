@@ -1,0 +1,6 @@
+{% extends "farmer_base.html" %}
+{% block panel %}
+<a href="/board/farmers/">← Farmers</a><h1>Farmer issues</h1>
+<p>Review requests in the existing dispatch board before resolving them here.</p>
+<div class="table-scroll"><table><thead><tr><th>Farmer</th><th>Booking</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for i in rows %}<tr><td>{{ i.farmer.name }}</td><td>{{ i.request_id|default:"—" }}</td><td>{{ i.kind }} · {{ i.detail }}</td><td>{% if i.resolved %}Resolved · {{ i.response }}{% else %}Open{% endif %}</td><td>{% if not i.resolved %}<a href="/board/farmer-issues/{{ i.pk }}/">Respond</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No issues.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

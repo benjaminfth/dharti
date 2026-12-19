@@ -51,6 +51,15 @@ class SessionTests(TestCase):
         self.staff.groups.add(Group.objects.get(name="F"))
         self.assertEqual(self.client.get("/owner/").status_code, 403)
 
+    def test_staff_login_destinations(self):
+        for role, path in [("D", "/board/"), ("O", "/owner/"), ("F", "/work/"), ("M", "/fleet/")]:
+            with self.subTest(role=role):
+                self.staff.groups.set([Group.objects.get_or_create(name=role)[0]])
+                self.assertRedirects(self.sign_in(), path, fetch_redirect_response=False)
+                self.client.logout()
+                self.client.get("/login/")
+                self.token = self.client.cookies["csrftoken"].value
+
     def test_health(self):
         Gate.objects.get_or_create(pk=1, defaults={"label": "business"})
         self.assertEqual(self.client.get("/health/").json(), {"ok": True})
