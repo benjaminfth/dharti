@@ -142,3 +142,14 @@ class CheckoutPostingTests(DispatchCase):
         attempt.refresh_from_db()
         self.assertEqual((attempt.state, attempt.payment_id), ("posted", PAYMENT))
         ensure_collectible(charge)
+
+        from ledger.checkout_flows import verify
+        rejected = Mock()
+        rejected.verify.side_effect = Problem(422, "invalid_signature", "Bad signature.")
+        with patch("ledger.checkout_flows.RazorpayTest", return_value=rejected):
+            with self.assertRaises(Problem) as error:
+                verify(actor_id=self.staff.pk, attempt_id=attempt.pk, token=uuid4(),
+                       payload={**CALLBACK, "razorpay_signature": "0" * 64})
+        self.assertEqual(error.exception.data["code"], "invalid_signature")
+        rejected.verify.assert_called_once()
+        self.assertEqual(Receipt.objects.count(), 1)

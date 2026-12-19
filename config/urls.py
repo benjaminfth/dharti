@@ -3,6 +3,8 @@ from django.urls import include, path
 from desk.whatsapp.views import webhook
 from desk import chat
 from desk import views as desk
+from field.fleet import fleet_view
+from ledger.owner_report import owner as owner_report
 from shared import views
 
 handler400 = "shared.errors.bad_request"
@@ -26,7 +28,7 @@ urlpatterns = [
     path("api/board/", desk.schedule, name="schedule"),
     path("api/desk/", desk.inbox, name="inbox"),
     path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
-    path("collections/", views.landing, {"roles": "FDO", "title": "Cash"}, name="collections"),
-    path("fleet/", views.landing, {"roles": "MDO", "title": "Fleet"}, name="fleet"),
-    path("owner/", desk.dashboard, {"owner": True}, name="owner"),
+    path("fleet/", fleet_view, name="fleet"),
+    path("owner/", owner_report, name="owner"),
+    path("owner/dispatch/", desk.dashboard, {"owner": True}, name="owner-dispatch"),
 ]

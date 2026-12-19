@@ -7,7 +7,7 @@ from desk.models import Slot
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .models import Job
+from .models import Job, Loan
 
 PAGE_SIZE = 25
 
@@ -67,3 +67,10 @@ def work_context(actor, day, page=1, sort="id"):
     ]
     return {"day": day.isoformat(), "page": page, "has_more": len(rows) > PAGE_SIZE,
             "items": items, "active": active}
+
+
+def occupied_tools(resource_ids):
+    """Desk can recheck these tags under the gate, even after a slot expires."""
+    return set(Loan.objects.filter(
+        machine__resource_id__in=resource_ids, returned=None,
+    ).values_list("machine__resource_id", flat=True))

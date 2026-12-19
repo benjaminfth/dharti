@@ -1,0 +1,12 @@
+.counter{display:grid;gap:20px}
+.counter section{background:white;border:1px solid var(--line);border-radius:14px;padding:20px}
+.counter article,.counter fieldset,.toolFilters{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.counter article{justify-content:space-between;border-top:1px solid var(--line);padding:18px 0;overflow-wrap:anywhere}
+.counter article>div{flex:1;min-width:min(220px,100%)}
+.counter form{max-width:100%}
+.counter fieldset{align-items:flex-end;min-width:0;padding:0;margin:0;border:0}
+.counter fieldset label{display:grid;gap:4px;font-size:.875rem}
+.counter input:not([type=checkbox]){padding:9px 12px;background:white;border:1px solid #87998e;border-radius:8px;min-height:44px;width:100%;max-width:220px}
+.counter b{color:var(--warn)}
+.counter p{margin:6px 0 12px}
+.counter [role=alert]{color:var(--danger)}

@@ -25,8 +25,9 @@ class Charge(Record):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["request", "kind"], name="one_charge_per_request_kind"),
-            models.CheckConstraint(condition=Q(kind="work", quantity__gt=0, rate__gt=0,
-                                               amount__gte=0), name="valid_work_charge"),
+            models.CheckConstraint(condition=Q(kind__in=["work", "tool_base", "tool_late"],
+                                               quantity__gt=0, rate__gt=0, amount__gte=0),
+                                   name="valid_work_charge"),
         ]
 
 
@@ -90,3 +91,9 @@ class Attempt(Record):
                 name="valid_checkout_attempt",
             ),
         ]
+
+
+class Credit(Record):
+    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    due = models.DateField(db_index=True)
+    note = models.CharField(max_length=255, default="")

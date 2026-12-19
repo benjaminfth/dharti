@@ -46,5 +46,6 @@ def post_capture(*, actor_id, attempt_id, token, capture):
                    subject=f"attempt:{attempt_id}",
                    payload={"order_id": capture.order_id, "payment_id": capture.payment_id,
                             "amount": f"{capture.amount:.2f}"},
-                   scope=lambda _: Attempt.objects.select_related("charge").filter(pk=attempt_id).first(),
+                   scope=lambda actor: Attempt.objects.select_related("charge").filter(
+                       pk=attempt_id, actor=actor).first(),
                    apply=apply)

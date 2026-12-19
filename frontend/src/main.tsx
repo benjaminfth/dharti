@@ -1,21 +1,29 @@
 import {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
-  LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight, MessageCircle,
-  FlaskConical, CalendarCheck, ChevronUp, type LucideIcon} from 'lucide-react'
+  LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
+  FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {FreeTimes,Reservations,Followups} from './Booking'
+import {Settings as SettingsIcon} from 'lucide-react'
+import {Settings} from './Settings'
 import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
 import './styles.css'
+import {Billing} from './Billing'
+import {Statement} from './Statement'
+import {OwnerReport} from './OwnerReport'
+import {Counter} from './Counter'
 
+const settings=location.pathname==='/settings/'
 const board = '/board/?day='+day
 const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
+  statement:['Sample statement',ClipboardList],
 }
 const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
 
@@ -24,12 +32,16 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
   return <aside id="navigation" ref={panel}>
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
-      {context.role==='O' && <a href={'/owner/?day='+day} aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
-      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner ? board+'#'+key : '#'+key}
+      {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
+      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
-        <Icon/>{title}{key==='callbacks' && <span>{context.leads}</span>}</a>)}
-      <a href="/bills/">Job bills</a>
-      <a href="/messages/"><MessageCircle/>Messages</a>
+        <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
+      <a href="/bills/">Farmer bills</a>
+      <a href="/messages/">Messages</a>
+      <a href="/collections/">Collections</a>
+      <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
+      <a href="/fleet/"><Tractor/>Fleet</a>
+      <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
     </nav>
     <Furrows/>
     <div className="profile">
@@ -80,7 +92,6 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
         </button>
         {expanded && <div className="units">{units.map(u=><div key={u.id}>
           <strong>{u.code}</strong><span>{status[u.status]}</span>
-          {u.kind === 'operator' && <small className="operatorName">{u.operator || 'Unassigned'}</small>}
           <FreeTimes data={data} unit={u}/>
           {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
             {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
@@ -122,8 +133,9 @@ function Board({page}:{page:string}){
 }
 
 function current(){
+  if(settings)return 'settings'
   const hash=location.hash.slice(1) || (location.pathname==='/desk/'?'callbacks':'board')
-  return context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
+  return context.counter?'tools':context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
 }
 
 function App(){
@@ -134,8 +146,9 @@ function App(){
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
-  const dated=page!=='requests' && page!=='callbacks'
-  const title=context.owner?'Owner overview':pages[page][0]
+  const dated=!settings && !context.counter && !['requests','callbacks','statement'].includes(page)
+  const title=settings?(context.role==='O'?'Settings':'Operator leave'):
+    context.counter?'Tool counter':context.owner?'Owner overview':pages[page][0]
   useEffect(()=>{document.title=title+' · Dharti'},[title])
   return <div className={drawer.open?'shell showing':'shell'}>
     <div className="shade" onClick={drawer.close}/>
@@ -164,7 +177,9 @@ function App(){
           </div>
       </header>
       <main>
-        {dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
+        {settings ? <Settings/> : context.counter ? <Counter data={context.counter}/> :
+          page==='statement' ? <Statement/> : dated ? <Board page={page}/> :
+          <Requests key={page} leads={page==='callbacks'}/>}
       </main>
     </div>
   </div>
@@ -175,4 +190,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)

@@ -8,6 +8,8 @@ from ledger.pricing import work_quote
 from shared.errors import Problem
 from shared.flows import quote_inputs
 from shared.permissions import require_role
+from shared.flows import quote_inputs
+from ledger.pricing import work_quote
 
 from .services import finish_visit, record_fuel, start_visit
 
@@ -19,6 +21,13 @@ def json_body(request):
         return json.loads(request.body)
     except (ValueError, RecursionError) as exc:
         raise Problem(400, "malformed", "Send a JSON object.") from exc
+
+
+@require_POST
+@csrf_protect
+def quote(request, id):
+    terms = quote_inputs(request.user, id, json_body(request))
+    return JsonResponse({"job": id, **work_quote(**terms)})
 
 
 @require_POST
