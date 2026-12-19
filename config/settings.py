@@ -84,6 +84,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 CSRF_FAILURE_VIEW = "shared.errors.csrf_failure"
 SESSION_COOKIE_AGE = 7200

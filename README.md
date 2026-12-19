@@ -1,6 +1,6 @@
 # Dharti Agri Rentals · 24-hour build plan
 
-Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local Django and PostgreSQL build includes staff login, role landing pages, desk tables and a demo seed. Desktop JSON reads are specified in OpenAPI. Product workflows and integrations are pending.
+Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local build includes staff login, a read-only dispatch dashboard, owner overview, desk records and a demo seed.
 
 ## Local setup
 
@@ -30,6 +30,14 @@ Alternatively, leave startup seeding off (the default) and run `python ops/seed_
 Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Assignment, machine meters, evidence and ledger entries come later. No external services are contacted.
 
 See [Reading order](#reading-order) below for deployment steps and each developer's tickets.
+
+### Dispatcher and owner dashboards
+
+Sign in as `dispatcher` to open [Dispatch board](http://127.0.0.1:8000/board/). Choose a day, filter the queue by service or search for a farmer, village or request ID. Select a row for contact details. Expand a resource group to check individual units. The board starts on the current IST day if it has slots or queued work, otherwise the next queued date when available. Requests belong to their requested start date. Callbacks and All requests span all days.
+
+Sign in as `owner` for [Owner overview](http://127.0.0.1:8000/owner/). It shows daily demand and capacity with a link to dispatch. Free means an active resource with no unreleased slot overlapping that day. Mechanical readiness, eligibility, reservation changes and finance are separate tickets. Refresh for a new snapshot.
+
+Compose builds React and TypeScript in a Node stage and serves the resulting assets from Django through WhiteNoise. No separate frontend server is required. For local frontend work outside Docker, use Node 24 and run `npm --prefix frontend ci` then `npm --prefix frontend run build` before Django tests or static collection. Restart Django after rebuilding the manifest. Follow the [design system](DESIGN.md) and [product brief](PRODUCT.md).
 
 The most valuable proof is one farmer’s story. Recover a missed call, reserve scarce resources fairly, show the real phone confirmation, record four meter hours with one stuck hour, and explain a ₹3,000 bill and ₹1,500 remaining balance. Tool and harvest side cases stay in the backlog. The standalone original brief is absent here. Check the six-scene requirements transcription against it before approval.
 

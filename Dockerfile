@@ -1,3 +1,10 @@
+FROM node:24-slim AS desktop
+WORKDIR /build/frontend
+COPY frontend/package*.json ./
+RUN npm ci --no-fund --no-audit
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.13-slim AS base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
@@ -14,8 +21,10 @@ COPY config/ config/
 COPY shared/ shared/
 COPY desk/ desk/
 COPY templates/ templates/
+COPY --from=desktop /build/static/shared/dist/ static/shared/dist/
 RUN mkdir /app/staticfiles && chown 10001:10001 /app/staticfiles
 USER 10001:10001
+RUN DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_hex(48))')" DATABASE_URL=postgresql://localhost/build python manage.py collectstatic --noinput
 
 FROM app AS verify
 COPY --from=validators /validators/ /usr/local/
