@@ -13,7 +13,7 @@ def money():
 
 class Charge(Record):
     request = foreign(Request, null=True)
-    job = models.OneToOneField(Job, on_delete=models.PROTECT)
+    job = models.OneToOneField(Job, null=True, on_delete=models.PROTECT)
     machine = foreign(Machine, null=True)
     village = foreign(Village, null=True)
     kind = models.CharField(max_length=16, default="work")
