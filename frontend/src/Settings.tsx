@@ -33,6 +33,10 @@ function Directory({people}:{people:Employee[]}){
   const [query,set]=useState('')
   const rows=people.filter(p=>[p.name,p.username,p.code,roles[p.role]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   return <>
+    <details className="panel add"><summary>Role permissions<ChevronDown size={16}/></summary>
+      <p>Owners manage accounts, equipment, rates and operations. Dispatchers manage requests, reservations and leave.</p>
+      <p>Field operators can start assigned work and record fuel. Mechanics have access to the fleet workspace.</p>
+    </details>
     <details className="panel add">
       <summary><UserRoundPlus size={19}/>Add employee<ChevronDown size={16}/></summary>
       <Command path="/settings/employees/" action="Create account">
@@ -51,7 +55,13 @@ function Directory({people}:{people:Employee[]}){
           <span><strong>{p.name}</strong><small>@{p.username} · {p.code}</small></span>
           <span>{roles[p.role]}</span><span className={p.active?'good':'off'}>{p.active?'Active':'Disabled'}</span>
           <ChevronDown size={16}/></summary>
-        <p>{p.phone||'No phone recorded'}</p>
+        {p.username===context.username?<p>Your account · Another owner must change your role or status.</p>:
+          <Command path={'/settings/employees/'+p.id+'/'} action="Save changes" values={{version:p.version}}>
+            <Details person={p}/>
+            <label>Access<select name="active" defaultValue={String(p.active)}>
+              <option value="true">Active</option><option value="false">Disabled</option>
+            </select></label>
+          </Command>}
       </details>)}
       {!rows.length && <p className="empty">No matching employees</p>}
     </section>

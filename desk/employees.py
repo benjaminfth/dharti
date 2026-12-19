@@ -1,12 +1,16 @@
 import re
+from django.db.models import Q
+from django.utils import timezone
 from django.contrib.auth.models import Group, User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from field.models import Job
+from shared.commands import check_version
 from shared.errors import Problem
 from shared.permissions import LANDINGS
 from .commands import invalid
-from .models import Employee, Resource
+from .models import Employee, Resource, Slot
 
 
 def directory():
@@ -71,3 +75,52 @@ def create_employee(actor, pk, data):
     if data["role"] == "F":
         Resource.objects.create(kind="operator", operator=user, code=code)
     return user.pk, "created"
+
+
+def managed(actor, pk, data):
+    user = directory().filter(pk=pk).first()
+    if not user or len([g for g in user.groups.all() if g.name in LANDINGS]) != 1:
+        raise Problem(404, "not_found", "Employee unavailable.")
+    if user.pk == actor.pk:
+        raise Problem(409, "protected_account", "Another owner must manage your account.")
+    info = profile(user)
+    check_version(info, data["version"])
+    return user, info
+
+
+def protect_work(unit):
+    slots = Slot.objects.filter(resource=unit, released=None)
+    if (slots.filter(Q(end__gt=timezone.now()) | Q(request__state__in=["running", "out"])).exists()
+            or Job.objects.filter(state="running").filter(
+                Q(machine__resource=unit) | Q(attachment=unit) | Q(operator__resource=unit)).exists()):
+        raise Problem(409, "slot_taken", "Resolve current work, future bookings or leave first.")
+
+
+def edit_employee(actor, pk, data):
+    user, info = managed(actor, pk, data)
+    validate_details(data)
+    role = data["role"]
+    changed = not user.groups.filter(name=role).exists() or user.is_active != data["active"]
+    if changed:
+        if hasattr(user, "resource"):
+            unit = user.resource
+            enabled = role == "F" and data["active"]
+            if not enabled and unit.active:
+                protect_work(unit)
+            unit.active = enabled
+            unit.save(update_fields=["active"])
+        elif role == "F":
+            if Resource.objects.filter(code__iexact=info.code).exists():
+                raise Problem(409, "duplicate_reference", "Resource code already in use.")
+            Resource.objects.create(operator=user, code=info.code, kind="operator", active=data["active"])
+        group, _ = Group.objects.get_or_create(name=role)
+        user.groups.remove(*user.groups.filter(name__in=LANDINGS))
+        user.groups.add(group)
+        info.session_generation += 1
+    user.first_name = data["name"]
+    user.is_active = data["active"]
+    user.save(update_fields=["first_name", "is_active"])
+    info.phone = data["phone"]
+    info.version += 1
+    info.save()
+    return pk, "updated" if user.is_active else "disabled"

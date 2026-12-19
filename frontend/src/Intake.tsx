@@ -3,7 +3,7 @@ import {context,day,useRead,type Intake} from './data'
 import {jsonCommand,RequestError} from './api'
 
 type Ack = {id:number,status:string,event:number}
-type Values = Record<string,string|number>
+type Values = Record<string,string|number|boolean>
 
 export function Command({path,action,children,values={},done=()=>location.reload()}:{
   path:string,action:string,children:ReactNode,values?:Values,done?:(id:number)=>void
@@ -19,6 +19,7 @@ export function Command({path,action,children,values={},done=()=>location.reload
       if(!value && !['phone','factor'].includes(key))continue
       if(['desired','latest','start','end'].includes(key))data[key]=value+':00+05:30'
       else if(['farmer','village','plot','duration','travel','id'].includes(key))data[key]=Number(value)
+      else if(key==='active')data[key]=value==='true'
       else data[key]=String(value)
     }
     const resources=new FormData(form).getAll('resource')

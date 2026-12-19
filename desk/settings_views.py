@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from shared.commands import execute
 from shared.permissions import require_role
 from .commands import integer, invalid, read_object
-from .employees import create_employee, employees
+from .employees import create_employee, employees, edit_employee
 from .views import dashboard, filters
 
 
@@ -66,5 +66,6 @@ def change(route, handler, fields, roles="O"):
 urlpatterns = [
     path("settings/", settings_page),
     path("api/settings/", settings_data),
+    change("employees/<int:id>/", edit_employee, "version name phone role active"),
     change("employees/", create_employee, "username name code phone role password"),
 ]
