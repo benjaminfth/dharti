@@ -17,7 +17,22 @@ def post_work(visit):
         raise Problem(409, "already_closed", "Only signed and completed work can be posted.")
     terms = work_quote(initial=visit.initial, final=visit.final, idle=visit.idle,
                        acres=visit.acres, service=booking.service, rate=booking.rate)
+    Charge.objects.create(
+        request=booking, job=visit, machine_id=visit.machine_id, village_id=booking.plot.village_id,
+        quantity=Decimal(terms["quantity"]), rate=Decimal(terms["rate"]), amount=Decimal(terms["amount"]),
+    )
+    accrue_wage(visit)
+
+
+def accrue_wage(visit):
+    """Accrue gross meter hours on signed or interrupted work in the caller's gate."""
+    if not transaction.get_connection().in_atomic_block:
+        raise RuntimeError("Accrue wages inside the visit transaction.")
+    if visit.state not in ("signed", "interrupted") or visit.final is None:
+        raise Problem(409, "already_closed", "Only closed visits accrue wages.")
     hours = visit.final - visit.initial
+    if hours < 0:
+        raise Problem(422, "invalid_measurement", "Gross meter hours cannot be negative.")
     try:
         wage_rate = Decimal(settings.WAGE_RATE)
         if not wage_rate.is_finite() or not 0 < wage_rate < MAX_INR:
