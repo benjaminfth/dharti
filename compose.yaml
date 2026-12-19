@@ -6,6 +6,7 @@ x-django-environment: &django-environment
   ALLOWED_HOSTS: localhost,127.0.0.1
   DJANGO_DEBUG: "false"
   DJANGO_LOCAL_HTTP: "true"
+  WAGE_RATE: ${WAGE_RATE:-150.00}
 
 services:
   db:

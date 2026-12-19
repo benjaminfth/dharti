@@ -39,8 +39,3 @@ def quote_inputs(actor, job_id, payload):
     readings = QuoteForm(payload, initial=job["initial"]).validated()
     return {**readings, "initial": job["initial"], "service": job["request__service"],
             "rate": job["request__rate"]}
-
-
-def post_work(visit):
-    # B19 has no implementation on main yet. Never commit an unbilled completion.
-    raise Problem(503, "unavailable", "Posting is unavailable. The visit remains open.")
