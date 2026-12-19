@@ -8,4 +8,7 @@ staticfiles/
 static/shared/dist/
 node_modules/
 .DS_Store
+
+# Personal review notes
+/explanation/
 .impeccable/review/
