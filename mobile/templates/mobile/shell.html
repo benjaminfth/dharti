@@ -79,9 +79,28 @@
   {% include "mobile/session_form.html" %}
   <script>
     // Revalidate after a shared phone changes hands or a suspended tab resumes.
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) document.body.hidden = true;
-      else location.reload();
+    let revision = 0;
+    document.addEventListener('visibilitychange', async () => {
+      const current = ++revision;
+      document.body.hidden = true;
+      if (document.hidden) return;
+      const job = document.getElementById('active-job');
+      if (!job || !document.getElementById('record')) return location.reload();
+      // Camera apps suspend the tab. Preserve the file only for the same running job.
+      try {
+        const response = await fetch(location.href, {
+          mode:'same-origin', cache:'no-store', redirect:'error',
+          headers:{Accept:'text/html'}, signal:AbortSignal.timeout(10000)
+        });
+        const fresh = new DOMParser().parseFromString(await response.text(),'text/html');
+        if (current !== revision) return;
+        if (response.ok && fresh.querySelector('.name')?.textContent === document.querySelector('.name').textContent &&
+            fresh.getElementById('active-job')?.textContent === job.textContent) {
+          document.body.hidden = false;
+          return;
+        }
+      } catch { /* Keep private data hidden until the server approves access. */ }
+      if (current === revision) location.reload();
     });
     setTimeout(() => {
       document.body.hidden = true;

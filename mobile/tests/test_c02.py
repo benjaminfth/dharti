@@ -25,7 +25,7 @@ class OperatorBrowserTest(LiveServerTestCase):
             "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "HOME",
         ) if key in os.environ}
         env["DEMO_PASSWORD"] = password
-        for ticket in ("c02", "c03"):
+        for ticket in ("c02", "c03", "c04"):
             with self.subTest(ticket=ticket):
                 subprocess.run(
                     ["node", str(root / f"mobile/tests/{ticket}.cjs"), self.live_server_url],

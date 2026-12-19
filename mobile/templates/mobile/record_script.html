@@ -1,0 +1,166 @@
+function mountRecord(job) {
+  $('active').append($('record-template').content.cloneNode(true));
+  const form = $('record').querySelector('form');
+  const fields = form.querySelector('fieldset');
+  const review = $('review');
+  const message = $('quote-status');
+  const preview = $('preview');
+  const photo = $('photo');
+  const names = ['final','idle','acres'];
+  const number = value => value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/,'');
+  $('job-id').textContent = 'Job #' + job.job;
+  $('job-label').textContent = [job.village,job.code].filter(Boolean).join(' · ') || 'Request #' + job.request;
+  $('initial').textContent = 'Initial meter · ' + number(job.initial) + ' h';
+  let revision = 0, fileRevision = 0, evidence, estimate, agreed;
+  let closed = false;
+
+  function invalidate() {
+    revision++;
+    estimate = agreed = null;
+    if (review.open) review.close();
+    $('measurement-error').textContent = '';
+    for (const name of names) form.elements[name].removeAttribute('aria-invalid');
+    $('revise').hidden = true;
+    fields.disabled = closed;
+    preview.hidden = false;
+    preview.disabled = closed;
+    preview.textContent = 'Review estimate';
+    if (!closed) message.textContent = '';
+  }
+  function clearPhoto() {
+    fileRevision++;
+    evidence = null;
+    if (photo.hasAttribute('src')) URL.revokeObjectURL(photo.src);
+    photo.removeAttribute('src');
+    photo.hidden = $('remove').hidden = true;
+    $('camera').value = $('picker').value = '';
+    $('photo-status').textContent = '';
+    invalidate();
+  }
+  function invalid(name, text) {
+    const input = form.elements[name];
+    input.setAttribute('aria-invalid','true');
+    $('measurement-error').textContent = text;
+    input.focus();
+  }
+  async function select(file) {
+    if (!file) return;
+    clearPhoto();
+    const current = fileRevision;
+    const state = $('photo-status');
+    state.textContent = 'Checking photo…';
+    let url;
+    try {
+      if (!file.size || file.size > 5 * 1024 * 1024) throw new Error();
+      const bytes = new Uint8Array(await file.slice(0,8).arrayBuffer());
+      const signature = {'image/jpeg':[255,216,255], 'image/png':[137,80,78,71,13,10,26,10]}[file.type];
+      if (!signature || !signature.every((v,i) => bytes[i] === v)) throw new Error();
+      if (current !== fileRevision) return;
+      const image = new Image();
+      url = URL.createObjectURL(file);
+      image.src = url;
+      await image.decode();
+      if (current !== fileRevision) return;
+      const pixels = image.naturalWidth * image.naturalHeight;
+      if (!pixels || pixels > 12000000) throw new Error();
+      evidence = file;
+      photo.src = url;
+      url = null;
+      photo.hidden = $('remove').hidden = false;
+      state.textContent = 'Photo ready. Choose another to replace it.';
+      invalidate();
+    } catch {
+      if (current === fileRevision) state.textContent = 'Photo rejected. Choose a valid JPEG or PNG within the limits.';
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
+  }
+  for (const name of names) form.elements[name].addEventListener('input',invalidate);
+  $('take').onclick = () => $('camera').click();
+  $('choose').onclick = () => $('picker').click();
+  for (const source of ['camera','picker']) {
+    $(source).onchange = event => select(event.target.files[0]);
+  }
+  $('remove').onclick = clearPhoto;
+  window.addEventListener('pagehide',clearPhoto);
+  window.addEventListener('offline',() => {
+    invalidate();
+    if (!closed) message.textContent = 'Offline. Check the job and request a fresh estimate when connected.';
+  });
+  function edit() {
+    invalidate();
+    form.elements.final.focus();
+  }
+  $('edit').onclick = $('revise').onclick = edit;
+  review.oncancel = event => { event.preventDefault(); edit(); };
+  $('accept').onclick = () => {
+    if (!review.open || !estimate || !evidence || estimate.revision !== revision) return;
+    agreed = estimate;
+    review.close();
+    message.textContent = 'Readings agreed for ₹' + agreed.quote.amount + '. Job not submitted.';
+    $('revise').hidden = false;
+    $('revise').focus();
+  };
+  const money = value => typeof value === 'string' && /^\d{1,14}\.\d{2}$/.test(value);
+  function inr(value) {
+    const [rupees, paise] = value.split('.');
+    return '₹' + BigInt(rupees).toLocaleString('en-IN') + '.' + paise;
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (preview.disabled || closed || agreed) return;
+    invalidate();
+    const values = Object.fromEntries(names.map(name => [name,form.elements[name].value.trim()]));
+    for (const name of names) {
+      if (!valid(values[name])) return invalid(name,'Enter a non-negative number with up to six decimal places.');
+    }
+    const elapsed = units(values.final) - units(job.initial);
+    if (elapsed <= 0n) return invalid('final','Final meter must exceed the initial reading.');
+    if (units(values.idle) >= elapsed) return invalid('idle','Idle time must be less than elapsed hours.');
+    if (!units(values.acres)) return invalid('acres','Enter a positive area.');
+    if (!evidence) {
+      message.textContent = 'Select a valid field photo before review.';
+      $('take').focus();
+      return;
+    }
+    const current = revision;
+    preview.disabled = true;
+    message.textContent = 'Checking estimate…';
+    try {
+      const {code,data:q,fields:errors} = await request('/jobs/'+job.job+'/quote/',JSON.stringify(values));
+      if (current !== revision) return;
+      if ([404,409].includes(code)) {
+        closed = true;
+        clearPhoto();
+        message.textContent = 'Job unavailable or already closed. Refresh Work and contact dispatch.';
+        return;
+      }
+      if ([400,413,415,422].includes(code)) {
+        preview.disabled = false;
+        const name = names.find(key => typeof errors?.[key] === 'string');
+        if (name) return invalid(name,errors[name]);
+        message.textContent = 'The server rejected these readings. Check them and request a new estimate.';
+        return;
+      }
+      if (code !== 200 || q?.job !== job.job || !valid(q.quantity) || !units(q.quantity) ||
+          !['hour','acre'].includes(q.unit) || !money(q.rate) || !money(q.amount)) throw new Error();
+      estimate = {revision:current,values,quote:q,evidence};
+      fields.disabled = true;
+      preview.hidden = true;
+      message.textContent = '';
+      $('review-reference').textContent = 'Job #' + job.job + ' · Request #' + job.request;
+      $('readings').textContent = number(job.initial) + ' → ' + values.final;
+      $('excluded').textContent = values.idle + ' h';
+      $('area').textContent = values.acres;
+      $('quantity').textContent = number(q.quantity) + ' ' + q.unit + (units(q.quantity) === 1000000n ? '' : 's');
+      $('rate').textContent = inr(q.rate) + ' per ' + q.unit;
+      $('amount').textContent = inr(q.amount);
+      review.showModal();
+    } catch {
+      if (current !== revision) return;
+      invalidate();
+      message.textContent = 'Estimate unavailable. Check your connection and retry.';
+      preview.textContent = 'Retry estimate';
+    }
+  };
+}

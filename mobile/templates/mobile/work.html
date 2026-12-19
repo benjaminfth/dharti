@@ -15,7 +15,7 @@
   #schedule h2 { font-size:1.3rem; margin-bottom:4px }
   #schedule .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px }
   #schedule .tools input { flex:2 1 10rem }
-  #schedule .tools button { flex:1 }
+  #schedule .tools button { flex:1 0 6rem }
   #schedule button { scroll-margin-block:100px }
   #list-status { margin-bottom:12px }
 </style>
@@ -52,6 +52,7 @@
   </section>
 </template>
 {{ active_job|json_script:"active-job" }}
+{% include "mobile/record.html" %}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -89,7 +90,10 @@
       location.replace("{% url 'login' %}");
       throw new Error('Session unavailable');
     }
-    if (!response.ok) return {code:response.status};
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      return {code:response.status, fields:error?.fields};
+    }
     return {code:response.status, data:await response.json()};
   }
 
@@ -199,7 +203,14 @@
       status.textContent = 'Schedule unavailable. Refresh or contact dispatch.';
     }
   }
-  if (active) $('active').textContent = 'Work in progress. Check with dispatch before starting another job.';
+  {% include "mobile/record_script.html" %}
+  if (active) {
+    if (positiveId(active.job) && positiveId(active.request) && valid(active.initial)) {
+      mountRecord(active);
+    } else {
+      $('active').textContent = 'Running job details unavailable. Contact dispatch.';
+    }
+  }
   load();
 })();
 </script>

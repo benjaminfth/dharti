@@ -1,0 +1,78 @@
+<style>
+  #record { border-top:5px solid #155c43 }
+  #record fieldset { border:none; padding:0; margin:0; min-width:0 }
+  #record legend { font-weight:700; margin-top:16px }
+  #record .measure { display:flex; flex-wrap:wrap; gap:0 12px }
+  #record .measure label { flex:1 1 7rem; min-width:0 }
+  #record input[aria-invalid=true] { border:2px solid #a12323 }
+  #record .capture { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 }
+  #record .capture button { flex:1 1 7rem }
+  #record img { display:block; width:100%; max-height:180px; object-fit:contain; border-radius:8px }
+  #record hr { border:none; border-top:1px solid #d6e1d8; margin:18px 0 }
+  #record .help { font-size:.88rem }
+  #record dialog { width:min(94%,26rem); border:none; border-radius:12px; color:#142d25; padding:16px;
+    max-height:95dvh; overflow:auto; overflow-wrap:anywhere }
+  #record dialog::backdrop { background:#123f31 }
+  #record dialog h2 { margin-top:0 }
+  #record dl { margin:8px 0 }
+  #record dl div { display:flex; justify-content:space-between; flex-wrap:wrap;
+    gap:6px; padding:8px 0; border-bottom:1px solid #d6e1d8 }
+  #record dd { margin:0; font-weight:700 }
+  #record .amount { font-size:1.25rem; color:#155c43 }
+  #record #edit, #record #remove, #record #revise { width:100%; margin-top:10px }
+  #record button:disabled { opacity:.7 }
+</style>
+<template id="record-template">
+  <section id="record">
+    <div class="row"><strong id="job-id"></strong><span class="badge">Running</span></div>
+    <h2 id="job-label"></h2>
+    <p id="initial"></p>
+    <form autocomplete="off" novalidate>
+      <fieldset>
+        <label>Final meter (hours)
+          <input name="final" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
+        </label>
+        <div class="measure">
+          <label>Idle hours
+            <input name="idle" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
+          </label>
+          <label>Acres worked
+            <input name="acres" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
+          </label>
+        </div>
+        <p class="help">Include only excluded time in idle hours. Enter 0 if none.</p>
+        <p id="measurement-error" class="issue" role="alert"></p>
+        <hr>
+        <strong>Completed field photo</strong>
+        <p class="help">JPEG or PNG · Up to 5 MiB and 12 megapixels. Stays on this device during review.</p>
+        <div class="capture">
+          <input id="camera" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+          <input id="picker" type="file" accept="image/jpeg,image/png" hidden>
+          <button type="button" id="take">Take photo</button>
+          <button type="button" id="choose">Choose file</button>
+        </div>
+        <p id="photo-status" role="status"></p>
+        <img hidden alt="Selected field photo" id="photo">
+        <button hidden type="button" id="remove">Remove photo</button>
+      </fieldset>
+      <p id="quote-status" role="status"></p>
+      <button type="submit" id="preview" class="primary">Review estimate</button>
+      <button type="button" id="revise" hidden>Edit and review again</button>
+    </form>
+    <dialog aria-labelledby="review-heading" id="review">
+      <h2 id="review-heading">Farmer review</h2>
+      <p id="review-reference"></p>
+      <dl>
+        <div><dt>Meter (hours)</dt><dd id="readings"></dd></div>
+        <div><dt>Excluded idle time</dt><dd id="excluded"></dd></div>
+        <div><dt>Acres worked</dt><dd id="area"></dd></div>
+        <div><dt>Billable quantity</dt><dd id="quantity"></dd></div>
+        <div><dt>Rate</dt><dd id="rate"></dd></div>
+        <div class="amount"><dt>Estimate</dt><dd id="amount"></dd></div>
+      </dl>
+      <p>This is an estimate. No bill has been posted.</p>
+      <button type="button" id="accept" class="primary">I agree to these readings</button>
+      <button type="button" id="edit">Edit measurements</button>
+    </dialog>
+  </section>
+</template>
