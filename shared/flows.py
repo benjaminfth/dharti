@@ -47,4 +47,5 @@ def post_work(visit):
 
     terms = work_quote(initial=visit.initial, final=visit.final, idle=visit.idle,
                        acres=visit.acres, service=visit.request.service, rate=visit.request.rate)
-    Charge.objects.create(job=visit, **terms)
+    Charge.objects.create(job=visit, request=visit.request, machine=visit.machine,
+                          village=visit.request.plot.village, **terms)
