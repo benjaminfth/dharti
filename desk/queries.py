@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from .booking import earlier_requests
 from .bundles import unavailable
 from .models import Request, Resource, Slot, Farmer, Plot, Village
 
@@ -73,17 +74,31 @@ def dashboard_context(day):
         totals[key] = totals.get(key, 0) + 1
         ranks[pk] = totals[key]
     assignments = {}
+    bookings = {}
     slots = Slot.objects.filter(released=None, request__state="reserved",
                                 start__lt=midnight(day + timedelta(days=1)), end__gt=midnight(day))
     for slot in slots.select_related("request__farmer", "resource").order_by("start", "pk"):
         row = slot.request
+        bookings[row.pk] = row
         entry = assignments.setdefault(row.pk, {
             **intake(row), "name": row.farmer.name, "duration": row.duration,
             "travel": row.travel, "tool_type": row.tool_type, "codes": {},
             "start": slot.start + timedelta(minutes=row.travel),
         })
         entry["codes"][slot.resource.kind] = slot.resource_id
+    for pk, entry in assignments.items():
+        row = bookings[pk]
+        start = entry["start"]
+        entry["earlier"] = [
+            f"#{other} · {reason or 'fits this time now'}"
+            for other, reason in earlier_requests(
+                row, start, list(entry["codes"].values()), start - timedelta(minutes=row.travel),
+                start + timedelta(minutes=row.duration))
+        ]
+    overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
+                                  end__lte=timezone.now()).order_by("request_id")
     return {
+        "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
         "assignments": list(assignments.values()),
         "villages": list(Village.objects.order_by("name").values("id", "name", "district", "factor")),
         "day": day,

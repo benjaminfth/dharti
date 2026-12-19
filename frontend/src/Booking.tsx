@@ -51,11 +51,16 @@ export function Booking({row,items,move}:{row:Intake,items:Resource[],move?:Assi
 }
 
 export function Reservations({items}:{items:Resource[]}){
-  if(!context.assignments.length)return null
+  if(!context.assignments.length&&!context.overruns.length)return null
   return <section className="panel assignments">
+    {context.overruns.map(id=><p role="alert" key={id}>Request #{id} is past its slot. Check the active work before handoff.</p>)}
     <h2>Reservations <span className="count">{context.assignments.length}</span></h2>
     {context.assignments.map(r=><details key={r.id}>
       <summary>#{r.id} · {r.name} · {r.service} · {shortDate(r.start)} {clock(r.start)} · Move or cancel</summary>
+      {!!r.earlier.length && <details>
+        <summary>Earlier requests at this time · current check ({r.earlier.length})</summary>
+        {r.earlier.map(reason=><small key={reason}>{reason}</small>)}
+      </details>}
       <Booking row={r} move={r} items={items}/>
     </details>)}
   </section>

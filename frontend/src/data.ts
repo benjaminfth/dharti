@@ -28,9 +28,10 @@ export interface Schedule {
 }
 
 export type Plan = {duration:number,travel:number,tool_type:string|null}
-export type Assignment = Intake & Plan & {codes:Record<string,number>,start:string,name:string}
+export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,number>,start:string,name:string}
 
 interface Context {
+  overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
   username:string

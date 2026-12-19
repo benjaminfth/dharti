@@ -1,5 +1,8 @@
 from datetime import timedelta
 
+from django.utils import timezone
+
+from desk.queries import dashboard_context
 from desk.models import Notice, Request, Slot
 from .dispatch import DispatchCase
 
@@ -34,3 +37,13 @@ class MoveTests(DispatchCase):
         Slot.objects.create(start=self.start + timedelta(hours=2), end=self.row.latest,
                             resource_id=26, reason="leave")
         self.assertEqual(self.post(path, data).status_code, 200)
+        board = dashboard_context(timezone.localdate(self.start))
+        self.assertIn("longer slot conflicts", board["assignments"][0]["earlier"][0])
+
+    def test_overrun_alert(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.reserve().status_code, 200)
+        Request.objects.filter(pk=41).update(state="running")
+        Slot.objects.filter(request_id=41).update(
+            start=timezone.now() - timedelta(hours=5), end=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(dashboard_context(timezone.localdate())["overruns"], [41])
