@@ -6,9 +6,10 @@ import './billing.css'
 
 type Page<T> = {items: T[], page: number, has_more: boolean}
 type Receivable = {farmer: number, name: string, village: string, due: string, credit: string}
-type Collection = {id: number, job: number, farmer: number, due: string}
+type Checkout = {id:number, state:string, order_id:string, amount:number}
+type Collection = {checkout?:Checkout, blocked?:boolean,id: number, job: number, farmer: number, due: string}
 export type BillingData = ({kind: 'bills'} & Page<Receivable>)
-  | ({kind: 'collections'} & Page<Collection>)
+  | ({kind: 'collections', test_key?:string} & Page<Collection>)
   | {kind: 'statement', statement: StatementData}
 
 function PaymentForm({item}: {item: Collection}) {
@@ -97,10 +98,69 @@ export function Billing({data}: {data: BillingData}) {
         </article>) : data.items.map(item=><article className="billing-row" key={item.id}>
           <h2>Bill #{item.id} · {inr(item.due)} due</h2>
           <p>Job #{item.job}{!operator && <> · <a href={`/farmers/${item.farmer}/bill/`}>Farmer statement</a></>}</p>
-          <PaymentForm item={item}/>
+          {item.blocked || item.checkout ? <p>Collection held pending checkout verification.</p> : <PaymentForm item={item}/>}
+          {!operator && data.test_key && <CheckoutButton item={item} publicKey={data.test_key}/>}
         </article>)}
         <Pagination page={data.page} more={data.has_more}/>
       </>}
     </main>
+  </div>
+}
+
+
+type RazorpayInstance = {open:()=>void}
+declare global {
+  interface Window {
+    Razorpay?: new (options:Record<string,unknown>) => RazorpayInstance
+  }
+}
+let checkoutScript:Promise<void>|undefined
+function loadCheckout() {
+  if (!checkoutScript) checkoutScript = new Promise<void>((resolve,reject)=>{
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.onload = ()=>resolve()
+    script.onerror = ()=>{checkoutScript=undefined;reject(new Error('Checkout could not load.'))}
+    document.head.append(script)
+  })
+  return checkoutScript
+}
+function CheckoutButton({item,publicKey}:{item:Collection,publicKey:string}) {
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [retry,setRetry]=useState<null|(()=>Promise<unknown>)>(null)
+  async function verify(command:()=>Promise<unknown>) {
+    setBusy(true)
+    try {await command();location.reload()}
+    catch {setRetry(()=>command);setError('Verification pending. Retry verification or ask the desk to reconcile.');setBusy(false)}
+  }
+  async function open() {
+    setBusy(true)
+    setError('')
+    try {
+      await loadCheckout()
+      if (!window.Razorpay || !item.checkout) throw new Error('Reload checkout state.')
+      new window.Razorpay({
+        key:publicKey,order_id:item.checkout.order_id,amount:item.checkout.amount,currency:'INR',
+        name:'Dharti Test',description:'Simulated hire collection',
+        handler:(response:unknown)=>void verify(jsonCommand('/attempts/'+item.checkout!.id+'/verify/',response)),
+        modal:{ondismiss:()=>{setError('Checkout dismissed. Reconcile before another collection.');setBusy(false)}}
+      }).open()
+    } catch {setError('Checkout unavailable. Refresh or ask the desk to reconcile.');setBusy(false)}
+  }
+  async function reserve(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    const amount=new FormData(event.currentTarget).get('checkout_amount')
+    const command=jsonCommand('/charges/'+item.id+'/order/',{amount})
+    try {await command();location.reload()}
+    catch {setRetry(()=>command);setError('Order outcome unknown. Retry the same request or refresh.');setBusy(false)}
+  }
+  return <div>
+    {item.checkout ? item.checkout.state==='ready' && <button className="outline" disabled={busy} onClick={()=>void open()}>Open Razorpay Test</button>
+      : <form onSubmit={reserve}><label>Test checkout amount (₹) <input name="checkout_amount" required pattern="[0-9]+[.][0-9]{2}" disabled={busy || !!retry}/></label>
+        <button className="outline" disabled={busy || !!retry}>Prepare test checkout</button></form>}
+    {error && <p role="alert">{error}</p>}
+    {retry && <button className="outline" disabled={busy} onClick={()=>void verify(retry)}>Retry</button>}
   </div>
 }

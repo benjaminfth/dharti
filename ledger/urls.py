@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import views, checkout_views
 
 urlpatterns = [
+    path("charges/<int:id>/order/", checkout_views.order),
+    path("attempts/<int:id>/verify/", checkout_views.verify),
     path("bills/", views.bills, name="bills"),
     path("api/bills/", views.bills, {"api": True}),
     path("farmers/<int:id>/bill/", views.statement, name="farmer-bill"),
