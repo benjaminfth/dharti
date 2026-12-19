@@ -10,12 +10,14 @@ import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
 import './styles.css'
+import {Statement} from './Statement'
 
 const board = '/board/?day='+day
 const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
+  statement:['Sample statement',ClipboardList],
 }
 const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
 
@@ -131,7 +133,7 @@ function App(){
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
-  const dated=page!=='requests' && page!=='callbacks'
+  const dated=!['requests','callbacks','statement'].includes(page)
   const title=context.owner?'Owner overview':pages[page][0]
   useEffect(()=>{document.title=title+' · Dharti'},[title])
   return <div className={drawer.open?'shell showing':'shell'}>
@@ -161,7 +163,7 @@ function App(){
           </div>
       </header>
       <main>
-        {dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
+        {page==='statement' ? <Statement/> : dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
       </main>
     </div>
   </div>
