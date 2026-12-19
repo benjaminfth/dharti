@@ -83,3 +83,19 @@ class SettingsTests(DispatchCase):
         plot = Plot.objects.get(pk=1)
         self.assertEqual(self.post(path+"1/", {"version": 1, "factor": "0.50"}).status_code, 200)
         self.assertEqual(Plot.objects.get(pk=1).acres, plot.acres)
+
+    def test_new_rates_only(self):
+        from desk.models import Request
+        path = "/settings/business/"
+        data = self.client.get("/api/settings/").json()["business"]
+        self.assertEqual(self.post(path, {**data, "rotavator": "0.00"}).status_code, 422)
+        self.assertEqual(self.post(path, {**data, "rotavator": "1250.00"}).status_code, 200)
+        self.assertEqual(self.post(path, data).status_code, 409)
+        pk = self.post("/leads/", {"channel": "call", "phone": self.row.phone}).json()["id"]
+        payload = {"version": 1, "farmer": self.row.farmer_id, "plot": self.row.plot_id,
+                   "crop": "soybean", "service": "rotavator", "desired": self.start.isoformat(),
+                   "latest": self.row.latest.isoformat(), "duration": 120, "travel": 30}
+        self.assertEqual(self.post(f"/requests/{pk}/queue/", payload).status_code, 200)
+        self.assertEqual(Request.objects.get(pk=pk).rate, 1250)
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.rate, 1000)

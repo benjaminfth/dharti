@@ -5,7 +5,7 @@ from shared.commands import check_version
 from shared.errors import Problem
 from .commands import invalid
 from .employees import protect_work
-from .models import Employee, Resource, SERVICES, Village
+from .models import Business, Employee, Resource, SERVICES, Village
 
 
 def equipment():
@@ -62,3 +62,35 @@ def save_village(actor, pk, data):
     village.factor = Decimal(factor) if factor else None
     village.save()
     return village.pk, "saved"
+
+
+STANDARD = ("rotavator", "drill", "combine", "tool")
+
+
+def business():
+    return Business.objects.filter(pk=1).first() or Business(pk=1)
+
+
+def terms():
+    row = business()
+    return {"name": row.name, "phone": row.phone, "version": row.version,
+            **{key: str(getattr(row, key)) for key in STANDARD}}
+
+
+def update_business(actor, pk, data):
+    row = business()
+    check_version(row, data["version"])
+    if len(data["name"]) > 150:
+        invalid("name")
+    if data["phone"] and not re.fullmatch(r"\+91[0-9]{10}", data["phone"]):
+        invalid("phone")
+    row.name = data["name"]
+    row.phone = data["phone"]
+    for key in STANDARD:
+        amount = data[key]
+        if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", amount) or Decimal(amount) <= 0:
+            raise Problem(422, "invalid_measurement", "Rates must be positive with two decimal places.")
+        setattr(row, key, Decimal(amount))
+    row.version += 1
+    row.save()
+    return row.pk, "updated"

@@ -220,3 +220,19 @@ class Employee(Record):
     temporary = models.BooleanField(default=True)
     version = models.PositiveIntegerField(default=1)
     session_generation = models.PositiveIntegerField(default=0)
+
+
+class Business(Record):
+    name = models.CharField(max_length=150, default="Dharti Agri Rentals")
+    phone = models.CharField(max_length=13, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    rotavator = models.DecimalField(max_digits=16, decimal_places=2, default="1000.00")
+    drill = models.DecimalField(max_digits=16, decimal_places=2, default="900.00")
+    combine = models.DecimalField(max_digits=16, decimal_places=2, default="2000.00")
+    tool = models.DecimalField(max_digits=16, decimal_places=2, default="300.00")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1, rotavator__gt=0, drill__gt=0,
+                                               combine__gt=0, tool__gt=0), name="single_business_rates")
+        ]

@@ -9,11 +9,12 @@ const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
 type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
-type Snapshot={villages?:{id:number,name:string,district:string,factor:string,version:number}[];
+type Snapshot={business?:{name:string,phone:string,version:number,rotavator:string,drill:string,combine:string,tool:string};
+  villages?:{id:number,name:string,district:string,factor:string,version:number}[];
   resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
   operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
   employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees',villages:'Villages',resources:'Equipment',leave:'Leave'}
+const sections:Record<string,string>={employees:'Employees',business:'Business',villages:'Villages',resources:'Equipment',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -133,6 +134,21 @@ function Villages({rows}:{rows:NonNullable<Snapshot['villages']>}){
   </>
 }
 
+function Business({info}:{info:NonNullable<Snapshot['business']>}){
+  const rate=(key:'rotavator'|'drill'|'combine'|'tool',text:string)=>
+    <label>{text}<input name={key} required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" defaultValue={info[key]}/></label>
+  return <section className="panel">
+    <div className="panelHeading"><h2>{info.name}</h2></div>
+    <p>New requests use these rates when they enter the queue. Existing requests keep their agreed prices. Set reaper rates individually.</p>
+    <Command path="/settings/business/" values={{version:info.version}} action="Save business settings">
+      <label>Business name<input name="name" maxLength={150} required defaultValue={info.name}/></label>
+      <label>Contact phone<input name="phone" type="tel" placeholder="+91 and 10 digits" defaultValue={info.phone}/></label>
+      {rate('rotavator','Rotavator · ₹/hour')}{rate('drill','Seed drill · ₹/acre')}
+      {rate('combine','Combine · ₹/acre')}{rate('tool','Tool · ₹/day')}
+    </Command>
+  </section>
+}
+
 export function Settings(){
   const [section,show]=useState(location.hash.slice(1))
   const [page,go]=useState(1)
@@ -151,6 +167,7 @@ export function Settings(){
     {current==='leave' && <Leave data={data}/>}
     {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
     {current==='villages' && data.villages && <Villages rows={data.villages}/>}
+    {current==='business' && data.business && <Business info={data.business}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>
 }

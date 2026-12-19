@@ -7,7 +7,7 @@ from .bundles import interval
 from .commands import invalid, timestamp
 from .models import Farmer, Plot, Request, Village, SERVICES
 
-RATES = {"rotavator": "1000.00", "drill": "900.00", "combine": "2000.00", "tool": "300.00"}
+from .catalog import business
 
 
 def find(model, pk):
@@ -92,7 +92,7 @@ def queue(row, data):
     elif "rate" in data:
         invalid("rate")
     else:
-        row.rate = Decimal(RATES[row.service])
+        row.rate = Decimal(getattr(business(), row.service))
     row.desired, row.latest = timestamp(data["desired"]), timestamp(data["latest"])
     row.travel, row.duration = data["travel"], data["duration"]
     interval(row, row.desired)

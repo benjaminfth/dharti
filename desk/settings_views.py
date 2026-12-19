@@ -11,6 +11,7 @@ from .employees import create_employee, employees, edit_employee
 from .roster import book_leave, release_leave, roster
 from .catalog import activate_unit, equipment, register_unit
 from .catalog import save_village, villages
+from .catalog import terms, update_business
 from .views import dashboard, filters
 
 
@@ -29,6 +30,7 @@ def settings_data(request):
     if role == "O":
         result["resources"] = equipment()
         result["villages"] = villages()
+        result["business"] = terms()
         result["employees"] = list(employees())
     return JsonResponse(result)
 
@@ -78,5 +80,6 @@ urlpatterns = [
     change("resources/<int:id>/", activate_unit, "version active"),
     change("villages/", save_village, "district name factor"),
     change("villages/<int:id>/", save_village, "version factor"),
+    change("business/", update_business, "version name phone rotavator drill combine tool"),
     change("employees/", create_employee, "username name code phone role password"),
 ]
