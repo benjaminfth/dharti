@@ -6,7 +6,7 @@ SVGs use editable text and paths. Mermaid sources describe the same relationship
 |---|---|---|
 | Who exchanges information with Dharti | [SVG](system-context.svg) | [Mermaid](system-context.mmd) |
 | One origin, two ways to work | [SVG](unified-system-architecture.svg) | [Mermaid](unified-system-architecture.mmd) |
-| Operator workspace | [SVG](mobile-architecture.svg) | [Mermaid](mobile-architecture.mmd) |
+| Developer 3 · Operator workspace | [SVG](mobile-architecture.svg) | [Mermaid](mobile-architecture.mmd) |
 | Dependency direction inside Django | [SVG](backend-modules.svg) | [Mermaid](backend-modules.mmd) |
 | Three owners and one integration gate | [SVG](developer-ownership.svg) | [Mermaid](developer-ownership.mmd) |
 | Demo deployment and network dependencies | [SVG](deployment.svg) | [Mermaid](deployment.mmd) |

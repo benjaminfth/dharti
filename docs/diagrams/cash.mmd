@@ -1,8 +1,8 @@
 sequenceDiagram
-  participant P0 as Operator
-  participant P1 as Ledger
+  participant P0 as C · Operator PWA
+  participant P1 as B · Ledger
   participant P2 as PostgreSQL
-  participant P3 as Desk
+  participant P3 as B · Bills
   P0->>P1: Cash against own line
   P1->>P2: Gate and recheck due
   P2->>P1: Receipt and event committed

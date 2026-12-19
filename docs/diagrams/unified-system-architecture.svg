@@ -6,15 +6,15 @@
 <rect x="35" y="111" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
 <text x="55" y="160" fill="#456259" font-size="14" text-anchor="start" font-weight="700">PRESENTATION</text>
 <rect x="227.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="450" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">ERP desktop </text>
+<text x="450" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A + B · Desktop </text>
 <text x="450" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Dispatch and accounts</text>
 <rect x="697.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="920" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Operator PWA </text>
+<text x="920" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">C · Operator PWA </text>
 <text x="920" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Work and Cash</text>
 <rect x="35" y="237" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
 <text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">ACCESS</text>
 <rect x="227.0" y="248" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Django views </text>
+<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A + B · Django views </text>
 <text x="685" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Session, CSRF and scoped lookup</text>
 <path d="M450 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <path d="M920 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
@@ -27,15 +27,15 @@
 <rect x="35" y="489" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
 <text x="55" y="538" fill="#456259" font-size="14" text-anchor="start" font-weight="700">DOMAIN</text>
 <rect x="226.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="371" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Desk </text>
+<text x="371" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Desk </text>
 <text x="371" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">FIFO and bundles</text>
 <path d="M685 438 L371 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="540.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Field </text>
+<text x="685" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Field </text>
 <text x="685" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Signed visits</text>
 <path d="M685 438 L685 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="853.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="998" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Ledger </text>
+<text x="998" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Ledger </text>
 <text x="998" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Decimal pricing</text>
 <path d="M685 438 L998 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="35" y="615" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>

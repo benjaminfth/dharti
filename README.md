@@ -1,6 +1,6 @@
 # Dharti Agri Rentals · 24-hour build plan
 
-**Decision requested** — approve an online operator PWA sharing a Django modular monolith, PostgreSQL, three vertical owners, live Hindi WhatsApp Sandbox messages and Razorpay Test Mode. This repository contains planning documents only. No app, running deployment, credentials or completed provider tests are included.
+**Decision requested** — approve an online operator PWA sharing a Django modular monolith, PostgreSQL, two server and desktop developers and one dedicated mobile developer, live Hindi WhatsApp Sandbox messages and Razorpay Test Mode. This repository contains planning documents only. No app, running deployment, credentials or completed provider tests are included.
 
 The most valuable proof is one farmer’s story. Recover a missed call, reserve scarce resources fairly, show the real phone confirmation, record four meter hours with one stuck hour, and explain a ₹3,000 bill and ₹1,500 remaining balance. Tool and harvest side cases stay in the backlog. The standalone original brief is absent here. Check the six-scene requirements transcription against it before approval.
 
@@ -15,22 +15,21 @@ The most valuable proof is one farmer’s story. Recover a missed call, reserve 
 
 | Owner | Assignment | Start after approval |
 |---|---|---|
-| A | Intake, fair dispatch, messaging, shared contracts | [Tickets](tasks/developer-1.md) · [Prompt](prompts/developer-1.md) |
-| B | Mobile execution, tools, fleet, visual shell and release | [Tickets](tasks/developer-2.md) · [Prompt](prompts/developer-2.md) |
-| C | Statements, test checkout, owner insights and pitch | [Tickets](tasks/developer-3.md) · [Prompt](prompts/developer-3.md) |
+| A | Desk, shared web, auth, infrastructure and contracts | [Tickets](tasks/developer-1.md) · [Prompt](prompts/developer-1.md) |
+| B | Field and ledger APIs, database, billing web and test checkout | [Tickets](tasks/developer-2.md) · [Prompt](prompts/developer-2.md) |
+| C | All operator PWA design, development, testing and distribution | [Tickets](tasks/developer-3.md) · [Prompt](prompts/developer-3.md) |
 
 ## Feasibility review · decision pending
 
-| Before | Proposed |
+Developer 3 starts immediately after approval using the [mock data and interface pack](docs/mobile-contract-fixtures.md). A serves named sessions and B serves scoped data. Developer 3 owns every mobile template, client call and device check. One Django release and PostgreSQL database remain authoritative.
+
+| Previous plan | Revised plan |
 |---|---|
-| Responsive operator form and generic phone menu | Online PWA with Work and Cash, optional home-screen install |
-| Estimate required without a preview route | One additive read-only quote, same ledger pricing and finish transaction |
-| Test client acceptable at H6 | Real phone and desk refresh target at H6 |
-| 42.5 focused hours targeting all P1 | 33.5 core, 35 maximum with install and fuel. [57.5–59 active hours](docs/developer-ownership.md) including review and release |
+| Mobile work split across three domains | Exclusive mobile ownership under mobile/ |
+| H6 signed bill | H6 reservation and start, H9 signed bill |
+| 33.5 focused hours | 42.5 focused, 61.5 including review and release through rehearsal |
 
-A separate binary is unjustified. The browser supports the required file and assent workflow. A hybrid shell adds origin and build work without a required capability. Three experienced developers can plausibly demonstrate the reduced path in 24 hours with prepared accounts. Delivering all six scenes is unrealistic. B has little margin early, especially if hosting fails. H6 depends on A’s auth and schema, B’s phone form and C’s quote and posting. Both layouts use identical services and one database. Preview requires no persistence. The contract is a design proposal awaiting executable verification.
-
-The operator can demonstrate seeded work independently against a running server. The last eight hours protect QA, deployment, rehearsal and contingency. Cut fuel, then installation, before reducing core proof. Deferred work includes tool custody, breakdown and reaper automation, group holds, workshop stock, detailed reports, exports, reminders and commitments. See [scope](docs/scope.md).
+The smaller team on server work makes B the bottleneck. A separate native app or six complete scenes would exceed the budget. Keep browser delivery, drop fuel and dashboard work, combine village totals with Bills and protect the [mandatory workflow](docs/scope.md). Seven hours after server freeze cover release, rehearsal and contingency. Hosting, credentials and actual device behaviour remain unverified.
 
 | Planning assessment | /10 | Main constraint |
 |---|---|---|
@@ -41,4 +40,4 @@ The operator can demonstrate seeded work independently against a running server.
 | Business correctness | 7 | Atomic posting, pending local policy decisions and manual recovery |
 | Competitiveness | 7 | Measurable handoff and test payment, reduced scene coverage |
 
-**Next decision** — confirm brief, billing assumptions, supported handset, sandbox consent, test accounts and host. Approve ADR 05, v1.1 and scope before implementation. Then freeze H1, authenticate H3, prove the H6 round trip, verify providers H10, review P0 H12, freeze H16, lock H20 and rehearse by H22. [Execution plan](docs/24-hour-roadmap.md).
+**Next decision** — confirm brief, billing assumptions, supported handset, sandbox consent, test accounts and host. Approve ADRs 05–06, v1.1 and scope before implementation. Then freeze H1, authenticate H3, prove the H6 round trip, sign and bill H9, verify providers and freeze mobile H14, review core H15, freeze server H17, lock H20 and rehearse by H22. [Execution plan](docs/24-hour-roadmap.md).

@@ -1,60 +1,44 @@
-# Scope and effort
+# Commitment after exclusive mobile assignment
 
-**Minimum demoable at H6** is a seeded reservation through an assigned signed job into one real charge. Use the real phone form and a desk command from an authenticated test client if the board is unfinished. Record any emulation as a miss. This proves integration, not readiness to present.
+The [requirements](requirements.md) retain the full problem scope. Commit R01–03, R05–08, R10–12, R22–23 and R29–34. Keep manual UPI with reference, simulated operator cash, verified Razorpay Test, live authorised Hindi confirmation, recoverable replay and village reconciliation. Wage accrual stays in posting. No real money.
 
-**P0 MVP by H12** is manual intake, plot reuse, fair conflict-free dispatch, actual Hindi delivery, field evidence, correct hire charge, printed statement, partial cash and UPI, Razorpay test capture and village balance with access and replay controls. Provider failure means a degraded demo.
+Use a single intake form, day grid with labelled intervals, shared printable bill and grouped village totals on Bills. Use seeded resources and plain lists. H6 proves web command → phone start, H9 proves signed visit → desk bill. H15 core review precedes H17 server freeze.
 
-**H12–16** is for catching up, hardening and at most B14 then B08 if P0 is green. The rest of P1 stays deferred, including groups, holds, recovery, reaper, tools, workshop, reminders, wage settlement, commitments, detailed analytics and export. Keep gross wage accrual in C05. Do not claim full harvest coverage.
+## Focused estimates
 
-**P2 only with spare time.** R35 next free bundle suggestion, high impact, medium feasibility and risk, 90 minutes A, compelling clash recovery. R36 contribution drill-down, medium impact and risk, high feasibility, 60 minutes C, explains idle versus loss. **P3** R37 offline photo sync, high risk, 8–16+ hours B, excluded. Also exclude transcription, autonomous allocation, general ledger, vendor procurement, farmer portal and other work outside the brief.
+Medium and high complexity reflect integration and integrity risk. Ticket details and prerequisites live in the [three backlogs](developer-ownership.md). These IDs replace the previous allocation.
 
-### Effort by feature
-
-Estimates are optimistic focused person-minutes for small vertical slices, not elapsed commitments. Split rows combine to deliver complex features. Cross-owner reviews and deployment rehearsals have additional calendar space.
-
-| Ticket | Feature | Minutes | Complexity |
+| ID | Feature | Minutes | Complexity |
 |---|---|---|---|
-| A01 | Freeze contracts and check WhatsApp | 60 | Medium |
-| A02 | Bootstrap shared runtime | 90 | High |
-| A03 | Desk migrations and seed | 60 | Medium |
-| A04 | Bundle validator | 60 | High |
-| A05 | Wire first full transaction | 60 | High |
-| A06 | Inbox and queue form | 90 | Medium |
-| A07 | Deliver Hindi notice | 90 | High |
-| A08 | Board and rain moves | 90 | High |
-| A09 | Deals and holds | 60 | Medium |
-| A10 | Recovery and reaper | 60 | Medium |
-| A11 | Guard and replay audit | 60 | Medium |
-| A12 | Communications sweep | 60 | Medium |
-| B01 | Phone and host reconnaissance | 60 | Medium |
-| B02 | Field services and forms | 90 | Medium |
-| B03 | Deploy early shell | 60 | Medium |
-| B04 | Field migration and assigned start | 60 | Medium |
-| B05 | Sign visit | 60 | Medium |
-| B06 | Phone work card | 90 | Medium |
-| B07 | Field integration tests | 60 | Medium |
-| B08 | Fuel receipts | 60 | Medium |
-| B09 | Counter custody | 90 | High |
-| B10 | Fault queue | 90 | High |
-| B11 | Maintenance and stock | 90 | Medium |
-| B12 | Deployment recovery | 60 | Medium |
-| C01 | Razorpay readiness | 60 | Medium |
-| C02 | Quote engine | 90 | Medium |
-| C03 | Statement prototype | 60 | Medium |
-| C04 | Checkout adapter | 60 | High |
-| C05 | Posting migration and hook | 60 | High |
-| C06 | Collections and bill | 90 | Medium |
-| C07 | Test checkout UI | 90 | High |
-| C08 | Credit and village totals | 60 | Medium |
-| C09 | Tool and wage postings | 60 | High |
-| C10 | Owner dashboard | 90 | High |
-| C11 | Reminders and obligations | 60 | Medium |
-| C12 | Collection safety review | 60 | Medium |
-| A13 | Session lifecycle and quote wiring | 30 | Medium |
-| B13 | Preview endpoint and retry states | 90 | High |
-| B14 | Install manifest and icons | 30 | Low |
-| C13 | Quote contract and mobile cash controls | 60 | Medium |
+| A01 | Contract and access | 60 | M |
+| A02 | Runtime and authentication | 120 | H |
+| A03 | Desk schema and seed | 60 | H |
+| A04 | Reservation and start flow | 120 | H |
+| A05 | Shared posting flow | 60 | H |
+| A06 | Desktop base and host | 90 | M |
+| A07 | Intake and conversions | 90 | M |
+| A08 | Board and moves | 90 | H |
+| A09 | Hindi confirmation | 120 | H |
+| A10 | Integrity and release checks | 60 | H |
+| B01 | Field and ledger contracts | 60 | M |
+| B02 | Field schema and validation | 120 | H |
+| B03 | Work and start | 120 | H |
+| B04 | Quote and ledger migration | 90 | H |
+| B05 | Finish and posting | 90 | H |
+| B06 | Cash and statements | 120 | H |
+| B07 | Test checkout | 150 | H |
+| B08 | Credit and village totals | 60 | M |
+| B09 | Reconciliation and races | 90 | H |
+| C01 | Mock workspace and screen design | 60 | M |
+| C02 | Mobile shell and auth client | 120 | H |
+| C03 | Work and start | 120 | M |
+| C04 | Capture and review | 120 | H |
+| C05 | Finish and refresh | 60 | H |
+| C06 | Cash screen | 90 | H |
+| C07 | Recovery and privacy | 90 | H |
+| C08 | Device and accessibility tests | 60 | M |
+| C09 | Distribution candidate | 60 | M |
 
-### Cut order
+## Cuts
 
-Estimates above include backlog. Budget only P0 plus conditional B14 and B08 per [ownership](developer-ownership.md). Drop fuel first, then install shortcut. Use plain role-specific forms and print styles. At H14 freeze the last safe path if still behind. Disclose any unmet requirement, including live messaging or test capture. Never weaken permission, evidence, booking, replay or financial checks.
+Remove fuel from the sprint. Keep group deals, holds, counter, workshop, breakdown recovery, reaper, reminders, wage settlement, EMI, subsidy, dashboards, exports and all P2/P3 work in the requirements backlog. Deferred API operations and tables remain planning references. Do not enable partially wired routes. Skip their seed data and screens. If late, drop install polish and use the browser tab, then simplify desktop styling and use print CSS. Preserve all P0 gates. If still red, present only the last verified path and list missing IDs and provider outcomes.

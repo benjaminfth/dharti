@@ -45,3 +45,7 @@ Approve P0 first. Treat P1 as a ranked queue with visible omissions if time slip
 ## ADR 05 · Online operator PWA and one preview operation · proposed
 
 Use the same Django origin, a focused operator layout and an installable manifest. No worker or durable drafts. A pure preview POST keeps measurements out of URLs and pricing in ledger before assent. Retain existing finish inputs and all web consumers. See [comparison and implementation boundaries](mobile-architecture.md) and [protocol](mobile-integration.md). Reconsider native delivery only with evidence of mandatory managed distribution, persistent offline capture or unavailable hardware access.
+
+## ADR 06 · Dedicated mobile ownership · proposed
+
+Developer 3 exclusively owns the PWA from architecture through distribution. A and B retain all desktop, server, data and infrastructure work. Keep desk, field and ledger separate even though B owns two modules. Isolate mobile templates and static files, freeze HTML context alongside wire examples and use an optional login presentation hint. Avoid a second API and client-side business rules. The cost is more work on B’s critical path. [Capacity](developer-ownership.md) and [scope](scope.md) set the cut line.

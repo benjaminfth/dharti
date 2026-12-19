@@ -6,15 +6,15 @@
 <rect x="35" y="111" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
 <text x="55" y="160" fill="#456259" font-size="14" text-anchor="start" font-weight="700">CLIENTS</text>
 <rect x="227.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="450" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Phone </text>
+<text x="450" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">C · Phone </text>
 <text x="450" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Browser or installed</text>
 <rect x="697.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="920" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Laptop </text>
+<text x="920" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A + B · Desktop </text>
 <text x="920" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Desk and test checkout</text>
 <rect x="35" y="237" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
 <text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">NETWORK</text>
 <rect x="227.0" y="248" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="450" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Approved HTTPS origin </text>
+<text x="450" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Approved HTTPS origin </text>
 <text x="450" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">One release and static assets</text>
 <path d="M450 186 L450 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <path d="M920 186 L450 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>

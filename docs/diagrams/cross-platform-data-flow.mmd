@@ -1,8 +1,8 @@
 sequenceDiagram
-  participant P0 as Desk
-  participant P1 as Django
+  participant P0 as A · Desk
+  participant P1 as A + B · Django
   participant P2 as PostgreSQL
-  participant P3 as Phone
+  participant P3 as C · Phone
   P0->>P1: Reserve bundle
   P1->>P2: Commit slots and notice
   P3->>P1: Refresh Work

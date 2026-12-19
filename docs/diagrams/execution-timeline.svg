@@ -11,16 +11,14 @@
 <path d="M338 149 L338 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
 <text x="452" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">6</text>
 <path d="M452 149 L452 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
-<text x="528" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">8</text>
-<path d="M528 149 L528 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
-<text x="604" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">10</text>
-<path d="M604 149 L604 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
-<text x="680" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">12</text>
-<path d="M680 149 L680 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="566" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">9</text>
+<path d="M566 149 L566 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="642" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">11</text>
+<path d="M642 149 L642 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
 <text x="756" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">14</text>
 <path d="M756 149 L756 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
-<text x="832" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">16</text>
-<path d="M832 149 L832 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="870" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">17</text>
+<path d="M870 149 L870 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
 <text x="908" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">18</text>
 <path d="M908 149 L908 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
 <text x="984" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">20</text>
@@ -29,27 +27,27 @@
 <path d="M1060 149 L1060 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
 <text x="1136" y="134" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">24</text>
 <path d="M1136 149 L1136 633" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
-<text x="40" y="177" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Contract + form</text>
+<text x="40" y="177" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Contract + mock</text>
 <rect x="224" y="155" width="38" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="220" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Scaffold + auth</text>
+<text x="40" y="220" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Login</text>
 <rect x="262" y="198" width="76" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="263" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Visit to bill</text>
+<text x="40" y="263" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Assigned start</text>
 <rect x="338" y="241" width="114" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="306" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">A   Desk</text>
-<rect x="452" y="284" width="228" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="349" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">B   Phone</text>
-<rect x="452" y="327" width="228" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="392" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">C   Ledger</text>
-<rect x="452" y="370" width="228" height="30" fill="#155C43" stroke="none" rx="6"/>
-<text x="40" y="435" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Fixes + freeze</text>
-<rect x="680" y="413" width="152" height="30" fill="#326379" stroke="none" rx="6"/>
-<text x="40" y="478" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">QA + build</text>
-<rect x="832" y="456" width="76" height="30" fill="#326379" stroke="none" rx="6"/>
-<text x="40" y="521" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Deploy + lock</text>
+<text x="40" y="306" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Signed bill</text>
+<rect x="452" y="284" width="114" height="30" fill="#155C43" stroke="none" rx="6"/>
+<text x="40" y="349" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">A   Desk + host</text>
+<rect x="452" y="327" width="418" height="30" fill="#155C43" stroke="none" rx="6"/>
+<text x="40" y="392" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">B   Ledger + web</text>
+<rect x="452" y="370" width="418" height="30" fill="#155C43" stroke="none" rx="6"/>
+<text x="40" y="435" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">C   Phone + QA</text>
+<rect x="452" y="413" width="304" height="30" fill="#326379" stroke="none" rx="6"/>
+<text x="40" y="478" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Final build</text>
+<rect x="870" y="456" width="38" height="30" fill="#326379" stroke="none" rx="6"/>
+<text x="40" y="521" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Deployment</text>
 <rect x="908" y="499" width="76" height="30" fill="#326379" stroke="none" rx="6"/>
 <text x="40" y="564" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Rehearsals</text>
 <rect x="984" y="542" width="76" height="30" fill="#326379" stroke="none" rx="6"/>
 <text x="40" y="607" fill="#142D25" font-size="16" text-anchor="start" font-weight="700">Contingency</text>
 <rect x="1060" y="585" width="76" height="30" fill="#824500" stroke="none" rx="6"/>
-<text x="40" y="675" fill="#155C43" font-size="17" text-anchor="start" font-weight="700">H6   Real handoff         H12   Core review         H16   Feature freeze         H20   Release lock         H22   Demo ready</text>
+<text x="40" y="675" fill="#155C43" font-size="17" text-anchor="start" font-weight="700">H6   Start       H9   Signed bill       H14   Mobile freeze       H17   Server freeze       H20   Release lock       H22   Ready</text>
 </svg>

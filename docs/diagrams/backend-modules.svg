@@ -6,15 +6,15 @@
 <rect x="35" y="111" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
 <text x="55" y="160" fill="#456259" font-size="14" text-anchor="start" font-weight="700">PRESENTATION</text>
 <rect x="226.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="371" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Desk views</text>
+<text x="371" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Desk views</text>
 <rect x="540.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Field views</text>
+<text x="685" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Field views</text>
 <rect x="853.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="998" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Ledger views</text>
+<text x="998" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Ledger views</text>
 <rect x="35" y="237" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
 <text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">APPLICATION</text>
 <rect x="227.0" y="248" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Shared flows </text>
+<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Shared flows </text>
 <text x="685" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Cross-module coordination</text>
 <path d="M371 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <path d="M685 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>

@@ -1,10 +1,10 @@
 # One contract across two layouts
 
-[OpenAPI](openapi.yaml) defines wire shapes. [Route matrix](api-contracts.md) maps every operation to a role. Review of v1.0 covers 42 paths and 43 operations. Proposed v1.1 adds only quote. Existing paths, payloads and response shapes stay compatible. Freeze after owner agreement.
+[OpenAPI](openapi.yaml) defines wire shapes. [Route matrix](api-contracts.md) maps every operation to a role. Review of v1.0 covers 42 paths and 43 operations. Proposed v1.1 adds quote and an optional presentation query on login. See [contexts and mock exchanges](mobile-contract-fixtures.md). Existing paths, payloads and response shapes stay compatible. Freeze after owner agreement.
 
 | Existing set | Disposition |
 |---|---|
-| Login GET/POST and logout | Both layouts. Use CSRF header on form POST, follow success redirect and navigate to returned same-origin URL. Redisplay generic form on 200 invalid login |
+| Login GET/POST with client=operator and logout | The query selects the phone layout. Desktop omits it. Use CSRF header on form POST, follow success redirect and navigate to returned same-origin URL. Redisplay generic form on 200 invalid login |
 | Health | Ops only |
 | Work, start, finish | Reuse scoped HTML and commands. Include version and IDs in rendered controls. Never render photo bytes in lists |
 | Collections, pay | Reuse filtered HTML and command. Scope through charge.job.operator before pagination. Operator cash only |
@@ -13,9 +13,9 @@
 
 Use page size 25 with stable ID order, day filter on Work and separate pinned active summary. Join assignments and machine labels, defer binary columns and aggregate only scoped receipts. Inspect SQL count on pages 1 and 2 for N+1. Keep registry search and village filtering at desk. No general search, sync cursor, token refresh, push registration, second backend or upload staging.
 
-## Preview before signing · B route, C pricing, A flow
+## Preview before signing · B route and pricing, A flow, C presentation
 
-POST /jobs/{id}/quote/ accepts JSON e.g. `{"final":"104","idle":"1","acres":"3"}` for job 7 starting at 100. Session plus CSRF. Read-only without replay header, mutation, event or lock reservation. B validates the same measurements as finish, A passes typed inputs and stored terms to C’s pure Decimal function. Reject zero productive time, nonpositive acres and overflow beyond schema. Return 200 WorkQuote with quantity 3, unit hour, rate 1000.00 and amount 3000.00 as strings for numeric decimals. Test area pricing too. Return standard Error on 400 malformed, 401 expired, 403 wrong role or CSRF, 404 hidden or missing, 409 already_closed, 422 invalid_measurement or 500 generic. Never expose another assignment.
+POST /jobs/{id}/quote/ accepts JSON e.g. `{"final":"104","idle":"1","acres":"3"}` for job 7 starting at 100. Session plus CSRF. Read-only without replay header, mutation, event or lock reservation. B validates the same measurements as finish, A passes typed inputs and stored terms to B’s pure Decimal function. Reject zero productive time, nonpositive acres and overflow beyond schema. Return 200 WorkQuote with quantity 3, unit hour, rate 1000.00 and amount 3000.00 as strings for numeric decimals. Test area pricing too. Return standard Error on 400 malformed, 401 expired, 403 wrong role or CSRF, 404 hidden or missing, 409 already_closed, 422 invalid_measurement or 500 generic. Never expose another assignment.
 
 Freeze proposed inputs while displaying the quote. Discard responses for superseded inputs. Any change invalidates preview and assent. Submit unchanged quantities, affirmative assent and original file via existing multipart command. Leave boundary to browser. Gate rechecks running ownership, immutable booking rate and initial reading, recomputes, signs and posts once. No client amount accepted. Quote is a UI safeguard. Original finish cannot prove a human viewed the preview. Stronger nonrepudiation would need a different contract.
 
@@ -27,7 +27,7 @@ Use [Django DB sessions](https://docs.djangoproject.com/en/5.2/topics/http/sessi
 
 All reads require a server. Keep only the current unsaved form in memory, marked stale on connection loss. Never queue reservations, stock, signatures or payments. Connectivity events are hints. Reconnect enables a deliberate state check, never automatic delivery.
 
-| Observation | Shared helper action |
+| Observation | C’s mobile client action |
 |---|---|
 | Submitting | Disable controls, show progress. Generate one UUID per mutation intent, keep payload and key together |
 | 200 Ack | Show reference and refresh scoped page. Preview alone never completes work |

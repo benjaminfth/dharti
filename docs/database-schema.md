@@ -25,12 +25,12 @@ s varchar(255) unless note, detail, body or condition (text). t timestamptz, d d
 | B · service | Maintenance | `machine:@machine` `reading:q` `cost:m` `mechanic:@user` | machine,reading | Reading equals current meter |
 | B · part | Part catalogue | `sku:s!` `label:s` `minimum:i=0` | sku | Nonnegative minimum |
 | B · movement | Parts ledger | `part:@part` `delta:i` `reason:s` `service:@service?` | part,created_at | Nonzero signed units. Issue cost included in service |
-| C · attempt | Test checkout | `charge:@charge` `amount:m` `order_id:s?!` `payment_id:s?!` `state:s=creating` `actor:@user` | charge,state | Partial unique(charge) for creating, ready, review. Final states posted or failed. Test INR only |
-| C · charge | Immutable hire line | `request:@request` `job:@job?` `loan:@loan?` `machine:@machine` `kind:s` `quantity:q` `rate:m` `amount:m` `village:@village` | unique(request,kind) machine,created_at | Exactly one source. work, base or late |
-| C · receipt | Allocated payment | `charge:@charge` `method:s` `amount:m` `reference:s?!` `actor:@user` | charge,created_at | UPI reference required and unique. Positive amount |
-| C · credit | Due terms per request | `request:@request!` `due:d` `note:s=''` | due | Set by staff, blank terms mean due on issue |
-| C · wage | Operator accrual | `job:@job!` `hours:q` `rate:m` `amount:m` `paid:t?` | paid | One per finished or interrupted segment |
-| C · commitment | EMI or subsidy | `machine:@machine` `kind:s` `basis:m` `amount:m` `due:d` `state:s` `ref:s!` | kind,state,due | Unique instalment or claim reference, positive eligible basis for claim |
+| B · attempt | Test checkout | `charge:@charge` `amount:m` `order_id:s?!` `payment_id:s?!` `state:s=creating` `actor:@user` | charge,state | Partial unique(charge) for creating, ready, review. Final states posted or failed. Test INR only |
+| B · charge | Immutable hire line | `request:@request` `job:@job?` `loan:@loan?` `machine:@machine` `kind:s` `quantity:q` `rate:m` `amount:m` `village:@village` | unique(request,kind) machine,created_at | Exactly one source. work, base or late |
+| B · receipt | Allocated payment | `charge:@charge` `method:s` `amount:m` `reference:s?!` `actor:@user` | charge,created_at | UPI reference required and unique. Positive amount |
+| B · credit | Due terms per request | `request:@request!` `due:d` `note:s=''` | due | Set by staff, blank terms mean due on issue |
+| B · wage | Operator accrual | `job:@job!` `hours:q` `rate:m` `amount:m` `paid:t?` | paid | One per finished or interrupted segment |
+| B · commitment | EMI or subsidy | `machine:@machine` `kind:s` `basis:m` `amount:m` `due:d` `state:s` `ref:s!` | kind,state,due | Unique instalment or claim reference, positive eligible basis for claim |
 
 ## Integrity protocol
 
@@ -40,7 +40,7 @@ Use a conditional unique constraint on signed job per request, in addition to ru
 
 Print JOB, BILL line and receipt references using type plus zero-padded immutable PK, gaps allowed. A farmer statement is a dated projection with line IDs, no second posted receivable. Use one consistent read snapshot for aggregate reports. For remote actions commit a local pending acknowledgement before network I/O. A replay reads that acknowledgement without repeating the call. Store terminal provider transitions as separate audited updates. Protect event history from application edits. Restrict backups as they contain photos and phone numbers.
 
-A creates initial desk migration including gate, users via auth dependency. B depends on desk for field initial, C on both for ledger initial. No reverse FK. Each owner generates only their app migrations after H1. A validates graph and empty DB before integration. Never rewrite applied history. Resolve collision with a coordinated forward migration. See [seeds](testing-strategy.md).
+A creates initial desk migration including gate, users via auth dependency. B creates field after desk, then ledger after both. C has no migrations or database access. No reverse FK. Each owner generates only their app migrations after H1. A validates graph and empty DB before integration. Never rewrite applied history. Resolve collision with a coordinated forward migration. See [seeds](testing-strategy.md).
 
 ## ER diagram
 

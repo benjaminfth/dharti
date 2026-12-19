@@ -1,4 +1,4 @@
-# One deployment, three feature owners
+# One deployment, two server owners and one mobile owner
 
 A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands for writes or the pure pricing service for previews. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
 
@@ -12,7 +12,7 @@ The desktop and operator PWA are two presentations of the same ERP. Server-rende
 flowchart TD
   Farmer -->|Call or voice note| Dispatcher
   Dispatcher --> ERP[Dharti]
-  Operator -->|Work and Cash| PWA[Operator PWA]
+  Operator -->|Work and Cash| PWA[Operator PWA · C]
   PWA --> ERP
   Farmer -->|Reviews quote and assents| PWA
   Mechanic --> ERP
@@ -42,9 +42,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Shell[Desktop and mobile shell] --> Desk
-  Shell --> Field
-  Shell --> Ledger
+  Web[A and B desktop] --> Desk[A desk]
+  Web --> Field[B field]
+  Web --> Ledger[B ledger]
+  Phone[C mobile templates and client] --> Auth[A session and CSRF]
+  Phone --> Field
+  Phone --> Ledger
   Desk --> Intake[Registry and intake]
   Desk --> Booking[Queue and bundles]
   Desk --> Notices
@@ -98,15 +101,15 @@ sequenceDiagram
   participant O as Operator
   participant X as Flow
   participant B as Field
-  participant C as Ledger
+  participant L as Ledger
   participant A as Desk
   O->>X: Proposed readings for own running job
-  X->>C: Quote from validated inputs and stored rate
-  C-->>X: Decimal estimate
+  X->>L: Quote from validated inputs and stored rate
+  L-->>X: Decimal estimate
   X-->>O: Display before farmer assent
   O->>X: Photo, readings and farmer assent
   X->>B: Lock and sign visit
-  X->>C: Post hire and accrue wage
+  X->>L: Post hire and accrue wage
   X->>A: Complete booking and optionally enqueue P1 reaper
   X-->>O: Commit all or roll back all
 ```
@@ -114,20 +117,20 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant User
-  participant C as Collections
+  participant L as Collections
   participant R as Razorpay Test
-  User->>C: Request partial amount
-  C->>C: Lock and reserve balance
-  C->>R: Create order in paise
-  R-->>C: Order ID
-  C-->>User: Reload checkout options
+  User->>L: Request partial amount
+  L->>L: Lock and reserve balance
+  L->>R: Create order in paise
+  R-->>L: Order ID
+  L-->>User: Reload checkout options
   User->>R: Test checkout
   R-->>User: Signed response
-  User->>C: Submit response
-  C->>R: Verify signature locally then fetch payment
-  R-->>C: Status, order, amount and currency
-  C->>C: Recheck under lock, post once if captured
-  C-->>User: Receipt or pending review
+  User->>L: Submit response
+  L->>R: Verify signature locally then fetch payment
+  R-->>L: Status, order, amount and currency
+  L->>L: Recheck under lock, post once if captured
+  L-->>User: Receipt or pending review
 ```
 
 ```mermaid
@@ -135,10 +138,10 @@ sequenceDiagram
   participant B as Fleet
   participant X as Flow
   participant A as Dispatch
-  participant C as Ledger
+  participant L as Ledger
   B->>X: Report breakdown
   X->>B: Close segment and quarantine
-  X->>C: Accrue interrupted wage if applicable
+  X->>L: Accrue interrupted wage if applicable
   X->>A: Release bundles and queue notices
   A-->>B: Affected count after commit
 ```

@@ -6,24 +6,24 @@
 <rect x="35" y="111" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
 <text x="55" y="160" fill="#456259" font-size="14" text-anchor="start" font-weight="700">OWNER</text>
 <rect x="226.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="371" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Desk</text>
+<text x="371" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">A · Web and platform</text>
 <rect x="540.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Field</text>
+<text x="685" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">B · Field and ledger</text>
 <rect x="853.5" y="122" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="998" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">C · Ledger</text>
+<text x="998" y="160" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">C · Mobile only</text>
 <rect x="35" y="237" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
-<text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">SHARED REMIT</text>
+<text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">RESPONSIBILITY</text>
 <rect x="226.5" y="248" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="371" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Auth and OpenAPI </text>
-<text x="371" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Gate and orchestration</text>
+<text x="371" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Desk and hosting </text>
+<text x="371" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Session, gate, OpenAPI</text>
 <path d="M371 186 L371 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="540.5" y="248" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Mobile foundation </text>
-<text x="685" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Navigation, helper and ops</text>
+<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Domain services </text>
+<text x="685" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">APIs, schema and bills</text>
 <path d="M685 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="853.5" y="248" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="998" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Quote and fixtures </text>
-<text x="998" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Demo and reconciliation</text>
+<text x="998" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Entire PWA </text>
+<text x="998" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">UX, client, QA, distribution</text>
 <path d="M998 186 L998 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="35" y="363" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
 <text x="55" y="412" fill="#456259" font-size="14" text-anchor="start" font-weight="700">FEATURE PROOF</text>
@@ -31,16 +31,16 @@
 <text x="371" y="412" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Reserve and notify</text>
 <path d="M371 312 L371 373" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="540.5" y="374" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="412" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Start and sign</text>
+<text x="685" y="412" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Sign and post once</text>
 <path d="M685 312 L685 373" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="853.5" y="374" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="998" y="412" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Post and collect</text>
+<text x="998" y="412" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Work and Cash on phone</text>
 <path d="M998 312 L998 373" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <rect x="35" y="489" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
 <text x="55" y="538" fill="#456259" font-size="14" text-anchor="start" font-weight="700">INTEGRATION</text>
 <rect x="227.0" y="500" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
-<text x="685" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">H6 · Phone visit to web bill </text>
-<text x="685" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">H12 core review   ·   H16 freeze   ·   H20 lock</text>
+<text x="685" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">H6 · Assigned start     +     H9 · Signed bill </text>
+<text x="685" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">H14 mobile freeze   ·   H17 server freeze   ·   H20 lock</text>
 <path d="M371 438 L685 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <path d="M685 438 L685 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
 <path d="M998 438 L685 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>

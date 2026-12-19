@@ -2,7 +2,7 @@
 
 Source of scope is the supplied Agri Equipment Rental Management System, sections 1–3. Dharti serves about 1,200 farmers in 40 villages near Indore. Soybean sowing compresses demand into days. Wheat harvest creates a second peak. The business needs traceable promises, agreed quantities, reliable custody, and a defensible explanation of cash still due.
 
-The six scene groups below are explicit needs or direct consequences of the brief. Specific controls and thresholds are design choices. Cross-cutting rows are inferred or optional. A = developer 1, B = developer 2, C = developer 3. Each row names the responsible module or capability. See [scope](scope.md) for levels and [domain](domain-model.md) for handoffs.
+The six scene groups below are explicit needs or direct consequences of the brief. Specific controls and thresholds are design choices. Cross-cutting rows are inferred or optional. A = developer 1, B = developer 2, C = developer 3. Rows name the accountable service owner or capability lead. C exclusively delivers all mobile portions, including R10–11, R23, R29–31 and any later mobile extensions. A and B supply server checks. See [scope](scope.md) for levels and [domain](domain-model.md) for handoffs.
 
 | ID | Scene | Capability | Lead | Level | Pass condition |
 |---|---|---|---|---|---|
@@ -17,32 +17,32 @@ The six scene groups below are explicit needs or direct consequences of the brie
 | R09 | Rain | Weather | A | P1 | Hold sowing manually pending advisory, then release without losing arrival order. No automatic rain threshold assumed. |
 | R10 | Soil | Work | B | P0 | Only assigned operator starts confirmed work on phone, logs start and end meter, actual acres and excluded stuck time. Reject backward readings. |
 | R11 | Soil | Evidence | B | P0 | Photo of completed field and on-screen farmer assent to visible measurements required. Reject mutation after sign-off. |
-| R12 | Soil | Pricing | C | P0 | Rotavator includes tractor, operator and diesel at ₹1,000/h. Drill with tractor ₹900/ac and combine ₹2,000/ac use actual acres. Respect agreed price, no extra fuel line. |
+| R12 | Soil | Pricing | B | P0 | Rotavator includes tractor, operator and diesel at ₹1,000/h. Drill with tractor ₹900/ac and combine ₹2,000/ac use actual acres. Respect agreed price, no extra fuel line. |
 | R13 | Soil | Fuel | B | P1 | Two refills retain separate litres and costs linked to both job and working machine. Owner can reconcile totals. |
 | R14 | Whitefly | Custody | B | P1 | Each tagged sprayer or pump has one open holder, outgoing condition, due date and ₹1,000 deposit. Overdue list identifies farmer and days. |
 | R15 | Whitefly | Return | B | P1 | Record incoming condition, late days and assessed damage. Return once, show deduction and refund. Reject second return. |
-| R16 | Whitefly | Tool bill | C | P1 | ₹300/day base and separate late line. Three extra days add ₹900 at assumed standard rate. Deposit movements excluded from hire income. |
+| R16 | Whitefly | Tool bill | B | P1 | ₹300/day base and separate late line. Three extra days add ₹900 at assumed standard rate. Deposit movements excluded from hire income. |
 | R17 | Harvest | Service | B | P1 | Flag service approaching or past meter threshold, including 80 hours overdue. Log service and next due reading. |
 | R18 | Harvest | Parts | B | P1 | Show seasonal shortages, record receipt and consumption, prevent negative spare stock even under concurrent issues. |
 | R19 | Harvest | Breakdown | B | P1 | Stop assignment, mark machine down, open immediate mechanic alert and list affected downstream reservations. Repair restores eligibility only. |
 | R20 | Harvest | Recovery | A | P1 | Notify all affected farmers including three waiting, preserve work evidence and queue position, reassign only after clash check. |
 | R21 | Harvest | Reaping | A | P1 | Every completed combine creates exactly one linked queued reaper request for that field. Show follow-up awaiting rate or slot. |
-| R22 | Accounts | Statement | C | P0 | One printable farmer bill aggregates outstanding jobs with acres, hours, rates, payments and balance. Farming hire GST zero under brief. |
-| R23 | Accounts | Collections | C | P0 | Cash in field and UPI partial receipts reduce dues once. Show remaining credit and agreed mandi due date. No double collection. |
-| R24 | Accounts | Reminders | C | P1 | Unpaid due accounts return to the daily Hindi reminder list until cleared. Paid accounts disappear. |
-| R25 | Accounts | Wages | C | P1 | Show operator hours, agreed hourly wage and earned amount plus paid status. Reject double settlement. |
-| R26 | Accounts | Commitments | C | P1 | Show loan instalments due and paid, and new combine claim at 40% of eligible cost with status. |
-| R27 | Accounts | Performance | C | P1 | Today, week and season show machine income, running cost, contribution and busy share including zero-use machines. Group outstanding by village. |
-| R28 | Accounts | Sharing | C | P1 | Owner can export the selected figures with period and currency and print. Staff without access cannot export. |
+| R22 | Accounts | Statement | B | P0 | One printable farmer bill aggregates outstanding jobs with acres, hours, rates, payments and balance. Farming hire GST zero under brief. |
+| R23 | Accounts | Collections | B | P0 | Cash in field and UPI partial receipts reduce dues once. Show remaining credit and agreed mandi due date. No double collection. |
+| R24 | Accounts | Reminders | B | P1 | Unpaid due accounts return to the daily Hindi reminder list until cleared. Paid accounts disappear. |
+| R25 | Accounts | Wages | B | P1 | Show operator hours, agreed hourly wage and earned amount plus paid status. Reject double settlement. |
+| R26 | Accounts | Commitments | B | P1 | Show loan instalments due and paid, and new combine claim at 40% of eligible cost with status. |
+| R27 | Accounts | Performance | B | P1 | Today, week and season show machine income, running cost, contribution and busy share including zero-use machines. Group outstanding by village. |
+| R28 | Accounts | Sharing | B | P1 | Owner can export the selected figures with period and currency and print. Staff without access cannot export. |
 | R29 | Cross-cutting | Access | A | P0 | Named staff login and role checks on every mutation. Cross-operator and unauthenticated attempts fail. |
 | R30 | Cross-cutting | Integrity | A | P0 | Forced failure rolls back linked writes. Replay returns original result. Actor, record and time recoverable. |
-| R31 | Cross-cutting | Mobility | B | P0 | At 360px operator can capture evidence and retry after failure without duplicate completion. |
-| R32 | Cross-cutting | Reconciliation | C | P0 | Every signed job creates exactly one charge source, and farmer balances sum to village totals on the same scope. |
+| R31 | Cross-cutting | Mobility | C | P0 | At 360px operator can capture evidence and retry after failure without duplicate completion. |
+| R32 | Cross-cutting | Reconciliation | B | P0 | Every signed job creates exactly one charge source, and farmer balances sum to village totals on the same scope. |
 | R33 | Cross-cutting | Live channel | A | P0 | Send real Hindi text to a consented sandbox device. Failed delivery remains visible and retryable. |
-| R34 | Cross-cutting | Test checkout | C | P0 | Use Razorpay test order and verify capture before posting a simulated receipt exactly once. Reject live keys. |
+| R34 | Cross-cutting | Test checkout | B | P0 | Use Razorpay test order and verify capture before posting a simulated receipt exactly once. Reject live keys. |
 | R35 | Cross-cutting | Alternatives | A | P2 | On conflict offer next free slot, then recheck when selected. |
-| R36 | Cross-cutting | Insight | C | P2 | Explain negative machine contribution by drilling into source rows. |
-| R37 | Cross-cutting | Extras | B | P3 | Offline photo sync deferred until conflict and privacy rules exist. |
+| R36 | Cross-cutting | Insight | B | P2 | Explain negative machine contribution by drilling into source rows. |
+| R37 | Cross-cutting | Extras | C | P3 | Offline photo sync deferred until conflict and privacy rules exist. |
 
 ## Users and quality targets
 

@@ -12,12 +12,12 @@ flowchart TB
     N2_2["Cash <br/>Own charges"]
   end
   subgraph G3["Transport"]
-    N3_0["Shared forms.js <br/>CSRF, UUID for writes, errors and in-memory retry"]
+    N3_0["C · mobile client.js <br/>CSRF, UUID for writes, errors and in-memory retry"]
   end
   subgraph G4["Server"]
-    N4_0["Scoped HTML reads"]
-    N4_1["Read-only quote"]
-    N4_2["Gated mutations"]
+    N4_0["A · Login and CSRF"]
+    N4_1["B · Work and Cash"]
+    N4_2["B · Quote and finish"]
   end
   N0_0 --> N1_0
   N0_1 --> N1_0

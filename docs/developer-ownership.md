@@ -1,37 +1,22 @@
-# Three vertical owners
+# Exclusive ownership after approval
 
-| Lead | Full-stack responsibility | Exclusive shared files or duties | Time and backup |
-|---|---|---|---|
-| A · developer 1 | desk/ registry, queue, reservations, outbox, local migrations and UI | config/, manage.py, dependency lock, shared/ including authentication, command protocol, flow wiring, DB config, seed coordinator, root instructions, schema and OpenAPI contracts, merge lead | 11.5 h. Help B reproduce concurrency bugs |
-| B · developer 2 | field/ operator, evidence, fuel, tools, faults, parts and local migrations | templates/base.html, static/shared/, shared UI design and fetch helper, ops/, runtime environment, deployment, integration/ test suite and backup | 10.5–12 h. Test phones and rehearse rollback |
-| C · developer 3 | ledger/ charges, receipts, test checkout, reports, commitments and local migrations | demo/, demo scenario, fixture values, presentation, reconciliation sign-off and README | 11.5 h. Check Cash and prepare judge questions |
+This matrix supersedes prior assignments. All mobile engineering belongs to Developer 3, including future mobile features. No cross-owner edits to unblock a ticket. Request a change from the owner.
 
-Each owner owns their app's forms, queries, validators, URLs, service contracts, tests and fixture loader. Primary ownership remains as above even when someone assists. A supplies a bare page until B lands the base layout. A owns project shell routing, B alone owns mobile foundation, navigation, API helper, manifest and shared components. A owns mobile authentication and flow. C owns Cash and preview arithmetic. See [paths](mobile-architecture.md). Docs other than those assigned above have A as editor. Each developer owns their ticket file, prompt and module instructions.
+| Lead | Sole write boundary | Accountability and evidence |
+|---|---|---|
+| [A · Developer 1](../tasks/developer-1.md) | desk/, shared/, config/, manage.py, dependencies, environment examples, templates/, static/shared/, ops/, integration/test_desk.py | Desktop base, intake, board, notices, login server, sessions, CSRF, gate, flows, desk DB, migration coordination, host, TLS, backup and combined release. Prove fair booking, access and authorised delivery |
+| [B · Developer 2](../tasks/developer-2.md) | field/, ledger/, integration/test_transactions.py, demo/ | Both app schemas and migrations, backend Work, evidence, quote, collections and payment operations, desktop domain screens, print, fixture values, financial reconciliation. Prove atomic finish and verified receipts |
+| [C · Developer 3](../tasks/developer-3.md) | mobile/ including its templates, styles, JS, icons, fixtures, tests and distribution records | Entire PWA architecture and UX, navigation, authentication integration, API consumption, every phone screen and capability, device and cross-client mobile tests, asset build, link distribution, installation and mobile rollback verification |
 
-```mermaid
-flowchart TD
-  A[Developer 1 · login] --> Desk[Bookings and live messages]
-  A --> Shared[Contracts and orchestration]
-  B[Developer 2] --> Field[Work and evidence]
-  B --> Shell[Mobile foundation and deployment]
-  C[Developer 3] --> Ledger[Quote and Cash]
-  C --> Demo[Demo and reconciliation]
-  Desk --> Integrated[H6 integrated bill]
-  Field --> Integrated
-  Ledger --> Integrated
-```
+A edits root instructions, README, OpenAPI and shared planning documents. B specifies field and ledger contracts and supplies expected examples to A. A publishes the agreed [fixture pack](mobile-contract-fixtures.md). C owns mobile architecture, screen inventory, mobile integration and distribution guides. Each owns their prompt, tickets, local instructions and specialist diagrams. A edits shared diagrams. A owns database setup and shared tests configuration. B covers transaction integration. C never writes server, desktop, shared infrastructure or migration files. A and B never implement mobile screens or run mobile QA in C’s place.
 
-Use the [API role and ownership table](api-contracts.md) and [handoffs](dependency-map.md). A verifies no collisions and actual delivery. B verifies evidence, custody and failures on device. C verifies each rupee and provider reference. All attend H3, H6, H10, H12, H16, H20 and H22 checks.
+## Capacity in person-hours
 
-## Capacity decision
+| Lead | Previous focused core | Revised focused core | Integration and review before H17 | Release through H22 | Active total |
+|---|---:|---:|---:|---:|---:|
+| A | 11.5 | 14.5 | 1 | 5 | 20.5 |
+| B | 10.5 | 15 | 1 | 5 | 21 |
+| C | 11.5 | 13 | 2 | 5 | 20 |
+| Total | 33.5 | 42.5 | 4 | 15 | 61.5 |
 
-A dedicated mobile developer would leave two people covering three transactional domains. Pure vertical ownership maximises autonomy but invites conflicting session and retry handling. Choose hybrid ownership with one shared UI owner and feature delivery inside each domain. No extra team. The [backlogs](../README.md) supply prerequisites and acceptance per ticket.
-
-| Lead | Original P0 / all targeted | Revised P0 / ceiling | Change |
-|---|---|---|---|
-| A | 11 / 14 | 11.5 / 11.5 | Add A13, remove 3 h P1 |
-| B | 9 / 14.5 | 10.5 / 12 | Add B13, retain conditional fuel and install only |
-| C | 10.5 / 14 | 11.5 / 11.5 | Add C13, remove 3.5 h P1 |
-| Total person-hours | 30.5 / 42.5 | 33.5 / 35 | Focused engineering including ticket tests |
-
-Budget another 2 h per person before freeze for merges and reviews and 6 h each after freeze for QA through rehearsal. Planned active work 57.5–59 person-hours of 72 elapsed person-hours. Balance covers staggered breaks, slippage and final contingency. B is most exposed at H6 and release. C prepares fixtures and runs second-browser checks, A handles provider and session diagnostics. Drop B stretch items before borrowing time.
+The remaining 10.5 hours across three people include six for final contingency and 4.5 for staggered breaks or slippage. These are aggressive estimates for an experienced team with available hosting and keys. B carries the highest risk from two domains. Keep one bill projection and no dashboard. C spends spare time on mobile regression only. A reviews B’s posting and B reviews A’s gate. C demonstrates phone evidence to reviewers. [Ownership diagram](diagrams/developer-ownership.svg) · [Handoffs](dependency-map.md).
