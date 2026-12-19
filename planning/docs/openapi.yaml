@@ -4090,6 +4090,46 @@ paths:
         '403': {$ref: '#/components/responses/Read403'}
         '404': {$ref: '#/components/responses/Read404'}
         '500': {$ref: '#/components/responses/Read500'}
+  /password/:
+    get:
+      operationId: password_form
+      tags: [A]
+      x-roles: '*'
+      security: []
+      responses:
+        '200':
+          description: CSRF form for named staff password setup or change
+          content:
+            text/html: {schema: {type: string}}
+    post:
+      operationId: update_password
+      tags: [A]
+      x-roles: '*'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, current, password, confirmation, token, csrfmiddlewaretoken]
+              properties:
+                username: {type: string, maxLength: 150}
+                current: {type: string, format: password, writeOnly: true}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 255}
+                confirmation: {type: string, format: password, writeOnly: true}
+                token: {type: string, format: uuid}
+                csrfmiddlewaretoken: {type: string}
+      responses:
+        '200':
+          description: Redisplay form after failed verification
+          content:
+            text/html: {schema: {type: string}}
+        '302': {description: Sign in with the new password}
+        '400': {$ref: '#/components/responses/Read400'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
   /settings/:
     get:
       operationId: get_settings
