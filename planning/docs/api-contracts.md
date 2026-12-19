@@ -77,3 +77,5 @@ GET /inbox/ and /inbox/{id}/audio/ require D/O. POST /inbox/{id}/reply/ requires
 CSRF and multipart fields token (UUID) and either body or voice. The event identifies the recipient.
 A reservation confirms approval. Cancelling an unreserved linked request rejects it.
 Both actions persist one versioned notice before dispatch.
+
+Farmer portal routes and account workflows are documented in [Farmer self-service](farmer-portal.md) and [OpenAPI](openapi.yaml).

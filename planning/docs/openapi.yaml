@@ -3,6 +3,401 @@ info:
   title: Dharti · shared web and operator PWA contract
   version: 1.2.0
 paths:
+  /farmer/manifest.webmanifest:
+    get:
+      summary: Farmer application manifest
+      security: []
+      responses:
+        '200': {description: Public install metadata}
+  /farmer/sw.js:
+    get:
+      summary: Farmer service worker scoped to the portal
+      security: []
+      responses:
+        '200': {description: JavaScript service worker}
+  /farmer/offline/:
+    get:
+      summary: Public connection recovery page
+      security: []
+      responses:
+        '200': {description: Offline HTML fallback}
+  /farmer/:
+    get:
+      summary: Farmer dashboard
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/register/:
+    get:
+      summary: Farmer registration
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+    post:
+      summary: Farmer registration submission
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+  /farmer/registration/submitted/:
+    get:
+      summary: Registration confirmation for the submitting session
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+  /farmer/password/:
+    get:
+      summary: Change farmer password
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Change farmer password submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/equipment/:
+    get:
+      summary: Equipment catalogue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/plots/:
+    get:
+      summary: Owned fields
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/plots/new/:
+    get:
+      summary: Add a field
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Add a field submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/plots/{id}/edit/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Edit an owned field
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Edit an owned field submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/:
+    get:
+      summary: Farmer booking history
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bookings/new/:
+    get:
+      summary: Submit a booking request
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Submit a booking request submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Owned booking details
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/jobs/:
+    get:
+      summary: Owned jobs
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/jobs/{id}/photo/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Signed job completion photo
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: JPEG completion photo}
+        '403': {description: Access denied}
+  /farmer/tools/:
+    get:
+      summary: Tool bookings for the current farmer
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bills/:
+    get:
+      summary: Bills and outstanding amounts
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/payments/:
+    get:
+      summary: Farmer payment history
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bills/{id}/pay/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Create test payment attempt for a bill
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Create test payment attempt for a bill submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/payments/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review or verify a test checkout
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review or verify a test checkout submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/profile/:
+    get:
+      summary: Farmer profile and preferred language
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Farmer profile and preferred language submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/help/:
+    get:
+      summary: Rental office contact information
+      x-roles: '*'
+      security: []
+      responses:
+        '200': {description: Rendered HTML page}
+  /farmer/issues/new/:
+    get:
+      summary: Report an issue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Report an issue submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /farmer/bookings/{id}/issue/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Report a booking issue
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Report a booking issue submission
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmer-issues/:
+    get:
+      summary: Farmer issue queue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmer-issues/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review and resolve issue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review and resolve issue submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/:
+    get:
+      summary: Farmer account directory
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmers/create/:
+    get:
+      summary: Create farmer and optionally enable access
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Create farmer and optionally enable access submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: View or update farmer profile
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: View or update farmer profile submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmers/{id}/{action}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      - {name: action, in: path, required: true, schema: {type: string, enum: [enable, reset, suspend, reactivate]}}
+    get:
+      summary: Manage farmer account access
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Manage farmer account access submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
+  /board/farmer-registrations/:
+    get:
+      summary: Registration review queue
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /board/farmer-registrations/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Review farmer registration
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+    post:
+      summary: Review farmer registration submission
+      x-roles: 'DO'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '302': {description: Redirect after successful submission}
+        '403': {description: Access denied}
   /whatsapp/webhook/:
     get:
       security: []

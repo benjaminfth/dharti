@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ request.portal_language|default:'en' }}">
 <head>
-  {% if request.resolver_match.url_name == "login" or request.resolver_match.url_name == "work" or request.resolver_match.url_name == "collections" %}
+  {% if request.resolver_match.url_name == "work" or request.resolver_match.url_name == "collections" %}
     {% include "mobile/manifest.html" %}
   {% endif %}
   <meta charset="utf-8">
+  {% block head %}{% endblock %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title|default:"Sign in" }} · Dharti</title>
   <style>
@@ -26,7 +27,7 @@
   </style>
 </head>
 <body>
-  <header>Dharti <span>Agri Rentals</span></header>
+  {% block header %}<header>Dharti <span>Agri Rentals</span></header>{% endblock %}
   <main>{% block content %}{% endblock %}</main>
 </body>
 </html>

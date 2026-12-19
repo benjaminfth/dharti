@@ -13,6 +13,7 @@ handler404 = "shared.errors.missing"
 handler500 = "shared.errors.server_error"
 
 urlpatterns = [
+    path("", include("desk.farmer_urls")),
     path("inbox/", chat.inbox),
     path("inbox/<int:id>/audio/", chat.audio),
     path("inbox/<int:id>/reply/", chat.reply),

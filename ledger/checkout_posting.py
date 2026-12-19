@@ -42,10 +42,16 @@ def post_capture(*, actor_id, attempt_id, token, capture):
         attempt.save(update_fields=["state", "payment_id"])
         return receipt.pk, "posted"
 
-    return execute(actor_id=actor_id, roles="DO", token=token, action="checkout_capture",
+    def scope(actor):
+        query = Attempt.objects.select_related("charge").filter(pk=attempt_id)
+        if actor.groups.filter(name="Farmer").exists():
+            query = query.filter(actor=actor, charge__job__request__farmer__user=actor,
+                                 charge__job__request__farmer__temporary_password=False)
+        return query.first()
+
+    return execute(actor_id=actor_id, roles={"D", "O", "Farmer"}, token=token, action="checkout_capture",
                    subject=f"attempt:{attempt_id}",
                    payload={"order_id": capture.order_id, "payment_id": capture.payment_id,
                             "amount": f"{capture.amount:.2f}"},
-                   scope=lambda actor: Attempt.objects.select_related("charge").filter(
-                       pk=attempt_id, actor=actor).first(),
+                   scope=scope,
                    apply=apply)

@@ -1,6 +1,8 @@
 from datetime import timedelta
 
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password
 from django.db import DatabaseError
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -8,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from desk.models import Gate
+from desk.models import Farmer, FarmerRegistration, Gate
 from desk.views import filters, read_day
 from field.queries import work_context
 from .errors import Problem
@@ -26,10 +28,24 @@ def sign_in(request):
             or any(len(fields.getlist(k)) != 1 or not 1 <= len(fields[k]) <= 255
                    for k in ("username", "password"))):
         raise Problem(400, "malformed", "Enter your username and password.")
-    actor = authenticate(request, username=fields["username"].strip(), password=fields["password"])
+    username = fields["username"].strip()
+    password = fields["password"]
+    actor = authenticate(request, username=username, password=password)
     if actor is None:
-        return render(request, "login.html", {"failed": True})
+        message = "Sign-in failed. Check your username and password."
+        inactive = get_user_model().objects.filter(username=username, is_active=False,
+                                                   groups__name="Farmer").first()
+        verified = check_password(password, inactive.password if inactive else "!")
+        if verified and inactive:
+            if FarmerRegistration.objects.filter(user=inactive, state__in=["pending", "review"]).exists():
+                message = "Your registration is awaiting office approval."
+            else:
+                message = "Your portal access is inactive. Contact the rental office."
+        return render(request, "login.html", {"failed": True, "feedback": message})
     role = require_role(actor, LANDINGS)
+    if role == "Farmer" and not Farmer.objects.filter(user=actor).exists():
+        return render(request, "login.html", {"failed": True, "feedback":
+                      "Your farmer profile needs to be linked. Contact the rental office."})
     login(request, actor)
     request.session.set_expiry(timezone.now() + timedelta(hours=2))
     return redirect(LANDINGS[role])

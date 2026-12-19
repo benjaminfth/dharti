@@ -17,6 +17,7 @@
   const feedback = document.getElementById('feedback');
   const password = form.elements.password;
   const submitLabel = button.textContent;
+  const hindi = document.documentElement.lang === 'hi';
   const clear = () => { if (password) password.value = ''; };
   window.addEventListener('pagehide', () => {
     clear();
@@ -29,7 +30,7 @@
     event.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
-    button.textContent = password ? 'Signing in…' : 'Signing out…';
+    button.textContent = password ? (hindi ? 'लॉगिन हो रहा है…' : 'Signing in…') : 'Signing out…';
     feedback.hidden = true;
     const body = new URLSearchParams(new FormData(form));
     clear();
@@ -52,15 +53,16 @@
           location.replace("{% url 'login' %}");
           return;
         }
-        feedback.textContent = 'Sign-in unavailable. Reload the page and check your account.';
+        feedback.textContent = hindi ? 'पेज फिर खोलें और अपना खाता जाँचें।' : 'Sign-in unavailable. Reload the page and check your account.';
       } else if (password && response.status === 200) {
-        feedback.textContent = 'Sign-in failed. Check your username and password.';
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        feedback.textContent = page.querySelector('#feedback')?.textContent || submitLabel;
       } else {
         throw new Error('Unexpected session response');
       }
     } catch {
       feedback.textContent = password
-        ? 'Could not confirm sign-in. Check your connection and try again.'
+        ? (hindi ? 'लॉगिन की पुष्टि नहीं हुई। कनेक्शन जाँचें और फिर प्रयास करें।' : 'Could not confirm sign-in. Check your connection and try again.')
         : 'Sign-out not confirmed. Stay on this device and retry when connected.';
     } finally {
       clearTimeout(timeout);
