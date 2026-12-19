@@ -1,6 +1,6 @@
 # One deployment, three feature owners
 
-A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
+A Django modular monolith with vertical slices and a single PostgreSQL database. React desktop consumes REST reads and the operator PWA uses scoped templates. Server views read query services. Thin POST views validate forms and call transactional commands. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
 
 ## 1 · Context
 
@@ -71,6 +71,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant A as Desk
   participant P as PostgreSQL
+  participant M as WhatsApp adapter (Developer 3)
   participant W as WhatsApp
   D->>A: Reserve bundle and version
   A->>P: Lock gate and check rank, slots, leave
@@ -79,9 +80,11 @@ sequenceDiagram
     A-->>D: 409 and reason
   else Free
     A->>P: Commit slots, notice and event
-    D->>A: Send pending message
-    A->>W: Send approved demo contact
-    W-->>A: SID
+    D->>M: Send pending message
+    M->>A: Claim eligible notice and commit
+    M->>W: Send approved demo contact
+    W-->>M: SID
+    M->>A: Record provider outcome
     A->>P: Save SID and refresh status
   end
 ```

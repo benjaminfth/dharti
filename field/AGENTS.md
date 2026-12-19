@@ -1,7 +1,5 @@
-# field · B
+# field · Developer 2
 
-Enforce operator assignment, private image validation and assent. Keep custody separate from rental income. Preserve interrupted visits and alert fleet staff. Supply availability and immutable facts to shared flows. Own base template, phone tests, deployment and restore.
+Read root AGENTS.md, tasks/developer-2.md, docs/developer-ownership.md and docs/testing-strategy.md. Own field/, ledger/, their migrations, integration/ tests and demo/ financial evidence. Own server validation, scoped Work and Cash data, pricing, React billing screens and Razorpay Test.
 
-Read ../tasks/developer-2.md and ../docs/domain-model.md. Use only your own models for writes. Pass cross-module actions through shared flows. Keep module fixtures deterministic. Run python manage.py test field and affected integration tests once the project exists. Record blocked checks.
-
-Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Sole owner of mobile foundation, navigation, shared components, forms.js and manifest. Own Work, quote route, evidence and phone QA. Test repeated uploads and stale assent. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.
+Use scoped server contracts, test repeat actions and record failures and unverified paths.

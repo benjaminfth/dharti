@@ -346,7 +346,7 @@ paths:
     get:
       operationId: get_messages
       tags:
-      - A
+      - C
       summary: Pending Hindi messages with delivery state and send history
       x-roles: DO
       security:
@@ -1355,7 +1355,7 @@ paths:
     post:
       operationId: post_messages_by_id_send
       tags:
-      - A
+      - C
       summary: Send pending or definitively failed eligible notice to allowlisted
         joined phone only
       x-roles: DO
@@ -1435,7 +1435,7 @@ paths:
     post:
       operationId: post_messages_by_id_refresh
       tags:
-      - A
+      - C
       summary: Fetch provider status by stored SID, no resend
       x-roles: DO
       security:
@@ -2698,7 +2698,7 @@ paths:
     get:
       operationId: get_bills
       tags:
-      - C
+      - B
       summary: Farmer receivables list including credits
       x-roles: DO
       security:
@@ -2772,7 +2772,7 @@ paths:
     get:
       operationId: get_farmers_by_id_bill
       tags:
-      - C
+      - B
       summary: Print consolidated statement with line balances
       x-roles: DO
       security:
@@ -2825,7 +2825,7 @@ paths:
     get:
       operationId: get_collections
       tags:
-      - C
+      - B
       summary: Own job cash collection for operators, all open lines and reminder
         queue for desk
       x-roles: FDO
@@ -2888,7 +2888,7 @@ paths:
     get:
       operationId: get_owner
       tags:
-      - C
+      - B
       summary: Machine and village figures, wages, instalments and claims
       x-roles: O
       security:
@@ -2951,7 +2951,7 @@ paths:
     get:
       operationId: get_export
       tags:
-      - C
+      - B
       summary: Download same report as CSV
       x-roles: O
       security:
@@ -3014,7 +3014,7 @@ paths:
     post:
       operationId: post_charges_by_id_order
       tags:
-      - C
+      - B
       summary: Create bounded INR test order. Ack id identifies attempt, reload collections
         for checkout options
       x-roles: DO
@@ -3107,7 +3107,7 @@ paths:
     post:
       operationId: post_attempts_by_id_verify
       tags:
-      - C
+      - B
       summary: Verify against stored order and fetched captured payment, post simulated
         receipt once
       x-roles: DO
@@ -3211,7 +3211,7 @@ paths:
     post:
       operationId: post_charges_by_id_pay
       tags:
-      - C
+      - B
       summary: Require UPI ref, no excess, operator cash only for own job
       x-roles: FDO
       security:
@@ -3312,7 +3312,7 @@ paths:
     post:
       operationId: post_requests_by_id_terms
       tags:
-      - C
+      - B
       summary: Set crop sale date for outstanding work
       x-roles: DO
       security:
@@ -3407,7 +3407,7 @@ paths:
     post:
       operationId: post_requests_by_id_remind
       tags:
-      - C
+      - B
       summary: One outbox item per due unpaid request per IST day
       x-roles: DO
       security:
@@ -3485,7 +3485,7 @@ paths:
     post:
       operationId: post_wages_by_id_pay
       tags:
-      - C
+      - B
       summary: Mark unpaid accrual settled once
       x-roles: O
       security:
@@ -3563,7 +3563,7 @@ paths:
     post:
       operationId: post_commitments
       tags:
-      - C
+      - B
       summary: Calculate EMI as entered or 40 percent of eligible basis
       x-roles: O
       security:
@@ -3667,7 +3667,7 @@ paths:
     post:
       operationId: post_commitments_by_id_advance
       tags:
-      - C
+      - B
       summary: EMI due to paid or subsidy draft to submitted to received
       x-roles: O
       security:

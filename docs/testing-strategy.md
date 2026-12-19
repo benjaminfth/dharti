@@ -1,6 +1,6 @@
 # Risk-based verification
 
-A seeds directory, resources and reservations. B adds machine, job, fault and tool fixtures. C supplies financial fixtures and reconciled expectations. Use a controllable clock and relative dates. All data fictitious except the consented number configured at runtime. Tests stub SDK boundaries only. Separate test-mode provider smoke requires human consent.
+A seeds directory, resources and reservations. B adds machine, job, fault and tool fixtures. B supplies financial fixtures and reconciled expectations. Use a controllable clock and relative dates. All data fictitious except the consented number configured at runtime. Tests stub SDK boundaries only. Separate test-mode provider smoke requires human consent.
 
 ## Fixtures
 
@@ -15,16 +15,16 @@ Use 40 villages and 1,200 generated farmer records for search. Seed 8 tractors, 
 | A integration · fairness | Older eligible request, held older one, two absences, failed rain move | Eligible wins, hold reason visible, old slot retained, no duplicate notice |
 | B unit · readings | Initial 100, final 104, idle 1. Try backwards, idle 5 or no assent | Three billable hours, invalid jobs stay open |
 | B security · evidence | Another operator, bad CSRF, oversized photo, HTML disguised as JPEG | Access denied, rejected image, no charge or leaked photo |
-| C unit · tariffs | Three hours, three acres, group ₹850/ac, combine three acres, 1.234565 h at ₹1,000 | ₹3,000, ₹2,700, ₹2,550, ₹6,000 and ₹1,234.57 respectively when input precision permits |
-| B+C integration · atomicity | Throw after charge insert then replay normal finish twice | First rollback retains running job. Retry leaves one signed visit, charge and wage |
-| B+C integration · counter | Issue June 1, due June 3, return June 6 with ₹250 damage | ₹600 base, ₹900 late, ₹750 refund. No deposit revenue. Repeat or parallel checkout denied |
+| B unit · tariffs | Three hours, three acres, group ₹850/ac, combine three acres, 1.234565 h at ₹1,000 | ₹3,000, ₹2,700, ₹2,550, ₹6,000 and ₹1,234.57 respectively when input precision permits |
+| B integration · atomicity | Throw after charge insert then replay normal finish twice | First rollback retains running job. Retry leaves one signed visit, charge and wage |
+| B integration · counter | Issue June 1, due June 3, return June 6 with ₹250 damage | ₹600 base, ₹900 late, ₹750 refund. No deposit revenue. Repeat or parallel checkout denied |
 | B integration · incident | Break combine with three queued promises, repair and finish replacement twice | Mechanic alert, three downstream notices plus active farmer, no auto-restore, one reaper |
 | B integration · inventory | Receive one belt, two simultaneous issues | One success, zero remaining, reorder alert |
-| C integration · collections | Two competing full payments, duplicate reference, excessive partial and wrong actor | No negative balance or duplicate, operator restricted to own cash |
-| C integration · Razorpay | Wrong signature, order, amount or currency, authorized only, lost response, duplicate capture | Zero credit for all invalid or uncertain outcomes, exactly one for verified capture |
-| A integration · provider | Unjoined contact, send timeout, retry, delivered SID and cleared due | No unintended send, uncertain never auto-retried, cleared reminder suppressed |
-| C unit · owner | ₹3,000 billed, two fills ₹300 and ₹200, wage 4 × ₹150, no service | ₹1,900 contribution even after ₹1,500 collected. Idle machine present |
-| C integration · period | IST midnight, Monday, season boundary, older unpaid charge and paid EMI | No double inclusion, opening debt retained, EMI excluded from operating cost |
+| B integration · collections | Two competing full payments, duplicate reference, excessive partial and wrong actor | No negative balance or duplicate, operator restricted to own cash |
+| B integration · Razorpay | Wrong signature, order, amount or currency, authorized only, lost response, duplicate capture | Zero credit for all invalid or uncertain outcomes, exactly one for verified capture |
+| C integration · provider | Unjoined contact, send timeout, retry, delivered SID and cleared due | No unintended send, uncertain never auto-retried, cleared reminder suppressed |
+| B unit · owner | ₹3,000 billed, two fills ₹300 and ₹200, wage 4 × ₹150, no service | ₹1,900 contribution even after ₹1,500 collected. Idle machine present |
+| B integration · period | IST midnight, Monday, season boundary, older unpaid charge and paid EMI | No double inclusion, opening debt retained, EMI excluded from operating cost |
 | All · authorisation | Anonymous, operator on export, dispatcher on wage pay, missing CSRF | 401 or 403, scoped records hidden, no changes |
 
 ## Manual release gate
@@ -39,15 +39,15 @@ Block release for duplicate promise, leaked data, fabricated payment, lost signe
 
 ## Cross-client release evidence
 
-Run the [setup test and drift commands](deployment.md) against PostgreSQL first. Use separate sessions, CSRF enforcement enabled, no business service mocks. Run P1 rows only for promoted tickets. B records SHA, device, time, IDs, expected vs observed totals and missing paths privately. Never capture credentials, faces or contact details.
+Run the [setup test and drift commands](deployment.md) against PostgreSQL first. Use separate sessions, CSRF enforcement enabled, no business service mocks. Run P1 rows only for promoted tickets. C records SHA, device, time, IDs, expected vs observed totals and missing paths privately. Never capture credentials, faces or contact details.
 
 | Lead / gate | Exercise | Required result |
 |---|---|---|
-| A H3 | Wrong password, valid operator login, forged role, missing CSRF, expire then logout and Back | Generic error, scoped 200, 403, 403, 401 on protected request, no restored private view |
-| A+B H6 web → phone | Reserve fixture 41 via desk command, refresh Work in two operator sessions. Move before start | Assigned phone alone sees version. Old start conflicts or is hidden. Correct version starts once |
-| B+C H6 phone → web | Start seeded visit on phone, quote, assent and finish. Desk reloads statement and prints | 100→104, idle 1, three acres yield ₹3,000 once. Same job ID, desk retypes zero fields |
-| B H10 | Try corrupt, huge, >12 MP, HEIC then valid JPEG and PNG. Deny camera, use picker. Edit during preview | 413/415 or clear picker error, stripped private bytes for success. Stale quote ignored, assent reset |
-| C H10 | Phone cash ₹1,000, desk verifies ₹500 test capture, refresh both. Try operator UPI and foreign charge | Both show ₹1,500 due, two receipts, illegal writes rejected. Run provider negatives above |
-| A H10 | Reserve, explicitly send authorised Hindi confirmation, refresh SID, simulate timeout | One notice, distinguish delivered from pending. No automatic resend |
-| B H12 | Cut network before POST then after commit, two taps, replay with changed photo, expire session during cash | No false success, one event per intent, changed digest 409, no blind cash retry |
+| A+C login | Wrong password, valid operator login, forged role, missing CSRF, expire then logout and Back | Generic error, scoped 200, 403, 403, 401 on protected request, no restored private view |
+| A+B+C web → phone | Reserve fixture 41 via desk command, refresh Work in two operator sessions. Move before start | Assigned phone alone sees version. Old start conflicts or is hidden. Correct version starts once |
+| B+C phone → web | Start seeded visit on phone, quote, assent and finish. Desk reloads statement and prints | 100→104, idle 1, three acres yield ₹3,000 once. Same job ID, desk retypes zero fields |
+| C images | Try corrupt, huge, >12 MP, HEIC then valid JPEG and PNG. Deny camera, use picker. Edit during preview | 413/415 or clear picker error, stripped private bytes for success. Stale quote ignored, assent reset |
+| B+C cash | Phone cash ₹1,000, desk verifies ₹500 test capture, refresh both. Try operator UPI and foreign charge | Both show ₹1,500 due, two receipts, illegal writes rejected. Run provider negatives above |
+| C WhatsApp | Reserve, explicitly send authorised Hindi confirmation, refresh SID, simulate timeout | One notice, distinguish delivered from pending. No automatic resend |
+| C recovery | Cut network before POST then after commit, two taps, replay with changed photo, expire session during cash | No false success, one event per intent, changed digest 409, no blind cash retry |
 | All H16–20 | Fresh install or tab on primary handset, secondary OS if available, slow link, keyboard, zoom, Hindi, browser restart and LAN drill | No clipped actions or persisted drafts. Check R31 metrics and record device gaps |

@@ -16,7 +16,7 @@ flowchart TD
 
 ### Setup
 
-B secures an existing Python host with HTTPS, environment secrets and a private persistent Postgres database at H1. Use a local laptop first if unavailable. A pins Django, psycopg, database URL parser, Gunicorn, WhiteNoise, Pillow, Twilio and Razorpay SDKs after a clean install. WhiteNoise serves collected static assets. No externally hosted UI fonts or CSS.
+A secures an existing Python host with HTTPS, environment secrets and a private persistent Postgres database at H1. Use a local laptop first if unavailable. A pins Django, psycopg, database URL parser, Gunicorn, WhiteNoise, Pillow, Twilio and Razorpay SDKs after a clean install. WhiteNoise serves collected static assets. No externally hosted UI fonts or CSS.
 
 | Variables | Contract |
 |---|---|
@@ -46,7 +46,9 @@ Owners generate changes with python manage.py makemigrations desk (or field or l
 
 ### Hosted release
 
-At H3 release a minimal login and health probe. At H18 pin green commit and install locked dependencies. Back up DB privately, check migration plan, run migrate once, collect static assets, then switch release. Keep previous release and matched DB available.
+A builds the agreed React desktop assets before static collection. C supplies the operator assets and WhatsApp adapter. Use environment secrets only on the server.
+
+At H3 release a minimal login and health probe. At H19 pin green commit and install locked dependencies. Back up DB privately, check migration plan, run migrate once, collect static assets, then switch release. Keep previous release and matched DB available.
 
 ```bash
 python manage.py check --deploy
@@ -58,13 +60,13 @@ gunicorn config.wsgi:application --bind "0.0.0.0:${PORT:-8000}" --workers 2
 
 Check GET /health/ returns 200 {"ok":true} only with reachable DB and gate. Verify login, static assets, reserve collision, upload, print, test payment and phone. On failure revert release and use matched backup. Local fallback uses preinstalled dependencies and seeded local DB on presenter laptop. Test phone over trusted HTTPS or use laptop file upload. Do not expose development server publicly.
 
-### Live message protocol · A
+### Live message protocol · C
 
 Use [Twilio WhatsApp Sandbox](https://www.twilio.com/docs/whatsapp/sandbox) and [session rules](https://www.twilio.com/docs/whatsapp/quickstart). Check account eligibility, limits, trial recipient restrictions and costs at H0. Obtain consent and join from the demo handset. Send fresh inbound “नमस्ते” before rehearsal to open the 24-hour free-form window. Outside that window use an approved template or request a new inbound message. Sandbox membership can expire. Rejoin before demo. It cannot serve arbitrary farmers.
 
 Each reservation enqueues a notice atomically. Staff click Send after checking the preview. Lock pending → sending, commit, call SDK with bounded timeout, then store SID and provider status in a second transaction. Refresh via SID, record delivered/read separately from queued/sent. Timeout with unknown outcome → uncertain, reconcile provider console before retry. Definitive failure → failed with safe reason. Never redirect all seed contacts to one device. Only the consented demo farmer gets live texts. Other records stay pending. If down, show queued Hindi and previously captured proof with permission. A manual phone message is a degraded fallback.
 
-### Simulated money · C
+### Simulated money · B
 
 Follow [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/). Configure test auto-capture, validate with an available test instrument. Order command persists creating attempt under gate and blocks other collections on that line. After commit create test order server-side in integer paise, receipt tied to attempt. Save order ID and state ready. Render checkout only on collections page with public test key, order ID and server amount. Use JS handler to POST returned fields with session and CSRF. No public webhook required for this demo.
 

@@ -18,27 +18,7 @@ Relative estimates assume the documented Python, HTML and JS baseline. Native ex
 
 Open /work/ from the manifest. Anonymous launch shows a login link on the 401 page. After login use a validated same-origin role landing. Browser links and anchored sections handle navigation. Django renders server state. Use one small script per feature, no router, observable store or hydration. [Screen states](mobile-screen-inventory.md) own presentation and [integration](mobile-integration.md) owns submission semantics.
 
-Proposed mobile-specific files within the [existing project](git-strategy.md), including shared dependencies. No files here are scaffolded yet.
-
-```text
-config/{settings,urls}.py                         A · host and session
-shared/{permissions,commands,flows,errors}.py     A · application boundaries
-desk/templates/desk/login.html                   A
-templates/base.html                              B
-templates/shared/{field,status,alert,nav}.html    B
-static/shared/{tokens.css,components.css,forms.js}
-static/shared/{app.webmanifest,icon-192.png,icon-512.png}
-field/templates/field/{work,visit,review}.html   B
-field/static/field/{screens.css,actions.js}
-ledger/templates/ledger/{collections,cash}.html C
-ledger/static/ledger/{screens.css,actions.js}
-{desk,field,ledger}/{views,forms,queries,services,urls}.py
-{desk,field,ledger}/tests/test_views.py          respective owner
-integration/{test_journey,test_races}.py         B
-ops/{release,smoke,backup}.md                    B
-```
-
-Keep apps/web and apps/mobile as layouts, apps/api as existing views, packages/shared as shared/ and static/shared/. packages/api-client maps to B’s forms.js, packages/contracts to A’s OpenAPI, packages/validation to each owner's Django Forms and domain validators. Render enum options and limits from Python. Use the schema examples for contract tests and JSDoc shapes for Ack, Error and WorkQuote checked against those fixtures. Skip generated SDKs for three response shapes. Generate types from OpenAPI if a separate typed consumer appears. Share tokens and partials directly. Keep provider SDKs behind backend adapters so tests can substitute transport alone.
+C owns mobile/templates/, mobile/static/, mobile/tests/ and mobile/release/. A discovers these assets and supplies authentication and shared flows. B provides scoped Work and Cash contexts and server pricing. Keep C’s server-only WhatsApp adapter and desktop Messages components under desk/whatsapp/ outside the operator assets.
 
 ## Capability budget
 
@@ -53,8 +33,8 @@ Focused person-minutes are portions of [tickets](scope.md), overlapping for shar
 | Quote and assent | P0 H 90 | Explain exclusions before posting, ledger preview and farmer tap | High |
 | Uncertain submit recovery | P0 H 60 | Prevent duplicate billing via shared helper and gate | High |
 | Cash | P0 M 45 | Avoid retyping collections, own charge only | High |
-| WhatsApp | P0 H 150 | Confirmation on farmer phone via A01/A07 and authorised Twilio send | High |
-| Payment checkout | P0 H 150 | C04/C07 desktop Razorpay Test only, verify capture server-side | High |
+| WhatsApp | P0 H 150 | Confirmation on farmer phone via C01/C07/C08 and authorised Twilio send | High |
+| Payment checkout | P0 H 150 | B18/B21 desktop Razorpay Test only, verify capture server-side | High |
 | Install shortcut | P1 L 30 | Repeat launch via manifest and icons | Low |
 | Fuel logging | P1 M 60 | Machine cost via existing fuel command | Medium |
 | Fault alert | P1 H 90+ | Report stopped machine via fleet command, needs desk recovery too | High |

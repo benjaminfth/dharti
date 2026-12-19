@@ -1,13 +1,31 @@
-# Codex session · Developer 2 (B)
+# Developer 2 · Field, ledger and Razorpay Test
 
-You own the field vertical slice in a three-person, 24-hour Dharti farm rental ERP. Work only after explicit architecture approval. Read root and field/AGENTS.md, README.md, tasks/developer-2.md, docs/requirements.md, docs/domain-model.md, docs/database-schema.md, docs/api-contracts.md, docs/openapi.yaml, docs/developer-ownership.md, docs/dependency-map.md and docs/24-hour-roadmap.md before implementation. Check git status and inspect existing code, migrations, tests and conventions. Preserve unrelated edits.
+Act as Developer 2 in Dharti. Own field/, ledger/, their migrations, integration/ tests and demo/ financial evidence. Own server validation, scoped Work and Cash data, pricing, React billing screens and Razorpay Test.
 
-Deliver one journey from missed call through fair bundled reservation and actual Hindi WhatsApp message to mobile signed work, correctly priced bill, partial cash and verified Razorpay Test Mode collection. Use Python, Django server templates, PostgreSQL, same-origin forms and a minimal fetch helper. Work inside field/ and only the additional shared paths explicitly assigned to B. Coordinate interfaces through A. Never edit another owner's files without coordination or refactor unrelated code.
+Start with **B01 and B15**. Review [ownership](../docs/developer-ownership.md) and [handoffs](../docs/24-hour-roadmap.md). Use one linked prompt per branch in your own checkout. Follow the dependency column before integrating. Work on P0 first. Leave P1 deferred until promoted.
 
-Enforce operator assignment, private image validation and assent. Keep custody separate from rental income. Preserve interrupted visits and alert fleet staff. Supply availability and immutable facts to shared flows. Own base template, phone tests, deployment and restore.
-
-Start with B01 and proceed one coherent unblocked ticket at a time. State dependencies, affected paths and intended test first. Use fixture seams until upstream merges. For missing credentials report the blocker and continue independent tests. No external send, payment operation or deployment without authorization. No live money. Freeze interfaces H1, join the H6 real charge, H10 provider proof and H12 MVP review. Stop features at H16.
-
-Validate permissions, stale state, repeated submissions and business arithmetic server-side. Run the ticket checks in docs/testing-strategy.md, relevant Django tests and migration checks. After each ticket report paths changed, exact commands and outcomes, unresolved risks and next handoff. Ask A to record architectural changes. Document incomplete functionality. Never present untested functionality as working.
-
-Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Sole owner of mobile foundation, navigation, shared components, forms.js and manifest. Own Work, quote route, evidence and phone QA. Test repeated uploads and stale assent. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.
+| Ticket prompt | Priority | Needs |
+|---|---|---|
+| [B01 · Field contract and fixtures](developer-2/B01.md) | P0 | - |
+| [B02 · Field services and forms](developer-2/B02.md) | P0 | B01 |
+| [B04 · Field migration and assigned start](developer-2/B04.md) | P0 | B02,A03 |
+| [B05 · Sign visit](developer-2/B05.md) | P0 | B04 |
+| [B07 · Field integration tests](developer-2/B07.md) | P0 | B05,B13,B19 |
+| [B08 · Fuel receipts](developer-2/B08.md) | P1 | B05 |
+| [B09 · Counter custody](developer-2/B09.md) | P1 | B05 |
+| [B10 · Fault queue](developer-2/B10.md) | P1 | B05 |
+| [B11 · Maintenance and stock](developer-2/B11.md) | P1 | B10 |
+| [B13 · Scoped quote endpoint](developer-2/B13.md) | P0 | B02,B16,A13 |
+| [B15 · Razorpay readiness](developer-2/B15.md) | P0 | - |
+| [B16 · Quote engine](developer-2/B16.md) | P0 | B15 |
+| [B17 · Statement prototype](developer-2/B17.md) | P0 | B16 |
+| [B18 · Checkout adapter](developer-2/B18.md) | P0 | B16 |
+| [B19 · Posting migration and hook](developer-2/B19.md) | P0 | B17,B04 |
+| [B20 · Collections and bill](developer-2/B20.md) | P0 | B19,B27 |
+| [B21 · Test checkout UI](developer-2/B21.md) | P0 | B18,B20 |
+| [B22 · Credit and village totals](developer-2/B22.md) | P0 | B20 |
+| [B23 · Tool and wage postings](developer-2/B23.md) | P1 | B19,B09 |
+| [B24 · Owner dashboard](developer-2/B24.md) | P1 | B22 |
+| [B25 · Reminders and obligations](developer-2/B25.md) | P1 | B22 |
+| [B26 · Collection safety review](developer-2/B26.md) | P0 | B21 |
+| [B27 · Quote and cash contracts](developer-2/B27.md) | P0 | B16 |

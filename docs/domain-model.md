@@ -18,6 +18,8 @@ Use [routes and role matrix](api-contracts.md) for inputs, screens and operation
 
 Use resource code prefixes SPR and PMP to distinguish tool type, require matching tool_type on tool requests and reject it otherwise. Show rank by (created_at,id) within service and tool subtype. Before promising a bundle, reject if an older queued compatible request can use that same proposed start and available resources for its own duration and buffer. Show why older requests were skipped (held, outside window, too long, missing price). No priority privilege. This is local FIFO, not route optimisation. Original ID survives moves. Exclude own slots when moving, release only in successful transaction. Reaper creation copies farmer, crop and field, defaults to next day with a seven-day window and provisional duration, null rate and parent unique. Appear in queue immediately. A human prices and confirms.
 
+## C · WhatsApp delivery with A’s booking outbox
+
 **Messaging, R05, R20, R24, R33.** notify(request,kind,key) → notice. Derive recipient from validated booking contact and dedupe by request/version/kind or request/day for reminders. Example “राम जी, आपकी बुकिंग पक्की है। ट्रैक्टर और रोटावेटर 12 जून सुबह 6 बजे। दर ₹1,000 प्रति घंटा। संदर्भ 41।” Use local dates and actual farmer name. Suppress superseded, cancelled confirmations and cleared reminders before sending. See [delivery protocol](deployment.md). Mechanic alerts are internal and immediately visible on the fleet page, polling every 15 seconds.
 
 ## B · Field and assets
@@ -28,7 +30,7 @@ Use resource code prefixes SPR and PMP to distinguish tool type, require matchin
 
 **Fleet, R17–21.** service warning within 10 hours, overdue at due. Recompute due as meter + interval. Inventory = signed movements, warn below minimum. Service cost includes used parts. fault(machine) → open fault, down flag, mechanic notice and desk.disrupt for active and future bundles. Preserve released slots, set affected requests queued with original rank and change notices. If operating, close interrupted segment with meter and idle (allow zero productive time), keep fuel, accrue wage, no hire charge. MVP assumes interrupted attempt is waived and restarted in full with farmer agreement. Partial harvested acreage needs manual review before restart. No silent billing of partial work. Repair never silently restores bookings.
 
-## C · Accounts and owner view
+## B · Accounts and owner view
 
 **Posting, R12, R16, R22–24, R32, R34.** quote combines persisted start and agreed terms with validated proposed readings for preview or signed facts for posting. post_work and post_tool take persisted facts. See [quote lifecycle](mobile-integration.md). Use Decimal throughout, round half up once per line to paise. Net hours = final − initial − idle. Bill acres or hours per bundle table. Store work or base plus positive late lines, no GST for brief farming hire. Group rate applies to late days too. Statement lists each job with actual hours and acres, date, village, quantity, rate, amount, payments and unpaid subtotal. Allocate receipts one line at a time. Due = line amount minus receipt sum. Never let it go negative. Unknown payment outcome blocks another collection pending review. Manual UPI requires unique reference. Test checkout uses method razorpay_test and its payment ID as reference. All demo balances visibly simulated. No real cash or payment acceptance. Due terms per request, else issue day. Desk initiates daily reminders from overdue list. Suppress repeats on same day.
 

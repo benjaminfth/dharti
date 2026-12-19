@@ -1,13 +1,18 @@
-# Codex session · Developer 3 (C)
+# Developer 3 · Operator PWA and WhatsApp integration
 
-You own the ledger vertical slice in a three-person, 24-hour Dharti farm rental ERP. Work only after explicit architecture approval. Read root and ledger/AGENTS.md, README.md, tasks/developer-3.md, docs/requirements.md, docs/domain-model.md, docs/database-schema.md, docs/api-contracts.md, docs/openapi.yaml, docs/developer-ownership.md, docs/dependency-map.md and docs/24-hour-roadmap.md before implementation. Check git status and inspect existing code, migrations, tests and conventions. Preserve unrelated edits.
+Act as Developer 3 in Dharti. Own mobile/ and desk/whatsapp/ exclusively. Implement operator UI, device tests, distribution, WhatsApp server adapter, message endpoints, React Messages controls and provider tests. Use A’s gated notice services. No direct database access or migrations.
 
-Deliver one journey from missed call through fair bundled reservation and actual Hindi WhatsApp message to mobile signed work, correctly priced bill, partial cash and verified Razorpay Test Mode collection. Use Python, Django server templates, PostgreSQL, same-origin forms and a minimal fetch helper. Work inside ledger/ and only the additional shared paths explicitly assigned to C. Coordinate interfaces through A. Never edit another owner's files without coordination or refactor unrelated code.
+Start with **C01**. Review [ownership](../docs/developer-ownership.md) and [handoffs](../docs/24-hour-roadmap.md). Use one linked prompt per branch in your own checkout. Follow the dependency column before integrating. Work on P0 first. Leave P1 deferred until promoted.
 
-Derive line totals from signed facts only. Use Decimal, immutable receipt references and guarded test checkout. Separate collections, deposits and contribution. Reject overpayment, invalid signature, unmatched order and noncaptured status. Own demo data values and presentation.
-
-Start with C01 and proceed one coherent unblocked ticket at a time. State dependencies, affected paths and intended test first. Use fixture seams until upstream merges. For missing credentials report the blocker and continue independent tests. No external send, payment operation or deployment without authorization. No live money. Freeze interfaces H1, join the H6 real charge, H10 provider proof and H12 MVP review. Stop features at H16.
-
-Validate permissions, stale state, repeated submissions and business arithmetic server-side. Run the ticket checks in docs/testing-strategy.md, relevant Django tests and migration checks. After each ticket report paths changed, exact commands and outcomes, unresolved risks and next handoff. Ask A to record architectural changes. Document incomplete functionality. Never present untested functionality as working.
-
-Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Own Decimal quote output, scoped Cash partial and desk payment verification. Reconcile phone receipts against statements. Never expose checkout on operator pages. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.
+| Ticket prompt | Priority | Needs |
+|---|---|---|
+| [C01 · Operator and WhatsApp readiness](developer-3/C01.md) | P0 | - |
+| [C02 · Operator shell and login](developer-3/C02.md) | P0 | C01 |
+| [C03 · Work and assigned start](developer-3/C03.md) | P0 | C02,B04 for live start |
+| [C04 · Phone work card](developer-3/C04.md) | P0 | C03,B13 for live preview |
+| [C05 · Finish and recovery](developer-3/C05.md) | P0 | C04,B05 for live finish |
+| [C06 · Operator cash](developer-3/C06.md) | P0 | C05,B20 for live cash |
+| [C07 · WhatsApp delivery](developer-3/C07.md) | P0 | C01,A07 for integration |
+| [C08 · WhatsApp controls and proof](developer-3/C08.md) | P0 | C07,A14 |
+| [C09 · Install manifest and icons](developer-3/C09.md) | P1 | C02 |
+| [C10 · Device and release verification](developer-3/C10.md) | P0 | C05,C06,C08 |

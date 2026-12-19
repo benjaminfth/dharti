@@ -1,37 +1,21 @@
-# Three vertical owners
+# Development ownership
 
-| Lead | Full-stack responsibility | Exclusive shared files or duties | Time and backup |
-|---|---|---|---|
-| A · developer 1 | desk/ registry, queue, reservations, outbox, local migrations and UI | config/, manage.py, dependency lock, shared/ including authentication, command protocol, flow wiring, DB config, seed coordinator, root instructions, schema and OpenAPI contracts, merge lead | 11.5 h. Help B reproduce concurrency bugs |
-| B · developer 2 | field/ operator, evidence, fuel, tools, faults, parts and local migrations | templates/base.html, static/shared/, shared UI design and fetch helper, ops/, runtime environment, deployment, integration/ test suite and backup | 10.5–12 h. Test phones and rehearse rollback |
-| C · developer 3 | ledger/ charges, receipts, test checkout, reports, commitments and local migrations | demo/, demo scenario, fixture values, presentation, reconciliation sign-off and README | 11.5 h. Check Cash and prepare judge questions |
+## Developer 1 · Desk, shared runtime and React foundation
 
-Each owner owns their app's forms, queries, validators, URLs, service contracts, tests and fixture loader. Primary ownership remains as above even when someone assists. A supplies a bare page until B lands the base layout. A owns project shell routing, B alone owns mobile foundation, navigation, API helper, manifest and shared components. A owns mobile authentication and flow. C owns Cash and preview arithmetic. See [paths](mobile-architecture.md). Docs other than those assigned above have A as editor. Each developer owns their ticket file, prompt and module instructions.
+Own desk/, config/, shared/, root dependencies, templates/, static/shared/, ops/, desk migrations, OpenAPI and integration wiring. Reserve desk/whatsapp/ for C. Own booking notices and gated persistence only. See [tickets](../tasks/developer-1.md).
 
-```mermaid
-flowchart TD
-  A[Developer 1] --> Desk[Bookings and live messages]
-  A --> Shared[Contracts and orchestration]
-  B[Developer 2] --> Field[Execution and fleet]
-  B --> Shell[UI shell and deployment]
-  C[Developer 3] --> Ledger[Money and owner view]
-  C --> Demo[Demo and reconciliation]
-  Desk --> Integrated[H6 integrated bill]
-  Field --> Integrated
-  Ledger --> Integrated
-```
+## Developer 2 · Field, ledger and Razorpay Test
 
-Use the [API role and ownership table](api-contracts.md) and [handoffs](dependency-map.md). A verifies no collisions and actual delivery. B verifies evidence, custody and failures on device. C verifies each rupee and provider reference. All attend H3, H6, H10, H12, H16, H20 and H22 checks.
+Own field/, ledger/, their migrations, integration/ tests and demo/ financial evidence. Own server validation, scoped Work and Cash data, pricing, React billing screens and Razorpay Test. See [tickets](../tasks/developer-2.md).
 
-## Capacity decision
+## Developer 3 · Operator PWA and WhatsApp integration
 
-A dedicated mobile developer would leave two people covering three transactional domains. Pure vertical ownership maximises autonomy but invites conflicting session and retry handling. Choose hybrid ownership with one shared UI owner and feature delivery inside each domain. No extra team. The [backlogs](../README.md) supply prerequisites and acceptance per ticket.
+Own mobile/ and desk/whatsapp/ exclusively. Implement operator UI, device tests, distribution, WhatsApp server adapter, message endpoints, React Messages controls and provider tests. Use A’s gated notice services. No direct database access or migrations. See [tickets](../tasks/developer-3.md).
 
-| Lead | Original P0 / all targeted | Revised P0 / ceiling | Change |
-|---|---|---|---|
-| A | 11 / 14 | 11.5 / 11.5 | Add A13, remove 3 h P1 |
-| B | 9 / 14.5 | 10.5 / 12 | Add B13, retain conditional fuel and install only |
-| C | 10.5 / 14 | 11.5 / 11.5 | Add C13, remove 3.5 h P1 |
-| Total person-hours | 30.5 / 42.5 | 33.5 / 35 | Focused engineering including ticket tests |
+## WhatsApp boundary
 
-Budget another 2 h per person before freeze for merges and reviews and 6 h each after freeze for QA through rehearsal. Planned active work 57.5–59 person-hours of 72 elapsed person-hours. Balance covers staggered breaks, slippage and final contingency. B is most exposed at H6 and release. C prepares fixtures and runs second-browser checks, A handles provider and session diagnostics. Drop B stretch items before borrowing time.
+Developer 3 owns Sandbox readiness, Hindi formatting, Twilio SDK, explicit send and status refresh, uncertain outcomes, tests and authorised delivery evidence. The adapter runs inside Django, separate from mobile assets. A registers C’s routes and dependencies. A commits the deduplicated booking notice with the reservation, checks its current eligibility under the gate and exposes claim, read and result operations. C calls Twilio only after claim commits, then records the outcome through A. B supplies outstanding status for any promoted reminders. Only dispatchers and owners see message actions.
+
+## Collaboration
+
+A publishes agreed contracts before implementation. B supplies field and ledger examples. C supplies mobile and messaging examples. A reviews money changes, B reviews the shared gate, C owns device verification. Each developer owns their task list, prompts and local instructions. Coordinate cross-owner changes through the owner. Use one checkout per session. No app or provider proof exists yet.

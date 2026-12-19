@@ -16,7 +16,7 @@ Use a fresh monsoon seed, dispatcher Meera on laptop, operator Arjun on phone, f
 
 Protect the main narrative. If provider latency exceeds 15 seconds, show pending and return later. Distinguish live, seeded and recorded evidence. For a two-minute slot skip side cases and use prepared payment proof. Differentiators are visible fairness, paying operator time while excluding stuck hours from the bill, and a real Hindi confirmation. Each is tied to an explicit problem. Fairness has high impact and demo value with medium scheduling risk (A08, 90 min after validator). The split meter calculation is high value and low risk (part of C02). Live delivery has high demo value and provider risk (A01+A07, 150 min).
 
-**Technical explanation.** Three teams of one own dispatch, field and money in one Django process. PostgreSQL commits evidence and charges together. A durable notice and a separate test payment attempt protect against external outages.
+**Technical explanation.** Three developers own dispatch, field and ledger, and mobile and messaging respectively in one Django process. PostgreSQL commits evidence and charges together. A durable notice and a separate test payment attempt protect against external outages.
 
 | Judge question | Suggested answer |
 |---|---|

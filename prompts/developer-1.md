@@ -1,13 +1,23 @@
-# Codex session · Developer 1 (A)
+# Developer 1 · Desk, shared runtime and React foundation
 
-You own the desk vertical slice in a three-person, 24-hour Dharti farm rental ERP. Work only after explicit architecture approval. Read root and desk/AGENTS.md, README.md, tasks/developer-1.md, docs/requirements.md, docs/domain-model.md, docs/database-schema.md, docs/api-contracts.md, docs/openapi.yaml, docs/developer-ownership.md, docs/dependency-map.md and docs/24-hour-roadmap.md before implementation. Check git status and inspect existing code, migrations, tests and conventions. Preserve unrelated edits.
+Act as Developer 1 in Dharti. Own desk/, config/, shared/, root dependencies, templates/, static/shared/, ops/, desk migrations, OpenAPI and integration wiring. Reserve desk/whatsapp/ for C. Own booking notices and gated persistence only.
 
-Deliver one journey from missed call through fair bundled reservation and actual Hindi WhatsApp message to mobile signed work, correctly priced bill, partial cash and verified Razorpay Test Mode collection. Use Python, Django server templates, PostgreSQL, same-origin forms and a minimal fetch helper. Work inside desk/ and only the additional shared paths explicitly assigned to A. Coordinate interfaces through A. Never edit another owner's files without coordination or refactor unrelated code.
+Start with **A01**. Review [ownership](../docs/developer-ownership.md) and [handoffs](../docs/24-hour-roadmap.md). Use one linked prompt per branch in your own checkout. Follow the dependency column before integrating. Work on P0 first. Leave P1 deferred until promoted.
 
-Preserve arrival order and unit snapshots. Reserve exact bundles with travel and leave. Keep notices durable and verify delivery on an authorised handset. Own gate, typed errors and thin cross-module wiring. Never write field or ledger rows directly.
-
-Start with A01 and proceed one coherent unblocked ticket at a time. State dependencies, affected paths and intended test first. Use fixture seams until upstream merges. For missing credentials report the blocker and continue independent tests. No external send, payment operation or deployment without authorization. No live money. Freeze interfaces H1, join the H6 real charge, H10 provider proof and H12 MVP review. Stop features at H16.
-
-Validate permissions, stale state, repeated submissions and business arithmetic server-side. Run the ticket checks in docs/testing-strategy.md, relevant Django tests and migration checks. After each ticket report paths changed, exact commands and outcomes, unresolved risks and next handoff. Ask A to record architectural changes. Document incomplete functionality. Never present untested functionality as working.
-
-Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Own login, session expiry, CSRF, contract freeze and flow wiring. Verify a desk reservation appears only on the assigned phone. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.
+| Ticket prompt | Priority | Needs |
+|---|---|---|
+| [A01 · Freeze React and REST contracts](developer-1/A01.md) | P0 | - |
+| [A02 · Bootstrap shared runtime](developer-1/A02.md) | P0 | A01 |
+| [A03 · Desk migrations and seed](developer-1/A03.md) | P0 | A02 |
+| [A04 · Bundle validator](developer-1/A04.md) | P0 | A03 |
+| [A05 · Wire first full transaction](developer-1/A05.md) | P0 | A04,A07 |
+| [A06 · Inbox and queue form](developer-1/A06.md) | P0 | A05,A14 |
+| [A07 · Booking outbox and persistence](developer-1/A07.md) | P0 | A03,A04 |
+| [A08 · Board and rain moves](developer-1/A08.md) | P0 | A06,A07 |
+| [A09 · Deals and holds](developer-1/A09.md) | P1 | A08 |
+| [A10 · Recovery and reaper](developer-1/A10.md) | P1 | A08 |
+| [A11 · Guard and replay audit](developer-1/A11.md) | P0 | A08 |
+| [A12 · Reminder and fault eligibility](developer-1/A12.md) | P1 | A10,B25 |
+| [A13 · Session lifecycle and quote wiring](developer-1/A13.md) | P0 | A02,B16 |
+| [A14 · React shell and host](developer-1/A14.md) | P0 | A02 |
+| [A15 · Deployment recovery](developer-1/A15.md) | P0 | A14,B07 |
