@@ -82,8 +82,12 @@ def command(request, action, handler, required, optional=(), id=None):
             except UnicodeError:
                 invalid(name)
             data[name] = value.strip()
-    return JsonResponse(execute(
+    result = execute(
         actor_id=request.user.pk, roles="DO", token=request.headers.get("Idempotency-Key"),
         action=action, subject=f"request:{id}" if id else action, payload=data,
         scope=lambda _: Request.objects.filter(pk=id).first() if id else True,
-        apply=lambda actor, target: handler(target, data)))
+        apply=lambda actor, target: handler(target, data))
+    if action in ("reserve", "cancel"):
+        from .messaging import notify
+        notify(request.user, id, data["version"] + 1)
+    return JsonResponse(result)

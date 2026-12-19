@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods
 
 from shared.commands import execute
 from shared.errors import Problem
-from shared.permissions import LANDINGS
+from shared.permissions import STAFF_LANDINGS as LANDINGS
 from .commands import invalid
 from .employees import directory, profile, revoke, set_password
 

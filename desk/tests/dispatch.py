@@ -46,3 +46,12 @@ class DispatchCase(TransactionTestCase):
         return self.post("/requests/41/reserve/", {
             "version": 2, "resources": self.ids, "start": self.start.isoformat(), **changes,
         })
+
+
+def assign_slots():
+    from datetime import timedelta
+    from desk.models import Slot
+    row = Request.objects.get(pk=41)
+    for resource in [1, 12, 26]:
+        Slot.objects.create(request=row, resource_id=resource, reason="booking",
+                            start=row.desired, end=row.desired + timedelta(hours=4))

@@ -14,6 +14,8 @@ from shared.flows import quote_inputs
 
 class PreviewTests(DispatchCase):
     def test_scoped_terms_without_writes(self):
+        from desk.tests.dispatch import assign_slots
+        assign_slots()
         actor = User.objects.get(username="operator01")
         other = User.objects.get(username="operator02")
         self.row.state = "running"

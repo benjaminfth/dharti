@@ -26,6 +26,8 @@ class FuelTests(TestCase):
     def setUpTestData(cls):
         seed_monsoon(date(2027, 6, 12), "synthetic")
         cls.operator = User.objects.get(username="operator01")
+        from desk.tests.dispatch import assign_slots
+        assign_slots()
         cls.machine = Machine.objects.create(resource_id=1, meter=100)
         Request.objects.filter(pk=41).update(state="running")
         cls.job = Job.objects.create(
@@ -83,3 +85,9 @@ class FuelTests(TestCase):
         self.assertEqual(self.refill(token=str(uuid4())).json()["code"], "already_closed")
         self.assertEqual(self.refill().json(), original.json())
         self.assertEqual(Fill.objects.count(), 1)
+
+    def test_machine_assignment_removed(self):
+        from desk.models import Slot
+        Slot.objects.filter(request_id=41, resource_id=1).update(released=timezone.now())
+        self.assertEqual(self.refill().status_code, 404)
+        self.assertFalse(Fill.objects.exists())

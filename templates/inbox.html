@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+main{width:min(60rem,94%);margin:2rem auto}article{border-top:1px solid #eaeaea;padding:1rem 0}
+audio,textarea{width:100%}textarea{display:block;font:inherit;min-height:6rem;padding:.6rem}
+summary,a{color:#15803d;font-weight:600;cursor:pointer;padding:.7rem 0;display:inline-block}
+small{color:#737373}p{white-space:pre-wrap}output{display:block;padding:1rem;background:#f0fdf4}
+</style>
+<a href="/messages/">← Booking notices</a>
+<h1>WhatsApp inbox</h1>
+{% for message in messages %}<output>{{ message }}</output>{% endfor %}
+{% for event in page %}
+<article>
+<strong>{{ event.hint }}</strong> · <small>{{ event.received_at|date:"j M Y, H:i" }} IST</small>
+{% if event.payload.type == 'audio' %}
+<audio controls preload="none" src="/inbox/{{ event.id }}/audio/"></audio>
+{% elif event.payload.type == 'text' %}<p>{{ event.payload.body }}</p>
+{% else %}<p>{{ event.payload.type }} · {{ event.payload.caption|default:"" }}</p>{% endif %}
+{% for item in event.replies %}<p>↳ {{ item.body }} · <strong>{{ item.state }}</strong></p>{% endfor %}
+<details><summary>Reply by text or voice</summary>
+<form method="post" action="/inbox/{{ event.id }}/reply/" enctype="multipart/form-data">
+{% csrf_token %}<input type="hidden" name="token" value="{{ event.token }}">
+<label>Text<textarea name="body" maxlength="4096"></textarea></label>
+<label>Or attach a voice recording<input type="file" name="voice" accept="audio/*" capture="user"></label>
+<button type="button" class="record" hidden>Record voice</button>
+<audio controls hidden></audio>
+<button>Send reply</button>
+</form></details>
+</article>
+{% empty %}<p>No incoming messages for this WhatsApp account.</p>{% endfor %}
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+<script>
+if (window.MediaRecorder && navigator.mediaDevices) for (const button of document.querySelectorAll('.record')) {
+  button.hidden = false;
+  const form = button.form, preview = form.querySelector('audio'), send = form.querySelector('button:last-child');
+  let recorder;
+  button.onclick = async () => {
+    if (recorder?.state === 'recording') return recorder.stop();
+    let stream;
+    try {
+      button.disabled = true;
+      stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      recorder = new MediaRecorder(stream);
+      const parts = [];
+      recorder.ondataavailable = e => parts.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const file = new File(parts,'voice',{type:recorder.mimeType});
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        form.elements.voice.files = transfer.files;
+        URL.revokeObjectURL(preview.src);
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+        send.disabled = false;
+        button.textContent = 'Record again';
+      };
+      recorder.start();
+      send.disabled = true;
+      button.textContent = 'Stop recording';
+    } catch {
+      stream?.getTracks().forEach(t => t.stop());
+      button.textContent = 'Microphone unavailable · retry';
+    } finally { button.disabled = false; }
+  };
+}
+</script>
+{% endblock %}

@@ -4,7 +4,7 @@ from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
-from field.models import Job
+from field.models import Job, Machine
 from shared.commands import check_version, lock_gate
 from shared.errors import Problem
 from .bundles import validate, interval, overlaps
@@ -67,6 +67,9 @@ def reserve(row, data):
         Slot(request=row, resource_id=pk, start=left, end=right, reason="booking")
         for pk in ids
     ])
+    for slot in Slot.objects.filter(request=row, released=None,
+                                    resource__kind__in=["tractor", "combine", "reaper"]):
+        Machine.objects.get_or_create(resource_id=slot.resource_id)
     result = transition(row, "reserved")
     enqueue(row, "change" if replacing else "confirmation", start)
     return result
@@ -86,6 +89,11 @@ def cancel(row, data):
     result = transition(row, "cancelled")
     if old:
         enqueue(row, "cancel", old.start + timedelta(minutes=row.travel))
+    elif row.farmer_id:
+        Notice.objects.get_or_create(key=key(row, "cancel"), defaults={
+            "request": row, "recipient": row.farmer.phone, "kind": "cancel",
+            "body": f"Request #{row.pk} ({row.service or 'farm work'}) was rejected.",
+        })
     return result
 
 

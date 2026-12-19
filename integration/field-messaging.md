@@ -1,0 +1,9 @@
+# Field and messaging verification
+
+The Dev3 checkout integrates the dispatch and mobile work from origin/c/C10 and the quote service from origin/b/B13. The existing PostgreSQL schema had field migrations through 0002 and no ledger app. The new field migration provisions missing machine links for active reservations using the existing default meter. Verify actual meter readings at start. The ledger migration adds one charge per signed job.
+
+- Ran `docker compose up -d --build --wait`. OpenAPI validated 58 paths, Django found no migration drift, 99 tests passed in the isolated PostgreSQL database and migrations applied. Both web and db reported healthy.
+- Ran `python manage.py test desk.tests.test_integrated desk.tests.test_booking` inside the verification image. Tested reservation, operator scope, refill, signing, replay, billing and rollback. Additional tests cover released slots, opt-out and incoming audio.
+- Used headless Chrome with a disposable Django test database. Verified login, starting a scheduled job, entering diesel, uploading a synthetic PNG, farmer review, confirmation and bill navigation. Checked horizontal overflow at 360, 768 and 1366 CSS pixels. With a start of 100, end of 104 and idle time of 1, the operator and dispatcher saw the same ₹3,000 bill. Opened the dispatch board, Messages and WhatsApp inbox.
+- The first synthetic reservation used slightly different timestamps per slot and was rejected. Reran with synchronized slots. The posting failure test now injects a ledger error to exercise rollback after enabling real posting.
+- The WhatsApp tests use signed synthetic events, real local audio conversion and mocked network transports. No external send, public callback subscription, provider credential validation, carrier delivery or physical phone camera/microphone test was performed. See README for the public HTTPS and approved template dependencies.

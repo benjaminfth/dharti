@@ -23,6 +23,7 @@ small,.muted,footer,.note,.legend,.ref{color:var(--muted);font-size:.8125rem}
 small{display:block}
 .icon{width:44px;min-width:44px;border-radius:50%}
 .icon svg,nav svg,td:last-child svg{width:19px;height:19px}
+.operatorName{display:block!important;color:#737373;font-size:11px}
 .icon:hover:not(:disabled),.outline:hover{background:var(--tint);color:var(--green);text-decoration:none}
 .mobile,.shade{display:none}
 
@@ -284,3 +285,14 @@ footer{padding:8px 14px 8px 22px;border-top:1px solid var(--line)}
 
 .followup{font-weight:600;color:var(--warn)}
 .booking p{margin-block:8px;font-weight:550}
+
+/* ERP visual foundation */
+:root{--ink:#171717;--green:#16a34a;--rail:#fafafa;--muted:#737373;--line:#eaeaea;--canvas:#fafafa;--tint:#f5f5f5;--warn:#d97706;--danger:#dc2626;font-size:14px}
+aside,.workspace,header{background:#fff;box-shadow:none;backdrop-filter:none}aside{border-right:1px solid var(--line)}
+.logo{padding:22px 18px}.brand{font-size:1.15rem;letter-spacing:0}.brand svg{background:#171717;box-shadow:none;border-radius:6px}
+nav{gap:2px;padding:0 10px 16px}nav a{min-height:38px;border-radius:6px;font-size:13px;color:#525252}nav svg{color:#737373;width:16px;height:16px}nav a[aria-current]{background:#f1f5f1;color:#171717;box-shadow:none}nav a[aria-current] svg{color:#16a34a}.furrows{display:none}.profile{margin:auto 10px 12px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:none;backdrop-filter:none}.avatar{width:30px;height:30px}
+header{padding-block:16px;border-bottom:1px solid var(--line)}h1{font-size:24px;font-weight:600;letter-spacing:-.02em}h2{font-size:15px;font-weight:600;letter-spacing:0}
+.week,.panel,.skeleton{border:1px solid var(--line);border-radius:8px;box-shadow:none}.week{padding:4px;margin-bottom:16px}.days a{border-radius:6px;padding:6px 2px}.days b{font-size:16px}.days a[aria-current]{background:#16a34a;box-shadow:none}
+.primary,.outline,.date,.search,select{border-radius:6px;min-height:38px;box-shadow:none}.primary{background:#16a34a;border-color:#16a34a}.panelHeading{padding:16px}.filters{padding:0 16px 12px}.search{background:#fafafa;border-color:#eaeaea}.search input{height:36px}.actions>*{border-radius:6px;box-shadow:none}
+table{font-size:13px}th,td{border-color:#eaeaea;padding-top:8px;padding-bottom:8px}th{background:#fafafa;font-size:12px;color:#737373}.icon{border-radius:6px}input::placeholder{color:#a3a3a3}
+@media(max-width:700px){button,a{min-height:44px}.shell{grid-template-columns:minmax(0,1fr)}}

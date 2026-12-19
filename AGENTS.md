@@ -11,4 +11,3 @@ Follow planning/docs/developer-ownership.md. A owns desk, runtime, React foundat
 - Done requires acceptance evidence, reviewed diff, integration with green main and documented limitations. Record architecture changes in planning/docs/architecture-decisions.md via A. List commands run, results, missing functionality and untested paths. Never claim success without evidence.
 
 Read ADRs 05–06, mobile-integration and mobile-screen-inventory. Freeze contracts with all consumers before code. No client pricing, persistent drafts, offline queue or secrets. A and B run PostgreSQL replay tests. C verifies both journeys on a real device and reports missing platforms.
-

@@ -38,9 +38,9 @@ def post_for_test(visit):
 
 
 urlpatterns = [
-    *root_patterns,
     path("jobs/<int:id>/finish/", finish,
          {"complete": complete_for_test, "post_work": post_for_test}),
+    *root_patterns,
 ]
 
 
@@ -53,6 +53,8 @@ class FinishTests(TestCase):
     def setUpTestData(cls):
         seed_monsoon(date(2027, 6, 12), "synthetic")
         cls.operator = User.objects.get(username="operator01")
+        from desk.tests.dispatch import assign_slots
+        assign_slots()
         cls.machine = Machine.objects.create(resource_id=1, meter=100)
         Request.objects.filter(pk=41).update(state="running")
         cls.visit = Job.objects.create(

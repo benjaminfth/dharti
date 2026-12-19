@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from field.models import Job
 from shared.commands import check_version
 from shared.errors import Problem
-from shared.permissions import LANDINGS
+from shared.permissions import STAFF_LANDINGS as LANDINGS
 from .commands import invalid
 from .models import Employee, Resource, Slot
 

@@ -51,3 +51,6 @@ Use the same Django origin, a focused operator layout and an installable manifes
 ## ADR 06 · Dedicated mobile ownership
 
 Developer 3 owns the online operator PWA from design through device verification and distribution. Developer 3 also owns WhatsApp integration inside Django under desk/whatsapp/. Keep provider secrets on the server. Developer 1 owns booking and durable notice persistence. Developer 2 owns field and ledger. See [ownership](developer-ownership.md).
+
+## Proposed change for C07
+Use Meta Cloud API in desk/whatsapp with desk-owned durable intake. See [integration review](whatsapp.md). Replacing Twilio and enabling runtime AI change the approved scope. Keep AI disabled pending an agent contract and review.

@@ -31,6 +31,7 @@ export interface Resource {
   kind: string
   equipment_type: string | null
   status: 'available' | 'reserved' | 'leave' | 'inactive'
+  operator?: string | null
 }
 
 export interface Schedule {

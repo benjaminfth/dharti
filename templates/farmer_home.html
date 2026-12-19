@@ -1,0 +1,12 @@
+{% extends "farmer_base.html" %}
+{% load portal_language %}
+{% block nav %}{% include "farmer_nav.html" %}{% endblock %}
+{% block panel %}
+<h1>{% portal_text "Welcome," %} {{ farmer.name }}</h1>
+<p>{{ farmer.village.name }}, {{ farmer.village.district }}</p>
+<div class="metrics"><div>{% portal_text "Pending requests" %}<strong>{{ pending }}</strong></div><div>{% portal_text "Outstanding" %}<strong>₹{{ due|floatformat:2 }}</strong></div></div>
+<div class="grid"><article class="card"><h2>{% portal_text "Upcoming booking" %}</h2>{% if upcoming %}<a href="/farmer/bookings/{{ upcoming.pk }}/">#{{ upcoming.pk }} {% portal_text upcoming.service|capfirst %}</a>{% else %}<p>{% portal_text "No confirmed booking." %}</p>{% endif %}</article><article class="card"><h2>{% portal_text "Active rental" %}</h2>{% if active %}<a href="/farmer/bookings/{{ active.pk }}/">#{{ active.pk }} {% portal_text active.service|capfirst %}</a>{% else %}<p>{% portal_text "No active rental." %}</p>{% endif %}</article></div>
+<a href="/farmer/equipment/">{% portal_text "Book equipment →" %}</a>
+<a href="/farmer/password/">{% portal_text "Change password" %}</a>
+<form method="post" action="/logout/">{% csrf_token %}<button>{% portal_text "Sign out" %}</button></form>
+{% endblock %}

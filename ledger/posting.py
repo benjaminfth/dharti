@@ -20,6 +20,7 @@ def post_work(visit):
     Charge.objects.create(
         request=booking, job=visit, machine_id=visit.machine_id, village_id=booking.plot.village_id,
         quantity=Decimal(terms["quantity"]), rate=Decimal(terms["rate"]), amount=Decimal(terms["amount"]),
+        unit=terms["unit"],
     )
     accrue_wage(visit)
 

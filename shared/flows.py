@@ -5,7 +5,7 @@ from django.views.decorators.http import require_GET
 
 from desk.views import filters, invalid, read_day
 from field.forms import QuoteForm
-from field.models import Job
+from field.queries import assigned_jobs
 from field.queries import work_context
 from .errors import Problem
 from .permissions import require_role
@@ -29,7 +29,7 @@ def quote_inputs(actor, job_id, payload):
         raise Problem(400, "malformed", "Supply final, idle and acres.")
     if type(job_id) is not int or not 0 < job_id <= 2**63 - 1:
         raise Problem(404, "not_found", "Job unavailable.")
-    job = Job.objects.filter(pk=job_id, operator=actor).values(
+    job = assigned_jobs(actor).filter(pk=job_id).values(
         "state", "initial", "request__state", "request__service", "request__rate"
     ).first()
     if not job:
@@ -39,3 +39,13 @@ def quote_inputs(actor, job_id, payload):
     readings = QuoteForm(payload, initial=job["initial"]).validated()
     return {**readings, "initial": job["initial"], "service": job["request__service"],
             "rate": job["request__rate"]}
+
+
+def post_work(visit):
+    from ledger.models import Charge
+    from ledger.pricing import work_quote
+
+    terms = work_quote(initial=visit.initial, final=visit.final, idle=visit.idle,
+                       acres=visit.acres, service=visit.request.service, rate=visit.request.rate)
+    Charge.objects.create(job=visit, request=visit.request, machine=visit.machine,
+                          village=visit.request.plot.village, **terms)

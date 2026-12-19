@@ -1,0 +1,35 @@
+<link rel="manifest" href="/farmer/manifest.webmanifest">
+<meta name="theme-color" content="#21452e">
+<link rel="apple-touch-icon" href="/static/mobile/v1/work-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/farmer/sw.js', {scope:'/farmer/'}).catch(() => {});
+  }
+  const button = document.getElementById('farmer-install');
+  const help = document.getElementById('farmer-install-help');
+  if (!button) return;
+  const standalone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
+  if (help) help.hidden = standalone;
+  let prompt;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    prompt = event;
+    button.hidden = false;
+    if (help) help.hidden = true;
+  });
+  button.addEventListener('click', async () => {
+    if (!prompt) return;
+    button.hidden = true;
+    await prompt.prompt();
+    await prompt.userChoice;
+    prompt = null;
+    if (help) help.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    button.hidden = true;
+    if (help) help.hidden = true;
+  });
+});
+</script>

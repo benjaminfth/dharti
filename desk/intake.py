@@ -76,6 +76,8 @@ def queue(row, data):
     followup = row.state == "queued" and row.parent_id and not row.rate
     if row.state != "lead" and not followup:
         raise Problem(409, "already_closed", "This request is no longer open for intake.")
+    if row.channel == "portal" and row.farmer_id != data["farmer"]:
+        raise Problem(422, "invalid_measurement", "Keep the verified portal farmer.")
     row.service = data["service"]
     if row.service not in SERVICES:
         invalid("service")

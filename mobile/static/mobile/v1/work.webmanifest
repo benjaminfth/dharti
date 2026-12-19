@@ -1,0 +1,14 @@
+{
+  "id": "/work/",
+  "name": "Dharti Work",
+  "short_name": "Dharti Work",
+  "start_url": "/work/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#123f31",
+  "background_color": "#f6f8f4",
+  "icons": [
+    {"src": "work-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "work-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

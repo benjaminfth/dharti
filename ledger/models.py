@@ -12,14 +12,15 @@ def money():
 
 
 class Charge(Record):
-    request = foreign(Request)
-    job = foreign(Job, null=True)
-    machine = foreign(Machine)
-    village = foreign(Village)
+    request = foreign(Request, null=True)
+    job = models.OneToOneField(Job, null=True, on_delete=models.PROTECT)
+    machine = foreign(Machine, null=True)
+    village = foreign(Village, null=True)
     kind = models.CharField(max_length=16, default="work")
     quantity = quantity()
     rate = money()
     amount = money()
+    unit = models.CharField(max_length=8, default="hour")
 
     class Meta:
         constraints = [

@@ -37,6 +37,9 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
       <a href="/bills/">Farmer bills</a>
+      <a href="/board/farmers/">Farmers</a>
+      <a href="/board/farmer-registrations/">Farmer registrations</a>
+      <a href="/messages/">Messages</a>
       <a href="/collections/">Collections</a>
       <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
       <a href="/fleet/"><Tractor/>Fleet</a>

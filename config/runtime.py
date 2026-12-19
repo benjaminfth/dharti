@@ -9,8 +9,6 @@ from .urls import handler400, handler403, handler404, handler500, urlpatterns as
 
 urlpatterns = [
     *base,
-    path("api/work/", flows.work),
-    path("", include("field.urls")),
     path("", include("ledger.urls")),
     path("requests/<int:id>/start/", field.start, {"begin": booking.begin}),
     path("jobs/<int:id>/finish/", field.finish,

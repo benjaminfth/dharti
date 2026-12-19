@@ -3,7 +3,9 @@ from django.urls import path
 from . import fleet, maintenance, tools, views
 
 urlpatterns = [
-    path("jobs/<int:id>/quote/", views.quote, name="field_quote"),
+    path("bills/", views.history, name="bills"),
+    path("jobs/<int:id>/proof/", views.proof),
+    path("jobs/<int:id>/quote/", views.quote, name="work_quote"),
     path("machines/<int:id>/service/", maintenance.service_view),
     path("parts/<int:id>/move/", maintenance.move_view),
     path("api/fleet/", fleet.fleet_view, {"api": True}),

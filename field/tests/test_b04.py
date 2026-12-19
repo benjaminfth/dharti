@@ -24,8 +24,8 @@ def begin_for_test(booking, actor):
 
 
 urlpatterns = [
-    *root_patterns,
     path("requests/<int:id>/start/", start, {"begin": begin_for_test}),
+    *root_patterns,
 ]
 
 

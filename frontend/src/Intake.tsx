@@ -76,9 +76,9 @@ const village=(id:number)=>context.villages.find(v=>v.id===id)?.name
 
 function IntakeForm({row}:{row:Intake}){
   const selectedDay=useRef(day)
-  const [farmer,choose]=useState(0)
-  const [service,select]=useState('rotavator')
-  const [plot,setPlot]=useState(0)
+  const [farmer,choose]=useState(row.farmer ?? 0)
+  const [service,select]=useState(row.service ?? 'rotavator')
+  const [plot,setPlot]=useState(row.plot ?? 0)
   const {data,error,retry}=useRead<Directory>('/api/desk/?q='+encodeURIComponent(row.phone))
   if(!data)return <p>{error?<button onClick={retry}>Retry lookup</button>:'Checking contacts…'}</p>
   const farmers=data.farmers.filter(f=>f.phone===row.phone)
@@ -112,7 +112,7 @@ function IntakeForm({row}:{row:Intake}){
           <label>Field<select name="plot" required value={plot||''} onChange={e=>setPlot(+e.target.value)}>
             <option value="">Choose field</option>{plots.map(p=><option key={p.id} value={p.id}>{p.label} · {village(p.village)} · {Number(p.acres)} ac</option>)}
           </select></label>
-          <label>Crop<input name="crop" required maxLength={255}/></label>
+          <label>Crop<input name="crop" required maxLength={255} defaultValue={row.crop ?? ''}/></label>
         </>}
         <label key={service+':'+plot}>Group deal (optional)<select name="deal" defaultValue="">
           <option value="">No group deal</option>
