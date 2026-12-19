@@ -1,23 +1,23 @@
-# A01–A03 local verification
+# Local Compose verification
 
-Run the [local setup](../README.md#local-setup) on a separate Compose project and a fresh volume. Install `openapi-spec-validator` and `openapi-schema-validator` in a development virtual environment for the first check. The Docker image only needs the runtime requirements.
+Follow the [local setup](../README.md#local-setup) with a separate project and port for a fresh database. The verification image contains the OpenAPI validators. The web image only needs runtime dependencies.
 
 ```sh
-python planning/docs/check_contract.py
-docker compose -p dharti-a00 up -d --build --wait
-docker compose -p dharti-a00 exec -T web python manage.py check --database default
-docker compose -p dharti-a00 exec -T web python manage.py makemigrations --check --dry-run
-docker compose -p dharti-a00 exec -T web python manage.py migrate --noinput
-docker compose -p dharti-a00 exec -T web python manage.py migrate --check
-docker compose -p dharti-a00 exec -T web python manage.py test
-python ops/seed_local.py
-python ops/seed_local.py
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps -a
+docker compose logs verify
 curl --fail http://127.0.0.1:8000/health/
 git diff --check
 ```
 
+The [verification script](verify.py) runs checks sequentially and returns the first failing command's exit code. A new web container waits for that script. An already running web container can continue serving its previous build. Stop the stack before startup if you need to exclude concurrent traffic. Avoid running two test commands against the same project.
+
+On failure, inspect the verification logs before retrying. Fix model drift in the owning app with a reviewed migration. A missing gate after migration requires database investigation. Startup never creates migrations, resets data or repairs a missing gate by hand. A failed check after migration does not undo migrations already committed.
+
 ## Observed on 19 December 2026
 
+- The default Compose project retained its database and passed verification. In an isolated project with a temporary PostgreSQL data directory, masking the contract checker caused verification to exit 2 and left web in Created state. Restoring the checker allowed fresh migrations, gate lookup and optional seeding to complete. The health probe succeeded. Repeating startup reported the seed already applied.
 - A01 validated 53 OpenAPI paths, desktop permissions and filters, examples and negative cases. The ten JSON reads are contracts for later screens.
 - A02 and A03 passed 11 tests on PostgreSQL including a fresh test database, a forced rollback and two simultaneous identical commands. The latter produced one effect and one event. A stale version, changed payload and hidden target were rejected.
 - The host migration generator could not connect to container-only PostgreSQL. The container checks passed with no migration drift. B can depend on `desk.0003_desk_records`.
