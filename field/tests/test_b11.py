@@ -10,7 +10,7 @@ class MaintenanceTests(DispatchCase):
     def test_threshold_and_service(self):
         self.client.force_login(self.owner)
         machine = Machine.objects.create(resource_id=1, meter=580, due=500, interval=100)
-        self.assertContains(self.client.get("/fleet/"), "80 hours overdue")
+        self.assertEqual(self.client.get("/fleet/").context["dashboard"]["fleet"]["items"][0]["overdue"], "80")
         path = f"/machines/{machine.pk}/service/"
         self.assertEqual(self.post(path, {"reading": "579", "cost": "100.00"}).status_code, 422)
         key = uuid4()
@@ -33,4 +33,5 @@ class MaintenanceTests(DispatchCase):
         self.assertCountEqual(self.race(take), ["recorded", "insufficient_stock"])
         self.assertEqual(sum(Movement.objects.values_list("delta", flat=True)), 0)
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get("/fleet/"), "Reorder")
+        stock = self.client.get("/fleet/").context["dashboard"]["fleet"]["parts"][0]
+        self.assertLess(stock["balance"], stock["minimum"])

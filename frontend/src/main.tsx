@@ -12,6 +12,7 @@ import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
 import './styles.css'
+import {Fleet} from './Fleet'
 import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
@@ -200,4 +201,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)
+createRoot(document.getElementById('root')!).render(context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)
