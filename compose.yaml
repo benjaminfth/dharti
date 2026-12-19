@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dharti
+      POSTGRES_DB: dharti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dharti", "-d", "dharti", "-h", "127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate .env first}
+      DATABASE_URL: postgresql://dharti:${POSTGRES_PASSWORD:?Generate .env first}@db:5432/dharti
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_DEBUG: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  pgdata:

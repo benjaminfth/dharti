@@ -4,6 +4,23 @@ Own desk/, config/, shared/, root dependencies, templates/, static/shared/, ops/
 
 Use the [roadmap](../docs/24-hour-roadmap.md) for ordering. P1 is deferred unless promoted. Estimates exclude additional React setup and integration review.
 
+## Delivery plan
+
+Each ticket gets its own branch. A00 covers local tooling and empty Django packages only. Keep the contract review ahead of application code. The parts group related work. Follow the ticket dependencies below when scheduling parallel work.
+
+| Part | Tickets | Exit check |
+|---|---|---|
+| 1 · Local setup | A00 | Follow Local setup in the root README, repeat migrations and verify rollback in PostgreSQL |
+| 2 · Contracts | A01 with B01 and C | Record agreement on React builds, JSON reads, roles, foreign keys, mobile contexts and notices. Validate OpenAPI examples |
+| 3 · Shared runtime and data | A02 → A03 | Verify login, role denial, gated rollback, schema and repeatable seed |
+| 4 · Desktop and sessions | A14 after A02, A13 after A02 and B16 | Verify built assets, CSRF, expiry, role navigation and quote preview. Extend Docker build inputs for the agreed assets |
+| 5 · Booking and notices | A04 → A07 → A05 | Prove resource exclusion, unique notice claims and the reserve-to-bill journey with B and C |
+| 6 · Dispatch | A06 → A08 | Recover intake, enforce queue order and preserve reservations on failed moves |
+| 7 · Integration and recovery | A11, A15 | Verify permissions and replay with B, restore a separate database and record hosting limits |
+| 8 · Deferred features | A09, A10 → A12 | Only if promoted, verify deals, weather holds, disruption recovery and reminder eligibility |
+
+## Ticket details
+
 | Ticket | Priority | Min | Needs | Refs | Implementation | Acceptance |
 |---|---|---|---|---|---|---|
 | A01 · Freeze React and REST contracts | P0 | 60 | - | R29 | Agree React build, REST reads, FK names, roles, mobile contexts and notice interface with B and C. Publish OpenAPI and examples before code | Validate P0 examples including request 41, notice states and typed failures |

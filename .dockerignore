@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!manage.py
+!config/
+!config/*.py
+!shared/
+!shared/**/*.py
+!desk/
+!desk/**/*.py
+**/__pycache__/
+**/AGENTS.md
