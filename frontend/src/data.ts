@@ -4,6 +4,7 @@ import {read, RequestError} from './api'
 export interface Intake {
   id: number
   version:number
+  plot: number | null
   farmer: number | null
   phone: string
   service: string | null
@@ -30,7 +31,9 @@ export interface Schedule {
 export type Plan = {duration:number,travel:number,tool_type:string|null}
 export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,number>,start:string,name:string}
 
+type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
 interface Context {
+  attention:Followup[]
   overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
@@ -40,7 +43,7 @@ interface Context {
   day:string
   today:string
   leads:number
-  labels:Record<number,Plan & {rank:number,arrival:string,name:string,village:string,plot:string|null}>
+  labels:Record<number,Plan & {followup:Followup|null,rank:number,arrival:string,name:string,village:string,plot:string|null}>
   week:Record<string,number>
   expires:string
 }

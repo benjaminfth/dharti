@@ -5,13 +5,14 @@ import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
-import {FreeTimes,Reservations} from './Booking'
+import {FreeTimes,Reservations,Followups} from './Booking'
 import {Settings as SettingsIcon} from 'lucide-react'
 import {Settings} from './Settings'
 import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
 import './styles.css'
+import {Statement} from './Statement'
 
 const settings=location.pathname==='/settings/'
 const board = '/board/?day='+day
@@ -19,6 +20,7 @@ const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
+  statement:['Sample statement',ClipboardList],
 }
 const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
 
@@ -116,7 +118,7 @@ function Board({page}:{page:string}){
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><Reservations items={data.items}/><Queue rows={data.queue} items={data.items}/></div>}
+      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><Followups/><Reservations items={data.items}/><Queue rows={data.queue} items={data.items}/></div>}
       <Availability data={data} all={page==='resources'}/>
     </div>:<Feedback error={error} retry={retry}/>}
   </>
@@ -136,7 +138,8 @@ function App(){
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
-  const dated=!settings && page!=='requests' && page!=='callbacks'
+
+  const dated=!settings && !['requests','callbacks','statement'].includes(page)
   const title=settings?(context.role==='O'?'Settings':'Operator leave'):context.owner?'Owner overview':pages[page][0]
   useEffect(()=>{document.title=title+' · Dharti'},[title])
   return <div className={drawer.open?'shell showing':'shell'}>
@@ -166,7 +169,8 @@ function App(){
           </div>
       </header>
       <main>
-        {settings ? <Settings/> : dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
+
+        {settings ? <Settings/> : page==='statement' ? <Statement/> : dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
       </main>
     </div>
   </div>
