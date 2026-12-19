@@ -22,6 +22,7 @@ services:
       DATABASE_URL: postgresql://dharti:${POSTGRES_PASSWORD:?Generate .env first}@db:5432/dharti
       ALLOWED_HOSTS: localhost,127.0.0.1
       DJANGO_DEBUG: "false"
+      DJANGO_LOCAL_HTTP: "true"
     ports:
       - "127.0.0.1:8000:8000"
 

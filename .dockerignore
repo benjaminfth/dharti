@@ -5,6 +5,8 @@
 !config/*.py
 !shared/
 !shared/**/*.py
+!templates/
+!templates/**/*.html
 !desk/
 !desk/**/*.py
 **/__pycache__/
