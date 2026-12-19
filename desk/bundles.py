@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from field.models import Job, Machine
 from shared.errors import Problem
+from shared.permissions import require_role
 from .models import Resource, Slot
 
 KINDS = {
@@ -62,7 +63,13 @@ def validate(row, start, ids):
     if (len(ids) != len(units) or len(ids) != len(kinds) or {u.kind for u in units} != kinds
             or (row.service == "tool" and not units[0].code.startswith(row.tool_type))):
         raise Problem(422, "invalid_measurement", "Choose the exact resource bundle.")
-    if (any(not u.active or (u.operator_id and not u.operator.is_active) for u in units)
+    for unit in units:
+        if unit.operator_id:
+            try:
+                require_role(unit.operator, "F")
+            except Problem:
+                raise Problem(409, "slot_taken", "Choose an active field operator.") from None
+    if (any(not u.active for u in units)
             or unavailable(ids) or overlaps(ids, left, right, row.pk)):
         raise Problem(409, "slot_taken", "Refresh availability.",
                       {"resources": "A selected unit is busy, inactive or on leave."})
