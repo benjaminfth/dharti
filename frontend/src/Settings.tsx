@@ -38,11 +38,7 @@ function Directory({people}:{people:Employee[]}){
   const [query,set]=useState('')
   const rows=people.filter(p=>[p.name,p.username,p.code,roles[p.role]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   return <>
-    <details className="panel add"><summary>Role permissions<ChevronDown size={16}/></summary>
-      <p>Owners manage accounts, equipment, rates and operations. Dispatchers manage requests, reservations and leave.</p>
-      <p>Field operators can start assigned work and record fuel. Mechanics have access to the fleet workspace.</p>
-    </details>
-    <details className="panel add">
+    <details className="panel add create">
       <summary><UserRoundPlus size={19}/>Add employee<ChevronDown size={16}/></summary>
       <Command path="/settings/employees/" action="Create account">
         <Details/>
@@ -50,15 +46,19 @@ function Directory({people}:{people:Employee[]}){
         <label>Employee code<input name="code" required maxLength={32} placeholder="e.g. OP15"/></label>
         <Password/>
       </Command>
-      <p className="muted">Field operators join the dispatch roster under their employee code. Share credentials privately.</p>
+      <p className="muted">Field operators join the dispatch roster under their employee code. Share credentials privately. For first sign-in, use the password setup link on the login page.</p>
     </details>
     <section className="panel">
+      <details className="simple"><summary>Role permissions<ChevronDown size={16}/></summary>
+        <p className="muted">Owners manage accounts, equipment, rates and operations. Dispatchers manage requests, reservations and leave.</p>
+        <p className="muted">Field operators can start assigned work and record fuel. Mechanics have access to the fleet workspace.</p>
+      </details>
       <div className="panelHeading"><h2>Employees <span className="count">{people.length}</span></h2>
         <SearchField value={query} set={set} placeholder="Search employees"/></div>
       {rows.map(p=><details className="record" key={p.id}>
         <summary><b className="avatar">{p.name[0].toUpperCase()}</b>
           <span><strong>{p.name}</strong><small>@{p.username} · {p.code}</small></span>
-          <span>{roles[p.role]}</span><span className={p.active?'good':'off'}>{p.active?'Active':'Disabled'}</span>
+          <span>{roles[p.role]}</span><span className={p.active?'good':'off'}>{!p.active?'Disabled':p.temporary?'Setup due':'Active'}</span>
           <ChevronDown size={16}/></summary>
         {p.username===context.username?<p>Your account · Another owner must change your role or status.</p>:
           <Command path={'/settings/employees/'+p.id+'/'} action="Save changes" values={{version:p.version}}>
@@ -67,6 +67,12 @@ function Directory({people}:{people:Employee[]}){
               <option value="true">Active</option><option value="false">Disabled</option>
             </select></label>
           </Command>}
+        {p.active && p.username!==context.username && <details className="simple">
+          <summary>Reset password<ChevronDown size={16}/></summary>
+          <Command path={'/settings/employees/'+p.id+'/reset/'} values={{version:p.version}} action="Reset and sign out">
+            <Password/><small>Revokes this employee’s sessions. Share their setup password privately.</small>
+          </Command>
+        </details>}
       </details>)}
       {!rows.length && <p className="empty">No matching employees</p>}
     </section>
@@ -176,8 +182,10 @@ export function Settings(){
   const current=!owner?'leave':Object.hasOwn(sections,section)?section:'employees'
   if(!data)return <Feedback error={error} retry={retry}/>
   return <div className="admin">
-    {owner && <div className="sections">{Object.entries(sections).map(([key,title])=>
-      <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}</div>}
+    <div className="sections">{owner && Object.entries(sections).map(([key,title])=>
+      <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}
+      <a className="changePassword" href="/password/">Change my password</a>
+    </div>
     {current==='leave' && <Leave data={data}/>}
     {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
     {current==='villages' && data.villages && <Villages rows={data.villages}/>}

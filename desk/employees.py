@@ -2,6 +2,7 @@ import re
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.auth.models import Group, User
+from django.contrib.sessions.models import Session
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
@@ -68,10 +69,12 @@ def create_employee(actor, pk, data):
         raise Problem(409, "duplicate_reference", "Username or employee code already in use.")
     user = User(username=username, first_name=data["name"])
     set_password(user, data["password"])
+    setup_hash = user.password
+    user.set_unusable_password()
     user.save()
     group, _ = Group.objects.get_or_create(name=data["role"])
     user.groups.add(group)
-    Employee.objects.create(user=user, code=code, phone=data["phone"])
+    Employee.objects.create(user=user, code=code, phone=data["phone"], setup_hash=setup_hash)
     if data["role"] == "F":
         Resource.objects.create(kind="operator", operator=user, code=code)
     return user.pk, "created"
@@ -116,7 +119,7 @@ def edit_employee(actor, pk, data):
         group, _ = Group.objects.get_or_create(name=role)
         user.groups.remove(*user.groups.filter(name__in=LANDINGS))
         user.groups.add(group)
-        info.session_generation += 1
+        revoke(info)
     user.first_name = data["name"]
     user.is_active = data["active"]
     user.save(update_fields=["first_name", "is_active"])
@@ -124,3 +127,26 @@ def edit_employee(actor, pk, data):
     info.version += 1
     info.save()
     return pk, "updated" if user.is_active else "disabled"
+
+
+def revoke(info):
+    # The small staff deployment uses Django's database session backend.
+    sessions = Session.objects.filter(expire_date__gt=timezone.now())
+    keys = [s.pk for s in sessions.iterator() if s.get_decoded().get("_auth_user_id") == str(info.user_id)]
+    Session.objects.filter(pk__in=keys).delete()
+    info.session_generation += 1
+
+
+def reset_password(actor, pk, data):
+    user, info = managed(actor, pk, data)
+    if not user.is_active:
+        raise Problem(409, "already_closed", "Activate the account before resetting its password.")
+    set_password(user, data["password"])
+    info.setup_hash = user.password
+    info.temporary = True
+    info.version += 1
+    user.set_unusable_password()
+    user.save(update_fields=["password"])
+    revoke(info)
+    info.save()
+    return pk, "reset"

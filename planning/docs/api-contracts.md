@@ -78,3 +78,5 @@ Dispatchers can read only the operator roster and leave slots in Settings. D/O c
 ### Account setup and credentials
 
 Only the owner and employee use the new credential forms. Existing login, session cookies, role landings, Work, mobile and billing contracts stay unchanged. A temporary password is a setup credential valid only at /password/. Pending accounts cannot authenticate at /login/. On the CSRF-protected password form verify the named account's current or temporary credential, then require a different confirmed password. A form UUID identifies the command. A successful change consumes the old credential, invalidates old sessions and redirects to login. A lost response requires signing in with the new password before repeating any change. Owner resets use the same account version and gate as employee edits. Clear existing sessions on access changes.
+
+Developer A confirmed B and C agreement on 2026-12-19. Setup must precede workspace access. Password resets, account disablement and role changes revoke active sessions. D/O/F/M roles and business API permissions stay unchanged.

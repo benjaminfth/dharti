@@ -35,3 +35,14 @@
   .admin .event>div:nth-child(2){grid-row:2;grid-column:1/-1}
   .admin .simple summary{padding-inline:14px;flex-wrap:wrap}
 }
+
+.admin .simple>p{padding:0 22px 14px}
+.admin .simple+.panelHeading{border-top:1px solid var(--line)}
+.sections .changePassword{margin-left:auto;background:white;border:1px solid var(--line)}
+@media(min-width:900px){
+  .admin .create fieldset{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .admin .create button{grid-column:3}
+}
+@media(max-width:680px){
+  .sections .changePassword{margin-left:0}
+}
