@@ -1,4 +1,214 @@
+from django.conf import settings
 from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Now
+
+
+class Record(models.Model):
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class Gate(Record):
+    label = models.CharField(max_length=255, unique=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="single_gate")]
+
+
+class Event(Record):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    token = models.UUIDField()
+    digest = models.CharField(max_length=255)
+    action = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255, db_index=True)
+    result = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["actor", "token"], name="actor_replay_token")
+        ]
+
+
+SERVICES = ("rotavator", "drill", "combine", "reaper", "tool")
+NOTICE_STATES = (
+    "pending", "sending", "queued", "sent", "delivered", "read", "failed",
+    "uncertain", "suppressed",
+)
+
+
+def quantity(**kwargs):
+    return models.DecimalField(max_digits=16, decimal_places=6, **kwargs)
+
+
+def foreign(model, **kwargs):
+    return models.ForeignKey(model, on_delete=models.PROTECT, **kwargs)
+
+
+class Village(Record):
+    district = models.CharField(max_length=255)
+    name = models.CharField(max_length=255)
+    factor = quantity(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["district", "name"], name="district_village"),
+            models.CheckConstraint(condition=Q(factor__gt=0), name="positive_village_factor"),
+        ]
+
+
+class Farmer(Record):
+    name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=255, db_index=True)
+    village = foreign(Village)
+
+    class Meta:
+        indexes = [models.Index(fields=["village", "name"])]
+
+
+class Plot(Record):
+    farmer = foreign(Farmer)
+    village = foreign(Village)
+    label = models.CharField(max_length=255)
+    original = quantity()
+    unit = models.CharField(max_length=255)
+    factor = quantity()
+    acres = quantity()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["farmer", "village", "label"], name="unique_plot"),
+            models.CheckConstraint(condition=Q(original__gt=0, factor__gt=0, acres__gt=0),
+                                   name="positive_area"),
+            models.CheckConstraint(condition=Q(unit="acre", factor=1) | Q(unit="bigha"),
+                                   name="plot_unit"),
+        ]
+
+
+class Resource(Record):
+    code = models.CharField(max_length=255, unique=True)
+    kind = models.CharField(max_length=255, db_index=True)
+    operator = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind="operator", operator__isnull=False)
+                | Q(kind__in=("tractor", *SERVICES), operator__isnull=True),
+                name="valid_resource_operator",
+            )
+        ]
+
+
+class Deal(Record):
+    name = models.CharField(max_length=255)
+    village = foreign(Village)
+    service = models.CharField(max_length=255)
+    rate = models.DecimalField(max_digits=16, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(rate__gt=0, service__in=SERVICES), name="deal_terms")
+        ]
+
+
+class Request(Record):
+    phone = models.CharField(max_length=255)
+    channel = models.CharField(max_length=255)
+    note = models.TextField(default="")
+    farmer = foreign(Farmer, null=True)
+    plot = foreign(Plot, null=True)
+    crop = models.CharField(max_length=255, null=True)
+    service = models.CharField(max_length=255, null=True)
+    tool_type = models.CharField(max_length=255, null=True)
+    desired = models.DateTimeField(null=True)
+    latest = models.DateTimeField(null=True)
+    duration = models.IntegerField(null=True)
+    travel = models.IntegerField(null=True)
+    deal = foreign(Deal, null=True)
+    parent = models.OneToOneField("self", null=True, on_delete=models.PROTECT)
+    rate = models.DecimalField(max_digits=16, decimal_places=2, null=True)
+    state = models.CharField(max_length=255, default="lead")
+    version = models.IntegerField(default=1)
+
+    class Meta:
+        indexes = [models.Index(fields=["state", "created_at", "id"]),
+                   models.Index(fields=["farmer", "state"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(channel__in=("call", "missed", "voice", "group"),
+                            state__in=("lead", "queued", "reserved", "held", "running",
+                                       "out", "done", "cancelled"), version__gt=0),
+                name="request_state",
+            ),
+            models.CheckConstraint(
+                condition=Q(duration__gt=0, travel__gte=0, rate__gt=0, service__in=SERVICES),
+                name="request_values",
+            ),
+            models.CheckConstraint(
+                condition=Q(desired__isnull=True, latest__isnull=True)
+                | Q(desired__isnull=False, latest__isnull=False, latest__gt=models.F("desired")),
+                name="request_window",
+            ),
+            models.CheckConstraint(
+                condition=Q(parent__isnull=True) | Q(service__isnull=False, service="reaper"),
+                name="reaper_parent",
+            ),
+            models.CheckConstraint(
+                condition=Q(service="tool", service__isnull=False, tool_type__isnull=False,
+                            tool_type__in=("SPR", "PMP"))
+                | (~Q(service="tool") & Q(tool_type__isnull=True)),
+                name="matching_tool_type",
+            ),
+            models.CheckConstraint(
+                condition=Q(state__in=("lead", "cancelled"))
+                | (Q(farmer__isnull=False, desired__isnull=False, service__isnull=False,
+                     duration__isnull=False, travel__isnull=False)
+                   & (Q(service="tool") | Q(plot__isnull=False, crop__isnull=False))
+                   & (Q(rate__isnull=False) | Q(state="queued", parent__isnull=False))),
+                name="complete_intake",
+            ),
+        ]
+
+
+class Slot(Record):
+    resource = foreign(Resource)
+    request = foreign(Request, null=True)
+    start = models.DateTimeField()
+    end = models.DateTimeField()
+    reason = models.CharField(max_length=255)
+    released = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["resource", "start", "end"])]
+        constraints = [
+            models.CheckConstraint(condition=Q(end__gt=models.F("start")), name="slot_interval"),
+            models.CheckConstraint(
+                condition=Q(request__isnull=True, reason="leave")
+                | Q(request__isnull=False, reason="booking"), name="slot_reason",
+            ),
+        ]
+
+
+class Notice(Record):
+    request = foreign(Request, null=True)
+    recipient = models.CharField(max_length=255)
+    body = models.TextField()
+    kind = models.CharField(max_length=255)
+    key = models.CharField(max_length=255, unique=True)
+    sent = models.DateTimeField(null=True)
+    sender = foreign(settings.AUTH_USER_MODEL, null=True)
+    sid = models.CharField(max_length=255, null=True, unique=True)
+    state = models.CharField(max_length=255, default="pending")
+
+    class Meta:
+        indexes = [models.Index(fields=["sent", "kind"])]
+        constraints = [
+            models.CheckConstraint(condition=Q(state__in=NOTICE_STATES), name="notice_state"),
+        ]
 
 
 class WhatsAppEvent(models.Model):

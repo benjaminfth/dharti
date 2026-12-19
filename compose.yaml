@@ -1,3 +1,12 @@
+name: dharti-a00
+
+x-django-environment: &django-environment
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate .env first}
+  DATABASE_URL: postgresql://dharti:${POSTGRES_PASSWORD:?Generate .env first}@db:5432/dharti
+  ALLOWED_HOSTS: localhost,127.0.0.1
+  DJANGO_DEBUG: "false"
+  DJANGO_LOCAL_HTTP: "true"
+
 services:
   db:
     image: postgres:16-alpine
@@ -12,16 +21,27 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-  web:
-    build: .
+  verify:
+    build:
+      context: .
+      target: verify
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate .env first}
-      DATABASE_URL: postgresql://dharti:${POSTGRES_PASSWORD:?Generate .env first}@db:5432/dharti
-      ALLOWED_HOSTS: localhost,127.0.0.1
-      DJANGO_DEBUG: "false"
+      <<: *django-environment
+      DHARTI_SEED_DEMO: ${DHARTI_SEED_DEMO:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    restart: "no"
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      verify:
+        condition: service_completed_successfully
+    environment:
+      <<: *django-environment
       WA_PHONE_ID: ${WA_PHONE_ID:-}
       WA_APP_SECRET: ${WA_APP_SECRET:-}
       WA_VERIFY_TOKEN: ${WA_VERIFY_TOKEN:-}
@@ -38,7 +58,22 @@ services:
       GEMINI_MIN_CONFIDENCE: ${GEMINI_MIN_CONFIDENCE:-0.55}
       GEMINI_MAX_INLINE_AUDIO_BYTES: ${GEMINI_MAX_INLINE_AUDIO_BYTES:-15728640}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${DHARTI_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import json
+          from urllib.request import urlopen
+          with urlopen("http://127.0.0.1:8000/health/", timeout=3) as response:
+              if json.load(response).get("ok") is not True:
+                  raise SystemExit(1)
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
 
 volumes:
   pgdata:

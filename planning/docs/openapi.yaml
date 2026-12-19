@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Dharti · shared web and operator PWA contract
-  version: 1.1.0
+  version: 1.2.0
 paths:
   /whatsapp/webhook/:
     get:
@@ -1152,6 +1152,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {version: 2, start: "2027-06-12T06:00:00+05:30", resources: [1, 12, 26]}
             schema:
               type: object
               required:
@@ -3773,7 +3774,365 @@ paths:
                   - received
                   - paid
               additionalProperties: false
+  /api/desk/:
+    get:
+      operationId: read_inbox
+      tags: [A]
+      summary: Search leads, farmers, fields and group intake. Include callback backlog
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: state
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: village
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Search leads, farmers, fields and group intake. Include callback backlog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inbox'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/board/:
+    get:
+      operationId: read_schedule
+      tags: [A]
+      summary: Queue and resource day grid in IST including travel, absences and faults
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: day
+        in: query
+        schema: {type: string, format: date}
+        required: true
+      - name: kind
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      responses:
+        '200':
+          description: Queue and resource day grid in IST including travel, absences and faults
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Schedule'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/messages/:
+    get:
+      operationId: read_messages
+      tags: [C]
+      summary: Pending Hindi messages with delivery state and send history
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Pending Hindi messages with delivery state and send history
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Messages'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/work/:
+    get:
+      operationId: read_work
+      tags: [B]
+      summary: Assigned jobs and active visit, operator restricted to own
+      x-roles: FDO
+      security:
+      - session: []
+      parameters:
+      - name: day
+        in: query
+        schema: {type: string, format: date}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Assigned jobs and active visit, operator restricted to own
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Work'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/bills/:
+    get:
+      operationId: read_bills
+      tags: [B]
+      summary: Farmer receivables list including credits
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: village
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Farmer receivables list including credits
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Bills'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/farmers/{id}/bill/:
+    get:
+      operationId: read_statement
+      tags: [B]
+      summary: Print consolidated statement with line balances
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        schema: {type: integer, minimum: 1}
+        required: true
+      responses:
+        '200':
+          description: Print consolidated statement with line balances
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Statement'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/collections/:
+    get:
+      operationId: read_collections
+      tags: [B]
+      summary: Own job cash collection for operators, all open lines and reminder queue for desk
+      x-roles: FDO
+      security:
+      - session: []
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Own job cash collection for operators, all open lines and reminder queue for desk
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Collections'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/fleet/:
+    get:
+      operationId: read_fleet
+      tags: [B]
+      summary: Mechanic alert queue, service thresholds, parts and availability
+      x-roles: MDO
+      security:
+      - session: []
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Mechanic alert queue, service thresholds, parts and availability
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Fleet'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/tools/:
+    get:
+      operationId: read_tools
+      tags: [B]
+      summary: Custody list with overdue days and borrower
+      x-roles: DO
+      security:
+      - session: []
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      - name: overdue
+        in: query
+        schema: {type: boolean}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [id, -id]
+        required: false
+      responses:
+        '200':
+          description: Custody list with overdue days and borrower
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tools'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+  /api/owner/:
+    get:
+      operationId: read_overview
+      tags: [B]
+      summary: Machine and village figures, wages, instalments and claims
+      x-roles: O
+      security:
+      - session: []
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum: [today, week, season]
+        required: true
+      - name: season
+        in: query
+        schema: {type: string, minLength: 1, maxLength: 255}
+        required: false
+      responses:
+        '200':
+          description: Machine and village figures, wages, instalments and claims
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Overview'}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
 components:
+  responses:
+    Read400:
+      description: Malformed input
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Read401:
+      description: Login required
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Read403:
+      description: Forbidden or CSRF
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Read404:
+      description: Missing or out of scope
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Read500:
+      description: Unexpected failure, no partial commit
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
   securitySchemes:
     session:
       type: apiKey
@@ -3792,6 +4151,7 @@ components:
         amount: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
       example: {job: 7, quantity: '3.000000', unit: hour, rate: '1000.00', amount: '3000.00'}
     Ack:
+      example: {id: 41, status: reserved, event: 92}
       type: object
       additionalProperties: false
       properties:
@@ -3810,6 +4170,10 @@ components:
       - status
       - event
     Error:
+      example:
+        code: slot_taken
+        message: Refresh availability
+        fields: {resources: T01 busy}
       type: object
       additionalProperties: false
       properties:
@@ -3839,3 +4203,304 @@ components:
           type: boolean
       required:
       - ok
+    Intake:
+      type: object
+      additionalProperties: false
+      required: [id, version, state, channel, phone, farmer, plot, crop, service, desired, latest]
+      properties:
+        id: {type: integer, minimum: 1}
+        version: {type: integer, minimum: 1}
+        state: {type: string, minLength: 1}
+        channel: {type: string, minLength: 1}
+        phone: {type: string, minLength: 1}
+        farmer: {type: integer, minimum: 1, nullable: true}
+        plot: {type: integer, minimum: 1, nullable: true}
+        crop: {type: string, minLength: 1, nullable: true}
+        service: {type: string, minLength: 1, nullable: true}
+        desired: {type: string, format: date-time, nullable: true}
+        latest: {type: string, format: date-time, nullable: true}
+    Farmer:
+      type: object
+      additionalProperties: false
+      required: [id, name, village, phone]
+      properties:
+        id: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1}
+        village: {type: integer, minimum: 1}
+        phone: {type: string, minLength: 1}
+    Plot:
+      type: object
+      additionalProperties: false
+      required: [id, farmer, village, label, acres]
+      properties:
+        id: {type: integer, minimum: 1}
+        farmer: {type: integer, minimum: 1}
+        village: {type: integer, minimum: 1}
+        label: {type: string, minLength: 1}
+        acres: {type: string, pattern: '^\d{1,10}(\.\d{1,6})?$'}
+    Resource:
+      type: object
+      additionalProperties: false
+      required: [id, code, kind, status]
+      properties:
+        id: {type: integer, minimum: 1}
+        code: {type: string, minLength: 1}
+        kind: {type: string, minLength: 1}
+        status: {type: string, minLength: 1}
+    Occupancy:
+      type: object
+      additionalProperties: false
+      required: [resource, request, start, end, reason]
+      properties:
+        resource: {type: integer, minimum: 1}
+        request: {type: integer, minimum: 1, nullable: true}
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        reason: {type: string, minLength: 1}
+    Notice:
+      type: object
+      additionalProperties: false
+      required: [id, request, kind, state, body, recipient_hint]
+      properties:
+        id: {type: integer, minimum: 1}
+        request: {type: integer, minimum: 1}
+        kind: {type: string, minLength: 1}
+        state:
+          type: string
+          enum: [pending, sending, queued, sent, delivered, read, failed, uncertain, suppressed]
+        body: {type: string, minLength: 1}
+        recipient_hint: {type: string, minLength: 1}
+    Assignment:
+      type: object
+      additionalProperties: false
+      required: [request, version, machine, code, village, start, state, meter]
+      properties:
+        request: {type: integer, minimum: 1}
+        version: {type: integer, minimum: 1}
+        machine: {type: integer, minimum: 1}
+        code: {type: string, minLength: 1}
+        village: {type: string, minLength: 1}
+        start: {type: string, format: date-time}
+        state: {type: string, minLength: 1}
+        meter: {type: string, pattern: '^\d{1,10}(\.\d{1,6})?$'}
+    Receivable:
+      type: object
+      additionalProperties: false
+      required: [farmer, name, village, due, credit]
+      properties:
+        farmer: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1}
+        village: {type: string, minLength: 1}
+        due: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        credit: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+    BillLine:
+      type: object
+      additionalProperties: false
+      required: [id, job, description, rate, amount, paid, due]
+      properties:
+        id: {type: integer, minimum: 1}
+        job: {type: integer, minimum: 1, nullable: true}
+        description: {type: string, minLength: 1}
+        rate: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        amount: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        paid: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        due: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+    Collection:
+      type: object
+      additionalProperties: false
+      required: [id, job, farmer, due]
+      properties:
+        id: {type: integer, minimum: 1}
+        job: {type: integer, minimum: 1, nullable: true}
+        farmer: {type: integer, minimum: 1}
+        due: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+    FleetItem:
+      type: object
+      additionalProperties: false
+      required: [machine, code, meter, status]
+      properties:
+        machine: {type: integer, minimum: 1}
+        code: {type: string, minLength: 1}
+        meter: {type: string, pattern: '^\d{1,10}(\.\d{1,6})?$'}
+        status: {type: string, minLength: 1}
+    Loan:
+      type: object
+      additionalProperties: false
+      required: [id, code, farmer, return_by]
+      properties:
+        id: {type: integer, minimum: 1}
+        code: {type: string, minLength: 1}
+        farmer: {type: integer, minimum: 1}
+        return_by: {type: string, minLength: 1}
+    MachineReport:
+      type: object
+      additionalProperties: false
+      required: [machine, billed, receipts, cost, wages]
+      properties:
+        machine: {type: integer, minimum: 1}
+        billed: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        receipts: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        cost: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+        wages: {type: string, pattern: '^\d{1,14}\.\d{2}$'}
+    Inbox:
+      example:
+        items:
+        - {id: 41, version: 2, state: queued, channel: missed, phone: '+910000000041', farmer: 1,
+          plot: 1, crop: soybean, service: rotavator, desired: '2027-06-12T06:00:00+05:30',
+          latest: '2027-06-12T10:00:00+05:30'}
+        farmers:
+        - {id: 1, name: Ram, village: 1, phone: '+910000000041'}
+        plots:
+        - {id: 1, farmer: 1, village: 1, label: North, acres: '3.000000'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, farmers, plots, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Intake'}
+        farmers:
+          type: array
+          items: {$ref: '#/components/schemas/Farmer'}
+        plots:
+          type: array
+          items: {$ref: '#/components/schemas/Plot'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Schedule:
+      example:
+        items:
+        - {id: 1, code: T01, kind: tractor, status: reserved}
+        slots:
+        - {resource: 1, request: 41, start: '2027-06-12T05:30:00+05:30', end: '2027-06-12T10:00:00+05:30',
+          reason: booking}
+        queue: []
+      type: object
+      additionalProperties: false
+      required: [items, slots, queue]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Resource'}
+        slots:
+          type: array
+          items: {$ref: '#/components/schemas/Occupancy'}
+        queue:
+          type: array
+          items: {$ref: '#/components/schemas/Intake'}
+    Messages:
+      example:
+        items:
+        - {id: 8, request: 41, kind: booking, state: pending, body: Booking 41, recipient_hint: '***41'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Notice'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Work:
+      example:
+        items:
+        - {request: 41, version: 3, machine: 1, code: T01, village: Simrol, start: '2027-06-12T06:00:00+05:30',
+          state: reserved, meter: '100.000000'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Assignment'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Bills:
+      example:
+        items:
+        - {farmer: 1, name: Ram, village: Simrol, due: '1500.00', credit: '0.00'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Receivable'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Statement:
+      example:
+        items:
+        - {id: 9, job: 7, description: Rotavator, rate: '1000.00', amount: '3000.00', paid: '1500.00',
+          due: '1500.00'}
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/BillLine'}
+    Collections:
+      example:
+        items:
+        - {id: 9, job: 7, farmer: 1, due: '1500.00'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Collection'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Fleet:
+      example:
+        items:
+        - {machine: 1, code: T01, meter: '100.000000', status: available}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/FleetItem'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Tools:
+      example:
+        items:
+        - {id: 2, code: SPR01, farmer: 1, return_by: '2027-06-13'}
+        page: 1
+        has_more: false
+      type: object
+      additionalProperties: false
+      required: [items, page, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Loan'}
+        page: {type: integer, minimum: 1}
+        has_more: {type: boolean}
+    Overview:
+      example:
+        items:
+        - {machine: 1, billed: '3000.00', receipts: '1500.00', cost: '500.00', wages: '600.00'}
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/MachineReport'}

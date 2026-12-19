@@ -1,10 +1,15 @@
 **
 !requirements.txt
+!ops/verify.py
+!planning/docs/check_contract.py
+!planning/docs/openapi.yaml
 !manage.py
 !config/
 !config/*.py
 !shared/
 !shared/**/*.py
+!templates/
+!templates/**/*.html
 !desk/
 !desk/**/*.py
 **/__pycache__/

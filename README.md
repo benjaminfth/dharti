@@ -1,23 +1,35 @@
 # Dharti Agri Rentals · 24-hour build plan
 
-Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local scaffold runs Django and PostgreSQL. Product routes, screens, business tables and provider integrations are pending.
+Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local Django and PostgreSQL build includes staff login, role landing pages, desk tables and a demo seed. Desktop JSON reads are specified in OpenAPI. Product workflows and integrations are pending.
 
 ## Local setup
 
-Start Docker Desktop with Linux containers and run these commands from the repository root. Python 3 generates the local secrets once. Keep the ignored `.env` with its matching database volume. Compose builds the database URL from the generated hex password and uses a private database network. The bundled PostgreSQL account has test database creation privileges and is for local development only.
+Start Docker Desktop with Linux containers. From the repository root, run `python ops/init_env.py` once if you have no `.env`. Keep this ignored file paired with the local PostgreSQL volume. Existing installations can go straight to the startup command.
 
 ```sh
-python ops/init_env.py
-docker compose -p dharti-a00 up -d --build --wait
-docker compose -p dharti-a00 exec web python manage.py migrate --noinput
-docker compose -p dharti-a00 exec web python manage.py check --database default
-docker compose -p dharti-a00 exec web python manage.py makemigrations --check --dry-run
-docker compose -p dharti-a00 exec web python manage.py test
+docker compose up -d --build --wait
 ```
 
-Gunicorn listens on the host at `127.0.0.1:8000`. Expect HTTP 404 until routes are registered. Use the checks above to verify setup. Rebuild after source changes. Stop with `docker compose -p dharti-a00 stop` to keep the data. Use a distinct project name for each checkout and run only one stack on port 8000 at a time.
+Open [Staff sign-in](http://127.0.0.1:8000/login/) after the command succeeds. The root URL is unused. The default Compose project name is `dharti-a00` to reuse the original database volume. PostgreSQL stays private and the web port binds to loopback only. This stack uses a local database role with test database creation rights.
 
-See [Reading order](#reading-order) below for deployment steps and each developer?s tickets.
+1. Compose waits for PostgreSQL to accept connections.
+2. The one-time `verify` service validates OpenAPI, checks Django and migration drift, and runs the test suite on a separate PostgreSQL test database.
+3. After the tests pass, it applies committed migrations, checks for pending migrations and verifies the write gate. An optional demo seed runs last.
+4. Gunicorn starts after verification succeeds. Compose waits for [health](http://127.0.0.1:8000/health/) to report success.
+
+Use `docker compose ps -a` for status. The expected result is healthy db and web containers plus `verify` exited with code 0. See `docker compose logs verify` for test results or `docker compose logs web` for server errors. Use `docker compose stop` to preserve data. Use the startup command again after code changes. A plain restart skips the verification sequence.
+
+For another checkout on this machine set distinct `COMPOSE_PROJECT_NAME` and `DHARTI_PORT` values in its own `.env`, for example `dharti-b` and `8001`. Use that project name with `ops/seed_local.py -p` too.
+
+### Local monsoon demo
+
+For a fresh demo with startup seeding, set `DHARTI_SEED_DEMO=true` and a generated disposable `DEMO_PASSWORD` (12 to 255 characters) in the ignored `.env` before startup. Keep them private. Only the verification container receives these settings. The seed refuses unrelated existing data and preserves a previous seed. Disable the flag after the first successful seed if desired.
+
+Alternatively, leave startup seeding off (the default) and run `python ops/seed_local.py` once after startup. This method generates the password in `.env.demo`. Keep the original credentials with the volume. Switching methods or changing the password variable does not rotate existing account passwords.
+
+Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Assignment, machine meters, evidence and ledger entries come later. No external services are contacted.
+
+See [Reading order](#reading-order) below for deployment steps and each developer's tickets.
 
 The most valuable proof is one farmer’s story. Recover a missed call, reserve scarce resources fairly, show the real phone confirmation, record four meter hours with one stuck hour, and explain a ₹3,000 bill and ₹1,500 remaining balance. Tool and harvest side cases stay in the backlog. The standalone original brief is absent here. Check the six-scene requirements transcription against it before approval.
 
