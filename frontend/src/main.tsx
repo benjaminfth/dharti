@@ -2,11 +2,12 @@ import {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
-  FlaskConical, CalendarCheck, ChevronUp, type LucideIcon} from 'lucide-react'
+  FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
+import {useDrawer} from './useDrawer'
 import './styles.css'
 
 const board = '/board/?day='+day
@@ -15,12 +16,13 @@ const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
 }
-const status = {leave:'On leave',reserved:'Booked',available:'Free',inactive:'Inactive'}
+const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
 
-function Sidebar({page,close}:{page:string, close:()=>void}){
-  return <aside>
+function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>}){
+  const {panel,close}=drawer
+  return <aside id="navigation" ref={panel}>
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
-    <nav aria-label="Workspace">
+    <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href={'/owner/?day='+day} aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
@@ -48,7 +50,8 @@ function Calendar({page}:{page:string}){
       const count=context.week[iso]||0
       return <a key={iso} href={url(iso)} aria-current={iso===day?'date':undefined}
         aria-label={when(iso,{dateStyle:'full'})+', '+count+' queued'}>
-        <span>{when(iso,{weekday:'short'})} <b>{when(iso,{day:'numeric'})}</b></span>
+        <span>{when(iso,{weekday:'short'})}</span>
+        <b>{when(iso,{day:'numeric'})}</b>
         <small>{count} <span>queued</span></small>
       </a>
     })}</div>
@@ -58,8 +61,9 @@ function Calendar({page}:{page:string}){
 
 function Availability({data,all}:{data:Schedule,all:boolean}){
   const [open,set]=useState('')
+  const freeCount=data.items.filter(unit=>unit.status==='available').length
   return <section className="panel capacity">
-    <div className="panelHeading"><h2>Availability</h2><span className="muted">Free / total</span></div>
+    <div className="panelHeading"><h2>Availability</h2><span className="total">{freeCount} of {data.items.length} free</span></div>
     {Object.entries(icons).map(([key,Icon])=>{
       const units=data.items.filter(r=>r.kind===key)
       if(!units.length) return null
@@ -67,7 +71,7 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
       const expanded=open===key
       return <div className="group" key={key}>
         <button className="capacityRow" onClick={()=>set(expanded?'':key)} aria-expanded={expanded}>
-          <span><Icon size={19}/>{label[key]}s</span><strong>{free} <span>/ {units.length}</span></strong>
+          <span><Icon size={18}/>{label[key]}s</span><strong>{free} <span>/ {units.length}</span></strong>
           {expanded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
           <span className="segments" aria-hidden="true">{units.map(u=><i key={u.id} className={u.status}/>)}</span>
         </button>
@@ -82,7 +86,7 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
     {!data.items.length && <p className="empty">No resources registered.</p>}
     <div className="legend">{Object.entries(status).map(([key,value])=>
       <span key={key}><i className={key}/>{value}</span>)}</div>
-    <p className="note">Free means no booking or leave recorded for the whole day. Check machine readiness before dispatch.</p>
+    <p className="note">Free for the full day. Verify machine readiness before dispatch.</p>
     {!all && <a className="bottomLink" href={board+'#resources'}>View resources <ArrowRight size={16}/></a>}
   </section>
 }
@@ -93,7 +97,7 @@ function Overview({data}:{data:Schedule}){
     {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>{
       const count=data.queue.filter(r=>r.service===key).length
       const Icon=icons[key]
-      return <div key={key} className="demand"><Icon size={18}/>{title}
+      return <div key={key} className="demand"><span className={'service '+key}><Icon size={17}/>{title}</span>
         <progress max={data.queue.length || 1} value={count} aria-label={title}/><strong>{count}</strong></div>
     })}
     <a className="bottomLink" href={board}>Open dispatch board <ArrowRight size={16}/></a>
@@ -119,43 +123,30 @@ function current(){
 
 function App(){
   const [page,set]=useState(current)
-  const [menu,toggle]=useState(false)
+  const drawer=useDrawer()
   useEffect(()=>{
     const navigate=()=>{set(current());window.scrollTo(0,0)}
-    const close=(event:KeyboardEvent)=>{
-      if(event.key==='Escape' && menu){
-        toggle(false)
-        requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('header button')?.focus())
-      }
-    }
     window.addEventListener('hashchange',navigate)
-    window.addEventListener('keydown',close)
-    return ()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('keydown',close)}
-  },[menu])
-  useEffect(()=>{
-    const desktop=matchMedia('(min-width:1091px)')
-    const reset=()=>toggle(false)
-    desktop.addEventListener('change',reset)
-    if(menu) document.querySelector<HTMLButtonElement>('.logo button')?.focus()
-    return ()=>desktop.removeEventListener('change',reset)
-  },[menu])
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
   const dated=page!=='requests' && page!=='callbacks'
   const title=context.owner?'Owner overview':pages[page][0]
   useEffect(()=>{document.title=title+' · Dharti'},[title])
-  return <div className={menu?'shell showing':'shell'}>
-    {menu && <div className="shade" onClick={()=>toggle(false)}/>}
-    <Sidebar page={page} close={()=>toggle(false)}/>
-    <div className="workspace" inert={menu}>
+  return <div className={drawer.open?'shell showing':'shell'}>
+    <div className="shade" onClick={drawer.close}/>
+    <Sidebar page={page} drawer={drawer}/>
+    <div className="workspace" inert={drawer.open}>
       <header>
-        <button className="mobile icon" aria-label="Open navigation" onClick={()=>toggle(true)}><Menu/></button>
-        <span className="business"><CalendarCheck size={17}/>{when(context.today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span>
-        <span className="zone">IST</span>
-        <span className="test"><FlaskConical size={15}/>Test money</span>
-      </header>
-      <main>
+        <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation"
+          aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
         <div className="heading">
           <h1>{title}</h1>
-          <div className="actions">
+          <div className="metadata">
+            <span>{when(context.today,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} IST</span>
+            <span className="test"><FlaskConical size={13}/>Test money</span>
+          </div>
+        </div>
+        <div className="actions">
             {dated && <>
               <a className="outline" href={location.pathname+'?day='+context.today+'#'+page}>Today</a>
               <label className="date"><CalendarDays size={17}/>{when(day,{day:'numeric',month:'short',year:'numeric'})}<ChevronDown size={16}/>
@@ -166,7 +157,8 @@ function App(){
             </>}
             <button className="primary" aria-label="Refresh" onClick={()=>location.reload()}><RotateCw size={16}/><span>Refresh</span></button>
           </div>
-        </div>
+      </header>
+      <main>
         {dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
       </main>
     </div>
