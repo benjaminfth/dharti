@@ -6,6 +6,8 @@ import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {FreeTimes,Reservations,Followups} from './Booking'
+import {Settings as SettingsIcon} from 'lucide-react'
+import {Settings} from './Settings'
 import {Brand,Furrows} from './Brand'
 import {csrf,expire} from './api'
 import {useDrawer} from './useDrawer'
@@ -14,6 +16,7 @@ import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {Counter} from './Counter'
 
+const settings=location.pathname==='/settings/'
 const board = '/board/?day='+day
 const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
@@ -29,12 +32,13 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href={'/owner/?day='+day} aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
-      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter ? board+'#'+key : '#'+key}
+      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
       <a href="/bills/">Farmer bills</a>
       <a href="/collections/">Collections</a>
       <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
+      <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
     </nav>
     <Furrows/>
     <div className="profile">
@@ -126,6 +130,7 @@ function Board({page}:{page:string}){
 }
 
 function current(){
+  if(settings)return 'settings'
   const hash=location.hash.slice(1) || (location.pathname==='/desk/'?'callbacks':'board')
   return context.counter?'tools':context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
 }
@@ -138,8 +143,9 @@ function App(){
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
-  const dated=!context.counter && !['requests','callbacks','statement'].includes(page)
-  const title=context.counter?'Tool counter':context.owner?'Owner overview':pages[page][0]
+
+  const dated=!settings && !['requests','callbacks','statement'].includes(page)
+  const title=settings?(context.role==='O'?'Settings':'Operator leave'):context.owner?'Owner overview':pages[page][0]
   useEffect(()=>{document.title=title+' · Dharti'},[title])
   return <div className={drawer.open?'shell showing':'shell'}>
     <div className="shade" onClick={drawer.close}/>
@@ -168,7 +174,8 @@ function App(){
           </div>
       </header>
       <main>
-        {context.counter ? <Counter data={context.counter}/> : page==='statement' ? <Statement/> : dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
+
+        {settings ? <Settings/> : page==='statement' ? <Statement/> : dated ? <Board page={page}/> : <Requests key={page} leads={page==='callbacks'}/>}
       </main>
     </div>
   </div>
