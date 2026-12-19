@@ -117,7 +117,7 @@ function Board({page}:{page:string}){
 }
 
 function current(){
-  const hash=location.hash.slice(1)
+  const hash=location.hash.slice(1) || (location.pathname==='/desk/'?'callbacks':'board')
   return context.owner?'owner':Object.hasOwn(pages,hash)?hash:'board'
 }
 

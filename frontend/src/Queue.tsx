@@ -1,3 +1,4 @@
+import {Capture,Complete} from './Intake'
 import {useState} from 'react'
 import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
@@ -105,6 +106,7 @@ export function Requests({leads}:{leads:boolean}){
   return <section className="panel">
     <div className="panelHeading"><h2>{leads?'Open leads':'Request history'}</h2>
       <SearchField value={term} set={v=>{search(v);go(1)}} placeholder="Search name or phone"/></div>
+    {leads && <Capture/>}
     {!data ? <Feedback error={error} retry={retry}/> : <>
       {data.items.length===0 && <p className="empty">{term?'No matches. Try a different name or phone.':'There are no requests here.'}</p>}
       {data.items.map(r=><div key={r.id} className="contact">
@@ -112,6 +114,7 @@ export function Requests({leads}:{leads:boolean}){
         <div><strong>{data.farmers.find(f=>f.id===r.farmer)?.name ?? 'New contact'}</strong>
           <small>{r.channel} · {r.state}</small></div>
         <a href={'tel:'+r.phone}><Phone size={16}/>{r.phone}</a>
+        {r.state==='lead' && <Complete row={r}/>}
         {r.desired && <a href={'/board/?day='+when(r.desired,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-')}>
           {shortDate(r.desired)} <ArrowRight size={16}/></a>}
       </div>)}

@@ -3,6 +3,7 @@ import {read, RequestError} from './api'
 
 export interface Intake {
   id: number
+  version:number
   farmer: number | null
   phone: string
   service: string | null
@@ -27,6 +28,7 @@ export interface Schedule {
 }
 
 interface Context {
+  villages:{id:number,name:string,district:string,factor:string|null}[]
   username:string
   role: 'O' | 'D'
   owner:boolean
