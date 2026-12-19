@@ -8,6 +8,7 @@ from shared.commands import execute
 from shared.permissions import require_role
 from .commands import integer, invalid, read_object
 from .employees import create_employee, employees, edit_employee
+from .roster import book_leave, release_leave, roster
 from .views import dashboard, filters
 
 
@@ -22,7 +23,7 @@ def settings_data(request):
     page = filters(request, {"page"}).get("page", "1")
     if not page.isascii() or not page.isdigit() or not integer(int(page)):
         invalid("page")
-    result = {"operators": [], "leave": []}
+    result = roster()
     if role == "O":
         result["employees"] = list(employees())
     return JsonResponse(result)
@@ -67,5 +68,7 @@ urlpatterns = [
     path("settings/", settings_page),
     path("api/settings/", settings_data),
     change("employees/<int:id>/", edit_employee, "version name phone role active"),
+    change("leave/", book_leave, "id start end", "DO"),
+    change("leave/<int:id>/release/", release_leave, "version", "DO"),
     change("employees/", create_employee, "username name code phone role password"),
 ]

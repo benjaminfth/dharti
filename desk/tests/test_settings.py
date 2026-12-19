@@ -49,3 +49,17 @@ class SettingsTests(DispatchCase):
         self.assertEqual(save(operator).json()["code"], "slot_taken")
         operator.refresh_from_db()
         self.assertTrue(operator.is_active)
+
+    def test_dispatch_leave(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.client.force_login(self.staff)
+        start = timezone.now() + timedelta(days=3)
+        payload = {"id": 26, "start": start.isoformat(), "end": (start + timedelta(hours=8)).isoformat()}
+        url = "/settings/leave/"
+        self.assertEqual(self.post(url, {**payload, "id": 1}).status_code, 404)
+        pk = self.post(url, payload).json()["id"]
+        self.assertEqual(self.post(url, payload).status_code, 409)
+        release = f"{url}{pk}/release/"
+        self.assertEqual(self.post(release, {"version": 1}).status_code, 200)
+        self.assertEqual(self.post(release, {"version": 1}).status_code, 409)

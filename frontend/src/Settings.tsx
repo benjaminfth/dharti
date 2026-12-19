@@ -9,8 +9,9 @@ const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
 type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
-type Snapshot={employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees'}
+type Snapshot={operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
+  employees?:Employee[]}
+const sections:Record<string,string>={employees:'Employees',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -68,6 +69,30 @@ function Directory({people}:{people:Employee[]}){
   </>
 }
 
+function Leave({data}:{data:Snapshot}){
+  const date=(value:string)=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
+  return <>
+    <section className="panel"><div className="panelHeading"><h2>Schedule leave</h2><small>India time</small></div>
+      <Command path="/settings/leave/" action="Book leave">
+        <label>Operator<select name="id" required defaultValue=""><option value="">Select operator</option>
+          {data.operators.map(o=><option key={o.id} value={o.id}>{o.code} · {o.name}</option>)}
+        </select></label>
+        <label>Starts<input name="start" required type="datetime-local"/></label>
+        <label>Ends<input name="end" required type="datetime-local"/></label>
+      </Command>
+    </section>
+    <section className="panel"><div className="panelHeading"><h2>Current and upcoming leave</h2></div>
+      {!data.leave.length && <p>No scheduled absences.</p>}
+      {data.leave.map(l=><details className="simple" key={l.id}>
+        <summary>{l.code} · {date(l.start)} – {date(l.end)} IST<ChevronDown size={16}/></summary>
+        <Command path={'/settings/leave/'+l.id+'/release/'} action="Release leave" values={{version:l.version}}>
+          <small>Release this absence and allow reservations again.</small>
+        </Command>
+      </details>)}
+    </section>
+  </>
+}
+
 export function Settings(){
   const [section,show]=useState(location.hash.slice(1))
   const [page,go]=useState(1)
@@ -83,6 +108,7 @@ export function Settings(){
   return <div className="admin">
     {owner && <div className="sections">{Object.entries(sections).map(([key,title])=>
       <a key={key} href={'#'+key} aria-current={current===key?'page':undefined}>{title}</a>)}</div>}
+    {current==='leave' && <Leave data={data}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>
 }
