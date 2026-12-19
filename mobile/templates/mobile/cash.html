@@ -1,0 +1,68 @@
+<style>
+  #cash-panel { font-variant-numeric:tabular-nums }
+  #cash-panel [hidden], #cash-panel p:empty { display:none }
+  #cash-panel section { margin-top:16px; padding:16px }
+  #cash-panel button { background:white; border-color:#829e90; color:#155c43; max-width:100%; min-width:44px }
+  #cash-panel button:disabled { opacity:.6; cursor:default }
+  #cash-panel .primary { display:block; background:#155c43; color:white; width:100%; margin-top:12px }
+  #cash-panel .test { background:#fff0cf; color:#724300; font-weight:700; padding:6px 10px; border-radius:8px }
+  #cash-panel .due { font-size:1.4rem; color:#142d25; font-weight:700 }
+  #cash-panel label { display:block; margin-top:12px; font-weight:600 }
+  #cash-panel input { display:block; font:inherit; font-weight:400; color:inherit; background:white;
+    padding:10px; border:1px solid #75877f; border-radius:8px; margin-top:6px; width:100%; min-height:46px }
+  #cash-panel :is(input,button) { scroll-margin-block:96px }
+  #cash-panel p { margin-top:8px }
+  #cash-panel .issue { color:#98261b }
+  #cash-panel dialog { width:min(26rem,94%); padding:16px; border:none; border-radius:12px; color:#142d25 }
+  #cash-panel dialog::backdrop { background:#123f31 }
+  #cash-panel dialog button, #retry-payment { width:100%; margin-top:12px }
+  #receipt { padding:12px; border-radius:8px; background:#dcefe3; color:#124933; font-weight:600 }
+  #cash-pages { margin-top:16px }
+</style>
+<div id="cash-panel">
+  <div class="row">
+    <span class="test">Simulated cash only</span>
+    <button id="refresh-cash" type="button">Refresh</button>
+  </div>
+  <p class="help">No real payments. If a previous entry is uncertain, check with dispatch before recording cash.</p>
+  <p role="status" id="receipt"></p>
+  <p role="alert" id="cash-error" class="issue"></p>
+  <button id="retry-payment" type="button" hidden>Review same entry</button>
+  <p role="status" id="cash-status"></p>
+  <div id="lines"></div>
+  <div class="row" id="cash-pages" hidden>
+    <button id="previous-cash" type="button">Previous</button>
+    <span id="cash-page"></span>
+    <button id="next-cash" type="button">Next</button>
+  </div>
+  <dialog aria-labelledby="confirm-heading" id="cash-review">
+    <span class="test">Simulated cash only</span>
+    <h2 id="confirm-heading">Confirm cash entry</h2>
+    <p id="confirm-job"></p>
+    <p id="confirm-amount" class="due"></p>
+    <p id="confirm-detail"></p>
+    <button type="button" class="primary" id="confirm-cash">Record simulated cash</button>
+    <button type="button" id="cancel-cash">Cancel</button>
+  </dialog>
+  <noscript>Enable JavaScript to load your open charges.</noscript>
+</div>
+<template id="charge-card">
+  <section>
+    <div class="row"><strong></strong><span></span></div>
+    <p>Outstanding</p>
+    <div class="due"></div>
+    <form autocomplete="off" novalidate>
+      <label>Cash amount (₹)
+        <input required inputmode="decimal" maxlength="17" placeholder="0.00">
+      </label>
+      <p role="alert" class="issue"></p>
+      <button type="submit" class="primary">Review cash entry</button>
+    </form>
+  </section>
+</template>
+<script>
+(() => {
+  {% include "mobile/request_script.html" %}
+  {% include "mobile/cash_script.html" %}
+})();
+</script>

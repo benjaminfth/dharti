@@ -1526,6 +1526,44 @@ paths:
           type: string
           format: uuid
         required: true
+  /inbox/:
+    get:
+      x-roles: DO
+      security: [{session: []}]
+      responses:
+        '200': {description: Private WhatsApp inbox}
+  /inbox/{id}/audio/:
+    get:
+      x-roles: DO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      responses:
+        '200': {description: Incoming audio}
+  /inbox/{id}/reply/:
+    post:
+      x-roles: DO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, format: uuid}
+                body: {type: string, maxLength: 4096}
+                voice: {type: string, format: binary}
+      responses:
+        '302': {description: Return to inbox}
+  /jobs/{id}/proof/:
+    get:
+      x-roles: FDO
+      security: [{session: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      responses:
+        '200': {description: Private field completion JPEG}
   /work/:
     get:
       operationId: get_work
@@ -2716,8 +2754,8 @@ paths:
       operationId: get_bills
       tags:
       - B
-      summary: Farmer receivables list including credits
-      x-roles: DO
+      summary: Job bills scoped to the operator or all for dispatch and owners
+      x-roles: FDO
       security:
       - session: []
       responses:
@@ -3916,8 +3954,8 @@ paths:
     get:
       operationId: read_bills
       tags: [B]
-      summary: Farmer receivables list including credits
-      x-roles: DO
+      summary: Job bills scoped to the operator or all for dispatch and owners
+      x-roles: FDO
       security:
       - session: []
       parameters:
@@ -4245,6 +4283,7 @@ components:
       properties:
         id: {type: integer, minimum: 1}
         code: {type: string, minLength: 1}
+        operator: {type: string, nullable: true}
         kind: {type: string, minLength: 1}
         status: {type: string, minLength: 1}
     Occupancy:
@@ -4275,6 +4314,11 @@ components:
       additionalProperties: false
       required: [request, version, machine, code, village, start, state, meter]
       properties:
+        farmer: {type: string}
+        plot: {type: string}
+        crop: {type: string}
+        acres: {type: string}
+        service: {type: string}
         request: {type: integer, minimum: 1}
         version: {type: integer, minimum: 1}
         machine: {type: integer, minimum: 1}

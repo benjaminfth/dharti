@@ -5,10 +5,12 @@
 __pycache__/
 *.py[cod]
 staticfiles/
+static/shared/dist/
 *.sqlite3
 *.log
 .pytest_cache/
 media/
 node_modules/
 .DS_Store
-.env.example
+/explanation/
+.impeccable/review/

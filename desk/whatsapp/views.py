@@ -34,6 +34,8 @@ def parse_events(data, account):
                     else:
                         kind = item["type"]
                         if kind in ("text", "audio", "document", "image"):
+                            if not isinstance(item["from"], str) or not item["from"].isdigit():
+                                raise ValueError
                             field = "body" if kind == "text" else "id"
                             yield mid, "incoming", {
                                 "from": item["from"], "type": kind,

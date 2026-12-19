@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Work · Dharti · C01 fixture</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#e1e9e2;color:#142d25;font:1rem/1.5 system-ui,sans-serif}
+main {max-width:360px;min-height:100dvh;margin:auto;background:#f6f8f4;overflow-wrap:anywhere}
+header {background:#123f31;color:white;padding:16px}
+.row,button,summary {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row {justify-content:space-between}
+.brand {font-size:1.2rem;font-weight:750;letter-spacing:-.04em;display:flex;gap:8px;align-items:center}
+small,.label {font-size:.8rem;font-weight:600}
+.label {color:#ffda91;letter-spacing:.07em}
+header .row + .row {margin-top:20px}
+h1 {font-size:1.5rem;margin:0}
+section {padding:16px}
+button,select,summary {font:inherit;min-height:44px;cursor:pointer;justify-content:center;color:#155c43;font-weight:650}
+button {background:white;border:1px solid #becfc4;border-radius:8px;min-width:44px}
+button:active,summary:active {filter:brightness(.9)}
+:focus-visible {outline:3px solid #b66800;outline-offset:3px}
+select {width:100%;border-radius:8px;border:1px solid #829e90;background:white;padding:8px}
+.day {text-align:center;flex:1;min-width:8ch;font-weight:700}
+.day small {display:block;color:#50665c}
+h2 {font-size:1rem;margin:20px 0 12px}
+article,.empty {border:1px solid #d4e0d6;background:white;border-radius:12px;overflow:hidden}
+.scene {width:100%;display:block}
+.content {padding:16px}
+.badge {background:#e2f3e8;color:#155c43;padding:4px 10px;border-radius:24px;font-size:.82rem;font-weight:700}
+h3 {font-size:1.4rem;margin:12px 0 0;line-height:1.3}
+p {margin:4px 0;color:#50665c}
+dl {margin:16px 0 0;display:flex;flex-wrap:wrap;gap:12px;border-top:1px solid #dce5dd;padding-top:12px}
+dl div {flex:1 1 7rem}
+dt {font-size:.82rem;color:#50665c}
+dd {margin:0;font-weight:700}
+summary {list-style:none;background:#155c43;color:white;border-radius:8px;margin-top:16px;padding:8px}
+summary::-webkit-details-marker {display:none}
+summary::after {content:"+"}
+details[open] summary::after {content:"−"}
+details p {font-size:.9rem;margin-top:12px}
+.empty {padding:20px 16px}
+.empty button {width:100%;margin-top:16px}
+footer {border-top:1px dashed #b7c9bd;margin-top:24px;padding-top:16px}
+footer label {display:block;font-weight:600;font-size:.88rem;margin-bottom:8px}
+footer p {font-size:.85rem;margin-top:10px}
+</style>
+<main>
+  <header>
+    <div class="row">
+      <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#efc476" d="M12 21Q0 21 1 8Q13 8 12 21M12 15Q11 2 23 2Q24 14 12 15"/></svg>Dharti</div>
+      <span class="label">C01 · MOCK DATA</span>
+    </div>
+    <div class="row"><h1>My work</h1><small id="operator"></small></div>
+  </header>
+  <section aria-label="Sample schedule">
+    <div class="row">
+      <button aria-label="Previous day" id="previous">←</button>
+      <div class="day" aria-live="polite"><time id="date"></time><small>India time · IST</small></div>
+      <button aria-label="Next day" id="next">→</button>
+    </div>
+    <h2 id="count" role="status"></h2>
+    <article hidden>
+      <svg class="scene" aria-hidden="true" viewBox="0 0 328 94">
+        <rect width="328" height="94" fill="#eaf1df"/>
+        <circle cx="254" cy="41" r="25" fill="#f4c560"/>
+        <path d="M0 41Q63 12 134 52T328 28V94H0" fill="#a5c597"/>
+        <path d="M0 63Q110 31 208 62T328 50V94H0" fill="#648e69"/>
+        <path d="M0 84Q170 44 328 80V94H0" fill="#325e47"/>
+        <path d="M0 85L80 72M28 94L103 69M108 94L137 70M192 94L173 69M259 94L209 71M328 93L245 72" stroke="#94b569" stroke-width="5"/>
+        <g transform="translate(55 6)" stroke="#163d30" stroke-width="4" stroke-linejoin="round">
+          <path d="M20 49V21H49L55 48" fill="#def1df"/>
+          <path d="M12 19H55M71 42V31" stroke-linecap="round"/>
+          <path d="M11 43H78L85 61H10Z" fill="#efb755"/>
+          <circle cx="21" cy="57" r="17" fill="#173d31"/><circle cx="21" cy="57" r="10" fill="#f2ddb0"/>
+          <circle cx="76" cy="63" r="11" fill="#173d31"/><circle cx="76" cy="63" r="7" fill="#f2ddb0"/>
+        </g>
+      </svg>
+      <div class="content">
+        <div class="row"><strong id="start"></strong><span class="badge">Reserved</span></div>
+        <h3 id="village"></h3>
+        <p>Tractor &amp; rotavator</p>
+        <dl><div><dt>Machine</dt><dd id="code"></dd></div><div><dt>Meter reading</dt><dd id="meter"></dd></div></dl>
+        <details><summary>Assignment details</summary>
+          <p id="reference"></p>
+          <p>Preview only. Starting a job is unavailable in this mock.</p>
+        </details>
+      </div>
+    </article>
+    <div class="empty" hidden>
+      <strong>No assignments.</strong><p>Check date or contact dispatch.</p>
+      <button id="reset">Show sample assignment</button>
+    </div>
+    <footer>
+      <label for="fixture">Preview as</label>
+      <select id="fixture">
+        <option value="operator01">Operator 01 · Assigned</option>
+        <option value="operator02">Operator 02 · Unassigned</option>
+      </select>
+      <p>Synthetic schedule. No live account or messages.</p>
+    </footer>
+  </section>
+</main>
+<script type="application/json" id="work">
+{"items":[{"request":41,"version":3,"machine":1,"code":"T01","village":"Simrol","start":"2027-06-12T06:00:00+05:30","state":"reserved","meter":"100.000000"}],"page":1,"has_more":false}
+</script>
+<script>
+const el = id => document.getElementById(id);
+const [assignment] = JSON.parse(el('work').textContent).items;
+const start = new Date(assignment.start);
+const ist = {timeZone:'Asia/Kolkata'};
+const card = document.querySelector('article');
+let offset = 0;
+function render() {
+  const operator = el('fixture').value;
+  const assigned = operator === 'operator01' && offset === 0;
+  const date = new Date(start.getTime() + offset * 86400000);
+  const label = date.toLocaleDateString('en-GB', {...ist,weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  el('date').textContent = label;
+  el('date').dateTime = date.toLocaleDateString('sv-SE',ist);
+  el('operator').textContent = operator;
+  el('count').textContent = assigned ? '1 assignment' : '0 assignments';
+  card.hidden = !assigned;
+  document.querySelector('.empty').hidden = assigned;
+  document.querySelector('details').open = false;
+  el('start').textContent = assigned ? start.toLocaleTimeString('en-US',{...ist,hour:'numeric',minute:'2-digit'}) : '';
+  el('village').textContent = assigned ? assignment.village : '';
+  el('code').textContent = assigned ? assignment.code : '';
+  el('meter').textContent = assigned ? Number(assignment.meter) + ' h' : '';
+  el('reference').textContent = assigned ? 'Request #' + assignment.request + ' · Version ' + assignment.version : '';
+}
+el('fixture').onchange = render;
+el('previous').onclick = () => {offset--; render()};
+el('next').onclick = () => {offset++; render()};
+el('reset').onclick = () => {offset=0; el('fixture').value='operator01'; render(); el('previous').focus()};
+render();
+</script>
+</html>

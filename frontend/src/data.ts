@@ -1,0 +1,79 @@
+import {useEffect, useState} from 'react'
+import {read, RequestError} from './api'
+
+export interface Intake {
+  id: number
+  version:number
+  plot: number | null
+  farmer: number | null
+  phone: string
+  service: string | null
+  channel: string
+  desired: string | null
+  latest: string | null
+  state: string
+  crop: string | null
+}
+
+export interface Resource {
+  id: number
+  code: string
+  kind: string
+  status: 'available' | 'reserved' | 'leave' | 'inactive'
+  operator?: string | null
+}
+
+export interface Schedule {
+  items: Resource[]
+  slots: {resource:number, request:number|null, reason:string, start:string, end:string}[]
+  queue: Intake[]
+}
+
+export type Plan = {duration:number,travel:number,tool_type:string|null}
+export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,number>,start:string,name:string}
+
+type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
+interface Context {
+  attention:Followup[]
+  overruns:number[]
+  assignments:Assignment[]
+  villages:{id:number,name:string,district:string,factor:string|null}[]
+  username:string
+  role: 'O' | 'D'
+  owner:boolean
+  day:string
+  today:string
+  leads:number
+  labels:Record<number,Plan & {followup:Followup|null,rank:number,arrival:string,name:string,village:string,plot:string|null}>
+  week:Record<string,number>
+  expires:string
+}
+
+export const context:Context = JSON.parse(document.getElementById('dashboard')!.textContent!)
+export const day = context.day
+export const when = (iso:string, options:Intl.DateTimeFormatOptions) =>
+  new Date(iso).toLocaleString('en-GB', {timeZone:'Asia/Kolkata', ...options})
+export const clock = (iso:string) => when(iso,{hour:'2-digit', minute:'2-digit'})
+export const shortDate = (iso:string) => when(iso,{day:'numeric', month:'short'})
+export function shift(iso:string, delta:number) {
+  const date = new Date(iso)
+  date.setUTCDate(date.getUTCDate()+delta)
+  return date.toISOString().slice(0,10)
+}
+
+export function useRead<T>(path:string) {
+  const [attempt,retry] = useState(0)
+  const key = path + ':' + attempt
+  const [result,set] = useState<{key:string,data?:T,error?:string}>()
+  useEffect(()=>{
+    const controller = new AbortController()
+    read<T>(path, controller.signal).then(data=>{
+      if (!controller.signal.aborted) set({key,data})
+    }).catch(error=>{
+      if (!controller.signal.aborted) set({key,error:error instanceof RequestError ?
+        error.message : 'Could not load this view. Check your connection and retry.'})
+    })
+    return ()=>controller.abort()
+  }, [path,key])
+  return {...(result?.key === key ? result : {}), retry:()=>retry(a=>a+1)}
+}

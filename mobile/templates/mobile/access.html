@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+{% if denied %}
+<h1>Access denied</h1>
+<p>Check your role with dispatch or sign in with another account.</p>
+{% else %}
+<h1>Sign in again</h1>
+<p>Your session has ended or you haven’t signed in yet.</p>
+{% endif %}
+<a href="{% url 'login' %}" style="display:inline-block;padding:12px 0;color:#155c43">Go to staff sign in</a>
+{% endblock %}

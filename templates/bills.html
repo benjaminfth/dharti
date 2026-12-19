@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+main{width:min(1200px,94%);margin:24px auto;background:transparent;border:0;padding:0}
+.back{display:inline-block;margin-bottom:16px;color:#737373}
+.bill-table{overflow-x:auto;border:1px solid #eaeaea;border-radius:8px;background:#fff}
+table{width:100%;border-collapse:collapse;min-width:850px;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #eaeaea;vertical-align:top}
+th{color:#737373;background:#fafafa;font-size:12px;font-weight:500}
+tbody tr:hover{background:#fafafa}.number{text-align:right;white-space:nowrap}
+small{display:block;color:#737373}.status{color:#15803d}.detail-row td{padding-top:0}
+details summary{cursor:pointer;color:#15803d;font-weight:600;padding:8px 0}
+details p{margin:6px 0}.pagination{display:flex;gap:20px;padding:16px}.empty{padding:24px;color:#737373}
+</style>
+<a class="back" href="{% if operator %}/work/{% else %}/board/{% endif %}">← Back to assignments</a>
+<h1>Completed jobs &amp; bills</h1>
+<div class="bill-table">
+{% if page.object_list %}
+<table>
+<thead><tr><th>Farmer / field</th><th>Job</th><th>Machine / operator</th><th>Confirmed</th><th>Bill</th><th class="number">Amount</th></tr></thead>
+<tbody>
+{% for job in page %}
+<tr>
+  <td><strong>{{ job.request.farmer.name }}</strong><small>{{ job.request.plot.label }}, {{ job.request.plot.village.name }}</small></td>
+  <td>#{{ job.pk }} · {{ job.request.service|capfirst }}<small>Request #{{ job.request_id }}</small></td>
+  <td>{{ job.machine.resource.code }} {{ job.attachment.code }}<small>{{ job.operator.username }}</small></td>
+  <td>{{ job.assent|date:"j M Y" }}<small>{{ job.assent|date:"H:i" }} IST</small></td>
+  <td>{% if job.charge %}#{{ job.charge.id }} <span class="status">Issued</span>{% else %}Needs review{% endif %}</td>
+  <td class="number">{% if job.charge %}₹{{ job.charge.amount }}{% else %}—{% endif %}</td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details><summary>Work details and diesel refills</summary>
+  <p>Meter {{ job.initial|floatformat:"-6" }} → {{ job.final|floatformat:"-6" }} h · Idle {{ job.idle|floatformat:"-6" }} h · {{ job.acres|floatformat:"-6" }} acres</p>
+  {% if job.charge %}<p>{{ job.charge.quantity|floatformat:"-6" }} {{ job.charge.unit }} × ₹{{ job.charge.rate }} = ₹{{ job.charge.amount }}</p>{% endif %}
+  <p><a href="/jobs/{{ job.pk }}/proof/">View field photo</a></p>
+  <strong>Diesel refills ({{ job.fill_set.count }})</strong>
+  {% for fill in job.fill_set.all %}<p>{{ fill.created_at|date:"j M Y, H:i" }} IST · {{ fill.litres|floatformat:"-6" }} L · ₹{{ fill.cost }}</p>{% empty %}<p>No refills recorded.</p>{% endfor %}
+</details></td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">No completed jobs yet.</p>{% endif %}
+<nav class="pagination" aria-label="Bill pages">
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+</div>
+{% endblock %}

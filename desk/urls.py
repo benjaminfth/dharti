@@ -1,0 +1,21 @@
+from django.urls import path
+
+from . import booking, intake, views
+from .commands import command
+
+
+def route(pattern, handler, required, optional=""):
+    return path(pattern, command, {"handler": handler, "action": handler.__name__,
+                                   "required": required.split(), "optional": optional.split()})
+
+
+urlpatterns = [
+    path("desk/", views.dashboard),
+    route("leads/", intake.capture, "phone channel", "note"),
+    route("farmers/", intake.farmer, "name phone village"),
+    route("plots/", intake.plot, "farmer village label original unit"),
+    route("requests/<int:id>/queue/", intake.queue,
+          "version farmer service desired latest duration travel", "plot crop tool_type rate"),
+    route("requests/<int:id>/reserve/", booking.reserve, "version start resources"),
+    route("requests/<int:id>/cancel/", booking.cancel, "version reason"),
+]

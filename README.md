@@ -1,6 +1,16 @@
 # Dharti Agri Rentals · 24-hour build plan
 
-Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local Django and PostgreSQL build includes staff login, role landing pages, desk tables and a demo seed. Desktop JSON reads are specified in OpenAPI. Product workflows and integrations are pending.
+Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local build includes staff login, a dispatch dashboard with intake and reservations, owner overview, desk records and a demo seed.
+
+## Field operations and WhatsApp
+
+Use the dispatch board to approve and reserve a request or reject it. The assigned operator signs in at /work/, selects the scheduled day and starts within the work window. Record refills when they happen. The server timestamps each entry. Submit final readings, idle hours, acres and a JPEG or PNG for on-screen farmer review. Confirmation and Finish work post one bill. Job history at /bills/ shows the signed readings, private proof and diesel log. Rotavator billing uses net hours. Drill, combine and reaper use actual acres. The agreed request rate applies.
+
+Compose runs the Meta webhook and inbox in Django. Set WA_PHONE_ID, WA_APP_SECRET, WA_VERIFY_TOKEN, WA_ACCESS_TOKEN and WA_GRAPH_VERSION or use their existing WHATSAPP_* equivalents in .env. Add only verified, consenting test numbers to WA_ALLOWED_PHONES as comma-separated international numbers. DEMO_PHONE is the single-contact fallback. Restart with the build command below.
+
+For live inbound delivery, route public HTTPS /whatsapp/webhook/ to the local web service, add its hostname to ALLOWED_HOSTS alongside localhost and 127.0.0.1, verify the callback in Meta and subscribe to messages. Keep staff pages private. Use HTTPS for phone camera and microphone access, configure CSRF_TRUSTED_ORIGINS and set DJANGO_LOCAL_HTTP=false behind HTTPS.
+
+Open Messages → WhatsApp inbox for text or voice replies. Send only to joined contacts within the conversation window. For older conversations set WA_STATUS_TEMPLATE and WA_TEMPLATE_LANGUAGE to an approved template with one body parameter containing the booking update. Review failed deliveries in Messages before retrying. Never retry ambiguous submissions without checking the provider. Missing credentials leave booking notices pending. Meta status callbacks update the stored delivery state. Staff handle replies directly. No automated AI agent runs.
 
 ## Local setup
 
@@ -27,9 +37,23 @@ For a fresh demo with startup seeding, set `DHARTI_SEED_DEMO=true` and a generat
 
 Alternatively, leave startup seeding off (the default) and run `python ops/seed_local.py` once after startup. This method generates the password in `.env.demo`. Keep the original credentials with the volume. Switching methods or changing the password variable does not rotate existing account passwords.
 
-Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Assignment, machine meters, evidence and ledger entries come later. No external services are contacted.
+Use `dispatcher`, `owner`, `mechanic` or `operator01` through `operator10` at /login/. Request 41 is queued for 06:00 IST tomorrow on first seed. For a fixed reference date, use `--day 2027-06-12` on the first run. The seed includes two operator absences. Machine fixtures and financial posting require B’s handoff. No external services are contacted.
 
 See [Reading order](#reading-order) below for deployment steps and each developer's tickets.
+
+### Dispatcher and owner dashboards
+
+Sign in as `dispatcher` to open [Dispatch board](http://127.0.0.1:8000/board/). Choose a day, filter the queue by service or search for a farmer, village or request ID. Select a row for contact details. Expand a resource group to check individual units. The board starts on the current IST day if it has slots or queued work, otherwise the next queued date when available. Requests belong to their requested start date. Callbacks and All requests span all days.
+
+Sign in as `owner` for [Owner overview](http://127.0.0.1:8000/owner/). It shows daily demand and capacity with a link to dispatch. Free means an active resource with no unreleased slot overlapping that day. Expand a group for free intervals. Inactive includes units unavailable through active work or a down flag. Refresh for a new snapshot.
+
+Open **Callbacks** to log a phone number before registering a farmer. Complete a callback by choosing a matching contact or adding one. Use an existing field or add the original area and unit. Bigha requires a verified village factor. Enter the earliest start and latest finish in IST with a duration in minutes. Inbound travel is at least 30 minutes for machine work and zero for tools.
+
+Expand a booking to choose a start and each resource. Reservations appear above the queue on the occupied day. Open a reservation to change the bundle or time within the original window, or cancel with a reason. A feasible older request for the same service and tool subtype takes precedence. Changes queue Hindi notices locally without contacting a provider.
+
+The field app and scoped Work JSON are connected. Operator HTML is still a placeholder. The monsoon seed has no machine readings. Use B's [integration fixture](integration/B07.md) in a separate test database. A finish attempt rolls back until ledger posting is integrated. See [recovery checks](ops/smoke.md#private-recovery-rehearsal).
+
+Compose builds React and TypeScript in a Node stage and serves the resulting assets from Django through WhiteNoise. No separate frontend server is required. For local frontend work outside Docker, use Node 24 and run `npm --prefix frontend ci` then `npm --prefix frontend run build` before Django tests or static collection. Restart Django after rebuilding the manifest. Follow the [design system](DESIGN.md) and [product brief](PRODUCT.md).
 
 The most valuable proof is one farmer’s story. Recover a missed call, reserve scarce resources fairly, show the real phone confirmation, record four meter hours with one stuck hour, and explain a ₹3,000 bill and ₹1,500 remaining balance. Tool and harvest side cases stay in the backlog. The standalone original brief is absent here. Check the six-scene requirements transcription against it before approval.
 
@@ -57,3 +81,11 @@ Keep shared plans in [planning/](planning/). Each developer works in a separate 
 | 3 | Operator PWA and WhatsApp integration | [Prompts](planning/prompts/developer-3.md) · [Tickets](planning/tasks/developer-3.md) |
 
 Start A01, B01 and C01 together. B15 covers payment readiness. Confirm contracts before dependent code. Developer 3 owns the WhatsApp integration. Developer 1 persists booking notices atomically. Provider actions and deployment require separate human authorization.
+
+### A10 recovery and reaping
+
+Open **Recovery and reaping** on the dispatch board to find affected requests across dates. Choose an entry to open the original queue row. Review any partial work with the farmer before scheduling a full restart. Reassignment checks the original window, equipment availability, operator leave and queue priority again. An expired window requires manual resolution. Repairing machinery never restores released slots.
+
+- In B10's gated fault command, mark the machine down, close any running job as interrupted and call `desk.booking.disrupt(machine.resource)` before commit. The callback returns affected request IDs. It releases complete bundles, keeps arrival times and queues Hindi change notices. C handles authorised delivery after commit.
+- The existing completion callback creates one reaper request per completed combine. The provisional start is 06:00 IST the next day, with a seven-day window, 120 minutes of work and 30 minutes of travel. Confirm the agreed per-acre rate and adjust the provisional times before reserving. Other services generate no child.
+- The field fault command remains separate. A failed posting rolls back the child and completion together. Use `python manage.py test desk.tests.test_recovery` with PostgreSQL to exercise the internal hooks independently. No provider call is required.

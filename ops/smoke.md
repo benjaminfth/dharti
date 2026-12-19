@@ -24,6 +24,21 @@ On failure, inspect the verification logs before retrying. Fix model drift in th
 - The first live seed created the monsoon dataset for 20 December. The second reported it was already applied. The automated test compared ordered snapshots before and after replay and checked that a subsequent change survives reseeding.
 - The live probe returned 200 with ok true. An HTTP client fetched /login/, submitted the masked token with the named credentials, followed the redirect and posted /logout/ with the new token. Operator, dispatcher, mechanic and owner reached Work, Board, Fleet and Overview respectively. Missing CSRF returned 403. Non-owners received 403 on Overview. Protected pages returned 401 after logout.
 
+## A14 dashboard verification
+
+- `npm --prefix frontend run build` passed TypeScript and Vite compilation. The production build emitted two Lucide module directive warnings. The icons rendered correctly in Chrome.
+- `docker compose up -d --build --wait` passed the 53-path contract check, all 15 Django tests on PostgreSQL, migration checks and the health probe. The new cases cover D/O access, hidden pages for operators, expired sessions, invalid filters, pagination, day boundaries and released slots.
+- In headless Chrome at 360, 390, 768, 900, 1100, 1280 and 1440 CSS pixels the seeded board had no horizontal overflow. The first mobile request was inside the viewport and expanded on tap. A simulated failed read recovered on Retry. Clearing the session cookie and requesting another page returned the user to login.
+- To reproduce, sign in as dispatcher and choose 20 December 2026 on the original local seed, or your own seed date. Search for Ram, expand request 41, exercise a missing name, clear filters, filter tools and change page. Expand Operators and confirm two absences. Check Callbacks, All requests, Resources and an empty day. Sign out, switch to owner, compare the five service counts and open dispatch. Use the browser network panel to block one board read and unblock before retrying.
+
 ## Remaining checks
 
-The landing pages are placeholders. A browser connection was unavailable for visual verification. Check layout, focus and Back navigation in a browser before release. Real-device operator journeys, HTTPS, B/C integration and code review remain open. No booking, pricing, payment or provider actions were exercised.
+Operator and mechanic landing pages remain placeholders. The dashboard is read-only. Real-device journeys, HTTPS, B/C integration, history restoration across browsers and team review remain open. No booking, pricing, payment or provider actions were exercised.
+
+## Private recovery rehearsal
+
+Use the local Compose monsoon demo seeded via `ops/seed_local.py` with its matching ignored `.env.demo`. Pause writes. Run `python ops/rehearse.py` from the repository root. The script reads a custom-format PostgreSQL dump into memory, creates a new randomly named database in the private Compose cluster, restores it in one transaction and compares every public table count. It never replaces an existing database. The copy remains private on the same volume for inspection. This checks restoration and does not provide an off-host backup.
+
+The smoke script confirms the restored database name, blocks outbound Python socket connections and DNS lookups during local Django login checks, and rolls back session changes. Timings include the login page, CSRF form POST and role landing using Django's test client. The PostgreSQL connection stays local. The host network stays enabled.
+
+On 2026-12-19 the rehearsal matched 22 tables and 81 requests. Dispatcher took 190 ms, owner 143 ms, operator 133 ms and mechanic 131 ms. On that copy only, Chrome tested missed call capture, farmer creation, bigha conversion, queueing, reservation, rejected move, successful move and cancellation. Check 360px and 1440px widths. The copy diverges from the source after browser writes. No live delivery, payment, external hosting, HTTPS device test or actual WAN outage was exercised.

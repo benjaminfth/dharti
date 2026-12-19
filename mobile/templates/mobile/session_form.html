@@ -1,0 +1,74 @@
+<style>
+  #session-form button[disabled] { cursor:wait; opacity:.8 }
+  #session-form button[disabled]::before {
+    display:inline-block; content:""; width:.8em; height:.8em; margin-right:.5em;
+    border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+    animation:spin .8s linear infinite
+  }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) {
+    #session-form button[disabled]::before { animation:none }
+  }
+</style>
+<script>
+(() => {
+  const form = document.getElementById('session-form');
+  const button = form.querySelector('button');
+  const feedback = document.getElementById('feedback');
+  const password = form.elements.password;
+  const submitLabel = button.textContent;
+  const clear = () => { if (password) password.value = ''; };
+  window.addEventListener('pagehide', () => {
+    clear();
+    document.body.hidden = true;
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = password ? 'Signing in…' : 'Signing out…';
+    feedback.hidden = true;
+    const body = new URLSearchParams(new FormData(form));
+    clear();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(form.action, {
+        method:'POST', body, mode:'same-origin', credentials:'same-origin',
+        headers:{'X-CSRFToken':body.get('csrfmiddlewaretoken')},
+        cache:'no-store', signal:controller.signal
+      });
+      if (response.redirected && new URL(response.url).origin === location.origin) {
+        document.body.hidden = true;
+        location.replace(response.url);
+        return;
+      }
+      if (response.status === 401 || response.status === 403) {
+        if (!password) {
+          document.body.hidden = true;
+          location.replace("{% url 'login' %}");
+          return;
+        }
+        feedback.textContent = 'Sign-in unavailable. Reload the page and check your account.';
+      } else if (password && response.status === 200) {
+        feedback.textContent = 'Sign-in failed. Check your username and password.';
+      } else {
+        throw new Error('Unexpected session response');
+      }
+    } catch {
+      feedback.textContent = password
+        ? 'Could not confirm sign-in. Check your connection and try again.'
+        : 'Sign-out not confirmed. Stay on this device and retry when connected.';
+    } finally {
+      clearTimeout(timeout);
+    }
+    feedback.hidden = false;
+    button.disabled = false;
+    button.textContent = submitLabel;
+    if (password) password.focus();
+  });
+})();
+</script>

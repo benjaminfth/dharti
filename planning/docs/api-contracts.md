@@ -68,3 +68,12 @@ Developer A confirmed B and C agreement through the project owner. The [OpenAPI 
 - Use the [desk field names](database-schema.md) verbatim. B references desk.Request, desk.Resource, desk.Farmer and desk.Village via protected foreign keys. Resource.operator and Event.actor use the built-in auth user. Use Slot.request and Slot.resource for assignment. Machine.resource belongs to B. Depend on the completed A03 desk migration before creating field tables.
 - B provides Work items as in the Work example, scoped to the assigned operator. Request 41 at version 2 reserves resources 1, 12 and 26. The operator sees version 3 and meter 100 after reservation. A different operator gets an empty list and a hidden object response on lookup. C renders day, page, has_more, items and optional active job separately. Cash uses Collections items keyed by charge ID with job and due. Preserve the HTML journeys, multipart upload and quote POST.
 - A07 provides C with read_notice(actor, notice_id), claim_notice(actor, token, notice_id) and record_result(actor, token, notice_id, state, sid). D/O only. Read returns a scoped notice snapshot. Claim checks eligibility under the gate and returns a fresh dispatch payload only to the winning caller. Replay returns the acknowledgement alone. Suppress stale notices. C calls the provider only after commit and uses a distinct token for the result. A timeout becomes uncertain. Refresh by stored SID only. Never expose the full recipient or provider credentials in the browser.
+
+## Integrated operator and messaging routes
+Use the existing start, quote, finish and fuel POSTs. Fill.created_at is the server refill timestamp.
+The signed job and one-to-one charge commit together. GET /bills/ and /jobs/{id}/proof/
+scope F to their signed visits and allow D/O to review all signed jobs.
+GET /inbox/ and /inbox/{id}/audio/ require D/O. POST /inbox/{id}/reply/ requires
+CSRF and multipart fields token (UUID) and either body or voice. The event identifies the recipient.
+A reservation confirms approval. Cancelling an unreserved linked request rejects it.
+Both actions persist one versioned notice before dispatch.
