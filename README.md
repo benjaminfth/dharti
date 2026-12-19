@@ -17,7 +17,7 @@ docker compose -p dharti-a00 exec web python manage.py test
 
 Gunicorn listens on the host at `127.0.0.1:8000`. Expect HTTP 404 until routes are registered. Use the checks above to verify setup. Rebuild after source changes. Stop with `docker compose -p dharti-a00 stop` to keep the data. Use a distinct project name for each checkout and run only one stack on port 8000 at a time.
 
-The [Developer 1 plan](tasks/developer-1.md) groups the remaining tickets. The [deployment runbook](docs/deployment.md) describes later release steps.
+See [Reading order](#reading-order) below for deployment steps and each developer?s tickets.
 
 The most valuable proof is one farmer’s story. Recover a missed call, reserve scarce resources fairly, show the real phone confirmation, record four meter hours with one stuck hour, and explain a ₹3,000 bill and ₹1,500 remaining balance. Tool and harvest side cases stay in the backlog. The standalone original brief is absent here. Check the six-scene requirements transcription against it before approval.
 

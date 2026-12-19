@@ -10,7 +10,7 @@ Each ticket gets its own branch. A00 covers local tooling and empty Django packa
 
 | Part | Tickets | Exit check |
 |---|---|---|
-| 1 · Local setup | A00 | Follow the [setup guide](../README.md#local-setup), repeat migrations and verify rollback in PostgreSQL |
+| 1 · Local setup | A00 | Follow Local setup in the root README, repeat migrations and verify rollback in PostgreSQL |
 | 2 · Contracts | A01 with B01 and C | Record agreement on React builds, JSON reads, roles, foreign keys, mobile contexts and notices. Validate OpenAPI examples |
 | 3 · Shared runtime and data | A02 → A03 | Verify login, role denial, gated rollback, schema and repeatable seed |
 | 4 · Desktop and sessions | A14 after A02, A13 after A02 and B16 | Verify built assets, CSRF, expiry, role navigation and quote preview. Extend Docker build inputs for the agreed assets |
