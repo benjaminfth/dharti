@@ -1,16 +1,15 @@
 import {useEffect, useState, useLayoutEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
-  LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
+  PhoneIncoming, Tractor, ClipboardList, Menu, ArrowRight,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {FreeTimes,Reservations,Followups,GroupAndWeather} from './Booking'
-import {Settings as SettingsIcon} from 'lucide-react'
 import {Settings} from './Settings'
-import {Brand,Furrows} from './Brand'
-import {csrf,expire} from './api'
+import {expire} from './api'
 import {useDrawer} from './useDrawer'
+import {Sidebar,staffLinks,activeStaffLink} from './Navigation'
 import './styles.css'
 import {Fleet} from './Fleet'
 import {Billing} from './Billing'
@@ -20,52 +19,12 @@ import {Counter} from './Counter'
 
 const settings=location.pathname==='/settings/'
 const board = day ? '/board/?day='+day : '/board/'
-const staffLinks = [
-  ['/bills/', 'Farmer bills', ClipboardList],
-  ['/board/farmers/', 'Farmers', LayoutGrid],
-  ['/board/farmer-registrations/', 'Farmer registrations', ClipboardList],
-  ['/messages/', 'Messages', PhoneIncoming],
-  ['/collections/', 'Collections', ClipboardList],
-] as const
-const path=location.pathname
-const activeStaffLink=path.startsWith('/farmers/') ? '/bills/' :
-  path.startsWith('/board/farmer-issues/') ? '/board/farmers/' :
-  staffLinks.find(([href])=>path.startsWith(href))?.[0]
-const role = context.role==='D' ? 'Dispatcher':'Owner'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
   statement:['Sample statement',ClipboardList],
 }
 const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
-
-function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>}){
-  const {panel,close}=drawer
-  return <aside id="navigation" ref={panel}>
-    <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
-    <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
-      {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
-      {context.role==='O' && <a href="/owner/finances/">Owner finances</a>}
-      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings || context.billing || context.serverPage ? board+'#'+key : '#'+key}
-        aria-current={page===key?'page':undefined} onClick={close}>
-        <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
-      {staffLinks.map(([href,label,Icon])=><a key={href} href={href}
-        aria-current={activeStaffLink===href?'page':undefined}><Icon/>{label}</a>)}
-      <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
-      <a href="/fleet/"><Tractor/>Fleet</a>
-      <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
-    </nav>
-    <Furrows/>
-    <div className="profile">
-      <b className="avatar">{context.username[0].toUpperCase()}</b>
-      <div><strong>{role}</strong><small>@{context.username}</small></div>
-      <form method="post" action="/logout/">
-        <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
-        <button className="icon" aria-label="Sign out" title="Sign out"><LogOut/></button>
-      </form>
-    </div>
-  </aside>
-}
 
 function Calendar({page}:{page:string}){
   const monday=shift(day,-((new Date(day).getUTCDay()+6)%7))
