@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant P0 as Desk
+  participant P1 as Django
+  participant P2 as Twilio
+  participant P3 as Farmer
+  P0->>P1: Reserve and queue notice
+  P0->>P1: Approve eligible send
+  P1->>P2: After sending state commits
+  P2->>P1: SID or uncertain outcome
+  P2->>P3: Deliver if accepted
+  P0->>P1: Request status refresh with stored SID
+  P1->>P2: Fetch status only
+  P2->>P1: Delivery state
+  P1->>P0: Persist and display status

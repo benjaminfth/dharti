@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph G0["Identity"]
+    N0_0["User <br/>operator or actor"]
+    N0_1["Request <br/>booking and version"]
+  end
+  subgraph G1["Assignment"]
+    N1_0["Resource <br/>operator FK optional"]
+    N1_1["Job <br/>operator and request FK"]
+    N1_2["Event <br/>actor + token unique"]
+  end
+  subgraph G2["Facts"]
+    N2_0["Slot <br/>resource FK, request optional"]
+    N2_1["Charge <br/>job FK for work"]
+    N2_2["Wage <br/>job unique"]
+  end
+  subgraph G3["Collection"]
+    N3_0["Receipt <br/>charge FK, actor FK"]
+  end
+  N0_0 --> N1_0
+  N0_0 --> N1_1
+  N0_1 --> N1_1
+  N0_0 --> N1_2
+  N1_0 --> N2_0
+  N1_1 --> N2_1
+  N1_1 --> N2_2
+  N2_1 --> N3_0

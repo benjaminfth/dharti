@@ -1,0 +1,34 @@
+flowchart TB
+  subgraph G0["Presentation"]
+    N0_0["ERP desktop <br/>Dispatch and accounts"]
+    N0_1["Operator PWA <br/>Work and Cash"]
+  end
+  subgraph G1["Access"]
+    N1_0["Django views <br/>Session, CSRF and scoped lookup"]
+  end
+  subgraph G2["Application"]
+    N2_0["Query services and shared flows <br/>Scoped HTML reads and validated commands"]
+  end
+  subgraph G3["Domain"]
+    N3_0["Desk <br/>FIFO and bundles"]
+    N3_1["Field <br/>Signed visits"]
+    N3_2["Ledger <br/>Decimal pricing"]
+  end
+  subgraph G4["Infrastructure"]
+    N4_0["Django ORM and provider adapters <br/>Atomic local writes, remote calls outside the gate"]
+  end
+  subgraph G5["Data + external"]
+    N5_0["PostgreSQL <br/>Private evidence and facts"]
+    N5_1["Twilio and Razorpay Test <br/>Explicit staff actions"]
+  end
+  N0_0 --> N1_0
+  N0_1 --> N1_0
+  N1_0 --> N2_0
+  N2_0 --> N3_0
+  N2_0 --> N3_1
+  N2_0 --> N3_2
+  N3_0 --> N4_0
+  N3_1 --> N4_0
+  N3_2 --> N4_0
+  N4_0 --> N5_0
+  N4_0 --> N5_1

@@ -39,7 +39,7 @@ Block release for duplicate promise, leaked data, fabricated payment, lost signe
 
 ## Cross-client release evidence
 
-Run the [setup test and drift commands](deployment.md) against PostgreSQL first. Use separate sessions, CSRF enforcement enabled, no business service mocks. Run P1 rows only for promoted tickets. B records SHA, device, time, IDs, expected vs observed totals and missing paths privately. Never capture credentials, faces or contact details.
+Run the [setup test and drift commands](deployment.md) against PostgreSQL first. Use separate sessions, CSRF enforcement enabled, no business service mocks. Run P1 rows only for promoted tickets. C05 still tests gross wage accrual. Use separate fixtures for tests requiring deferred features. B records SHA, device, time, IDs, expected vs observed totals and missing paths privately. Never capture credentials, faces or contact details.
 
 | Lead / gate | Exercise | Required result |
 |---|---|---|

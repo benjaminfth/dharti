@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Phone
+  participant P1 as Server
+  participant P2 as Event log
+  P0->>P1: Send intent with key
+  P1->>P2: Commit result
+  P0->>P1: After timeout retry same payload and key
+  P1->>P2: Check actor, key and digest
+  P2->>P1: Original result or conflict
+  P1->>P0: Ack or 409
+  P0->>P1: Refresh scoped state
+  P1->>P0: Review before new intent

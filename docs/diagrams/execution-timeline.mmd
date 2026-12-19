@@ -1,0 +1,21 @@
+gantt
+  title Dharti elapsed hours from illustrative midnight
+  dateFormat YYYY-MM-DD HH:mm
+  axisFormat %H:%M
+  section Integration
+  Contract and phone form :crit, a, 2027-01-01 00:00, 1h
+  Login and scoped GET :crit, b, after a, 2h
+  Phone to bill and refresh :crit, c, after b, 3h
+  section Desk
+  Intake delivery board and guards :d, after c, 6h
+  section Field
+  Evidence retry and restore :e, after c, 6h
+  section Ledger
+  Cash checkout and dues :f, after c, 6h
+  section Release
+  Catch up and regression :g, after f, 4h
+  Freeze :milestone, h, after g, 0h
+  QA and build :crit, i, after g, 2h
+  Deploy and lock :crit, j, after i, 2h
+  Rehearse twice :k, after j, 2h
+  Buffer :l, after k, 2h

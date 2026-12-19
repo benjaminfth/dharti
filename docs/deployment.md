@@ -4,13 +4,14 @@ Planning only. These commands describe the intended repository after implementat
 
 ```mermaid
 flowchart TD
-  Phone --> HTTPS[HTTPS ingress]
+  Phone[Work and Cash PWA] --> HTTPS[HTTPS ingress]
   Laptop --> HTTPS
   HTTPS --> App[One Gunicorn Django release]
   App --> DB[(Private PostgreSQL)]
   App --> Twilio[WhatsApp Sandbox]
   App --> Test[Razorpay Test API]
   Laptop --> Checkout[Standard Checkout]
+  Phone -. Trusted LAN only .-> Backup
   Laptop --> Backup[Local Django and Postgres copy]
 ```
 

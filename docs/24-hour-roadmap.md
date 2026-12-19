@@ -5,11 +5,11 @@ Elapsed hours from approval. The first six hours target one narrow path. Split t
 | Hours | A · desk | B · field | C · ledger | Joint evidence |
 |---|---|---|---|---|
 | 0–1 | A01 freeze v1.1, access and consent | B01 device, host and static Work form | C01 keys and test readiness | H1 first phone screen and picker, schema agreed |
-| 1–2.5 | A02 session, gate and URLs | B02 validators 60 min, B03 base and helper 30 | C02 quote engine and example | H2 helper signature and DTO. H2.5 login wired |
-| 2.5–3.5 | A03 gate seed first, then fixture 41 | B03 host 30, B06 basic form 30 | C03 statement template | H3 authenticated GET /work/ with empty scoped shell. H3.5 desk migration |
-| 3.5–4.5 | A13 and first half A04 | B04 migration and start | C13 preview and cash shape | Real start by H4.5, merge FK chain |
+| 1–2.5 | A02 session, gate and URLs | B02 models and basic validators 60 min, B03 base and helper 30 | C02 quote engine and example | H2 helper signature and DTO. H2.5 login wired |
+| 2.5–3.5 | A03 gate seed first, then fixture 41 | B03 host 30, B06 basic form 30 | C03 statement template | H3 authenticated GET /work/ with protected empty shell, no field query until B04. H3.5 desk migration |
+| 3.5–4.5 | A13 and first half A04 | B04 migration and start | C13 preview and cash shape | B04 scoped list and start service by H4.5, merge FK chain |
 | 4.5–6 | Finish A04 and A05 | B13 preview 30, B05 finish 60 | C05 posting and C06 bill 30 | H6 desk reservation → phone start, quote and sign → desk bill. Verify both refresh directions |
-| 6–8 | A06 and start A07 | Finish B02, B06 and begin retry handling | Finish C06 and C04 | H8 live intake and scoped phone cash |
+| 6–8 | A06 and start A07 | Finish B02 negative tests, B06 and begin retry handling | Finish C06 and C04 | H8 live intake and scoped phone cash |
 | 8–10 | Finish A07 and start A08 | Finish B13, B07 and start B12 | C07 and start C08 | H10 authorised Hindi delivery and verified test payment |
 | 10–12 | Finish A08, A11 | Finish B12, device and negative checks | Finish C08 and C12 | H12 P0 review, account for every omission |
 | 12–14 | Fix races and auth | Clear misses, B14 then B08 only if green | Reconcile and run secondary browser | H14 stop stretch work, fall back to last safe flow if red |

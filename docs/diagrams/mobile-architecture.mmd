@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph G0["Entry"]
+    N0_0["HTTPS browser tab"]
+    N0_1["Home screen shortcut"]
+  end
+  subgraph G1["Shell"]
+    N1_0["Named session <br/>Role navigation and status"]
+  end
+  subgraph G2["Features"]
+    N2_0["Work <br/>Day and start"]
+    N2_1["Visit <br/>Photo and review"]
+    N2_2["Cash <br/>Own charges"]
+  end
+  subgraph G3["Transport"]
+    N3_0["Shared forms.js <br/>CSRF, UUID for writes, errors and in-memory retry"]
+  end
+  subgraph G4["Server"]
+    N4_0["Scoped HTML reads"]
+    N4_1["Read-only quote"]
+    N4_2["Gated mutations"]
+  end
+  N0_0 --> N1_0
+  N0_1 --> N1_0
+  N1_0 --> N2_0
+  N1_0 --> N2_1
+  N1_0 --> N2_2
+  N2_0 --> N3_0
+  N2_1 --> N3_0
+  N2_2 --> N3_0
+  N3_0 --> N4_0
+  N3_0 --> N4_1
+  N3_0 --> N4_2

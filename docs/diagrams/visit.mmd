@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant P0 as Operator
+  participant P1 as Field view
+  participant P2 as Flow
+  participant P3 as Ledger
+  P0->>P1: Start with version
+  P1->>P2: Check slot and open job
+  P0->>P1: Proposed readings
+  P1->>P2: Validate own running job
+  P2->>P3: Quote with stored rate
+  P3->>P2: Return estimate
+  P2->>P1: WorkQuote
+  P1->>P0: Display estimate
+  P0->>P1: Photo and farmer assent
+  P1->>P2: Validate and lock gate
+  P2->>P3: Post signed work and wage
+  P3->>P2: Charge ID or rollback
+  P2->>P1: Commit all or fail
+  P1->>P0: Ack or typed error

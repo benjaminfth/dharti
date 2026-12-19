@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="663" viewBox="0 0 1200 663" font-family="Arial, sans-serif"><title>Phone cash and desk verification</title><defs><marker id="tip" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#155C43"/></marker></defs>
+<rect x="0" y="0" width="1200" height="663" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="40" y="39" fill="#155C43" font-size="14" text-anchor="start" font-weight="700">DHARTI    /    FARM RENTALS      +      DESIGN REVIEW</text>
+<text x="40" y="84" fill="#142D25" font-size="32" text-anchor="start" font-weight="700">Phone cash and desk verification</text>
+<text x="1156" y="42" fill="#824500" font-size="14" text-anchor="end" font-weight="700">11   /   PROPOSED</text>
+<rect x="31.0" y="112" width="210" height="46" fill="#155C43" stroke="none" rx="12"/>
+<text x="136.0" y="141" fill="white" font-size="17" text-anchor="middle" font-weight="700">Operator</text>
+<path d="M136.0 158 L136.0 639" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="340.3333333333333" y="112" width="210" height="46" fill="#155C43" stroke="none" rx="12"/>
+<text x="445.3333333333333" y="141" fill="white" font-size="17" text-anchor="middle" font-weight="700">Ledger</text>
+<path d="M445.3333333333333 158 L445.3333333333333 639" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="649.6666666666666" y="112" width="210" height="46" fill="#155C43" stroke="none" rx="12"/>
+<text x="754.6666666666666" y="141" fill="white" font-size="17" text-anchor="middle" font-weight="700">PostgreSQL</text>
+<path d="M754.6666666666666 158 L754.6666666666666 639" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="959.0" y="112" width="210" height="46" fill="#155C43" stroke="none" rx="12"/>
+<text x="1064.0" y="141" fill="white" font-size="17" text-anchor="middle" font-weight="700">Desk</text>
+<path d="M1064.0 158 L1064.0 639" fill="none" stroke="#adc6bb" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="39" y="206" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">01</text>
+<path d="M136.0 211 L445.3333333333333 211" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="191.36666666666662" y="181" width="198.6" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="290.66666666666663" y="200" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Cash against own line</text>
+<text x="39" y="270" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">02</text>
+<path d="M445.3333333333333 275 L754.6666666666666 275" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="505.0" y="245" width="190.0" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="600.0" y="264" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Gate and recheck due</text>
+<text x="39" y="334" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">03</text>
+<path d="M754.6666666666666 339 L445.3333333333333 339" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="474.9" y="309" width="250.2" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="600.0" y="328" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Receipt and event committed</text>
+<text x="39" y="398" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">04</text>
+<path d="M445.3333333333333 403 L136.0 403" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="199.96666666666664" y="373" width="181.4" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="290.66666666666663" y="392" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Ack with receipt ID</text>
+<text x="39" y="462" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">05</text>
+<path d="M1064.0 467 L445.3333333333333 467" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="694.0666666666666" y="437" width="121.19999999999999" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="754.6666666666666" y="456" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Refresh bill</text>
+<text x="39" y="526" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">06</text>
+<path d="M445.3333333333333 531 L754.6666666666666 531" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="513.6" y="501" width="172.79999999999998" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="600.0" y="520" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Read scoped totals</text>
+<text x="39" y="590" fill="#456259" font-size="14" text-anchor="middle" font-weight="500">07</text>
+<path d="M445.3333333333333 595 L1064.0 595" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="629.5666666666666" y="565" width="250.2" height="25" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="754.6666666666666" y="584" fill="#142D25" font-size="16" text-anchor="middle" font-weight="500">Statement and remaining due</text>
+</svg>

@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph G0["People"]
+    N0_0["Dispatcher and owner"]
+    N0_1["Operator and farmer"]
+    N0_2["Mechanic"]
+  end
+  subgraph G1["Presentation"]
+    N1_0["Desk and accounts"]
+    N1_1["Phone evidence"]
+    N1_2["Fleet workspace"]
+  end
+  subgraph G2["Application"]
+    N2_0["Dharti ERP <br/>Bookings, visits and collections"]
+  end
+  subgraph G3["External"]
+    N3_0["Twilio Sandbox <br/>Hindi to joined farmer"]
+    N3_1["Razorpay Test <br/>Verified simulated receipts"]
+  end
+  N0_0 --> N1_0
+  N0_1 --> N1_1
+  N0_2 --> N1_2
+  N1_0 --> N2_0
+  N1_1 --> N2_0
+  N1_2 --> N2_0
+  N2_0 --> N3_0
+  N2_0 --> N3_1

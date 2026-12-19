@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="881" viewBox="0 0 1200 881" font-family="Arial, sans-serif"><title>One origin, two ways to work</title><defs><marker id="tip" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#155C43"/></marker></defs>
+<rect x="0" y="0" width="1200" height="881" fill="#f6f8f4" stroke="none" rx="12"/>
+<text x="40" y="39" fill="#155C43" font-size="14" text-anchor="start" font-weight="700">DHARTI    /    FARM RENTALS      +      DESIGN REVIEW</text>
+<text x="40" y="84" fill="#142D25" font-size="32" text-anchor="start" font-weight="700">One origin, two ways to work</text>
+<text x="1156" y="42" fill="#824500" font-size="14" text-anchor="end" font-weight="700">03   /   PROPOSED</text>
+<rect x="35" y="111" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
+<text x="55" y="160" fill="#456259" font-size="14" text-anchor="start" font-weight="700">PRESENTATION</text>
+<rect x="227.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="450" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">ERP desktop </text>
+<text x="450" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Dispatch and accounts</text>
+<rect x="697.0" y="122" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="920" y="151" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Operator PWA </text>
+<text x="920" y="172" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Work and Cash</text>
+<rect x="35" y="237" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
+<text x="55" y="286" fill="#456259" font-size="14" text-anchor="start" font-weight="700">ACCESS</text>
+<rect x="227.0" y="248" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="685" y="277" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Django views </text>
+<text x="685" y="298" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Session, CSRF and scoped lookup</text>
+<path d="M450 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M920 186 L685 247" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="35" y="363" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
+<text x="55" y="412" fill="#456259" font-size="14" text-anchor="start" font-weight="700">APPLICATION</text>
+<rect x="227.0" y="374" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="685" y="403" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Query services and shared flows </text>
+<text x="685" y="424" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Scoped HTML reads and validated commands</text>
+<path d="M685 312 L685 373" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="35" y="489" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
+<text x="55" y="538" fill="#456259" font-size="14" text-anchor="start" font-weight="700">DOMAIN</text>
+<rect x="226.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="371" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Desk </text>
+<text x="371" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">FIFO and bundles</text>
+<path d="M685 438 L371 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="540.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="685" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Field </text>
+<text x="685" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Signed visits</text>
+<path d="M685 438 L685 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="853.5" y="500" width="289" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="998" y="529" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Ledger </text>
+<text x="998" y="550" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Decimal pricing</text>
+<path d="M685 438 L998 499" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="35" y="615" width="1130" height="86" fill="#e4eee7" stroke="none" rx="12"/>
+<text x="55" y="664" fill="#456259" font-size="14" text-anchor="start" font-weight="700">INFRASTRUCTURE</text>
+<rect x="227.0" y="626" width="916" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="685" y="655" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Django ORM and provider adapters </text>
+<text x="685" y="676" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Atomic local writes, remote calls outside the gate</text>
+<path d="M371 564 L685 625" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M685 564 L685 625" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M998 564 L685 625" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="35" y="741" width="1130" height="86" fill="#e5ecef" stroke="none" rx="12"/>
+<text x="55" y="790" fill="#456259" font-size="14" text-anchor="start" font-weight="700">DATA + EXTERNAL</text>
+<rect x="227.0" y="752" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="450" y="781" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">PostgreSQL </text>
+<text x="450" y="802" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Private evidence and facts</text>
+<path d="M685 690 L450 751" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="697.0" y="752" width="446" height="64" fill="white" stroke="#b4cdc0" rx="12"/>
+<text x="920" y="781" fill="#142D25" font-size="18" text-anchor="middle" font-weight="700">Twilio and Razorpay Test </text>
+<text x="920" y="802" fill="#456259" font-size="15" text-anchor="middle" font-weight="500">Explicit staff actions</text>
+<path d="M685 690 L920 751" fill="none" stroke="#155C43" stroke-width="2" marker-end="url(#tip)"/>
+</svg>

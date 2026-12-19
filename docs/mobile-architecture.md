@@ -16,7 +16,7 @@ Relative estimates assume the documented Python, HTML and JS baseline. Native ex
 
 ## Runtime and file map
 
-Open /work/ from the manifest. Anonymous launch shows a login link on the 401 page. After login use a validated same-origin role landing. Browser links and anchored sections handle navigation. Django renders server state. Use one small script per feature, no router, observable store or hydration. [Screen states](mobile-screen-inventory.md) own presentation and [integration](mobile-integration.md) owns submission semantics.
+Open /work/ by URL or from the optional manifest. Anonymous launch shows a login link on the 401 page. After login use a validated same-origin role landing. Browser links and anchored sections handle navigation. Django renders server state. Use one small script per feature, no router, observable store or hydration. [Screen states](mobile-screen-inventory.md) own presentation and [integration](mobile-integration.md) owns submission semantics.
 
 Proposed mobile-specific files within the [existing project](git-strategy.md), including shared dependencies. No files here are scaffolded yet.
 

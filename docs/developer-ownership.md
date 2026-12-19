@@ -10,11 +10,11 @@ Each owner owns their app's forms, queries, validators, URLs, service contracts,
 
 ```mermaid
 flowchart TD
-  A[Developer 1] --> Desk[Bookings and live messages]
+  A[Developer 1 · login] --> Desk[Bookings and live messages]
   A --> Shared[Contracts and orchestration]
-  B[Developer 2] --> Field[Execution and fleet]
-  B --> Shell[UI shell and deployment]
-  C[Developer 3] --> Ledger[Money and owner view]
+  B[Developer 2] --> Field[Work and evidence]
+  B --> Shell[Mobile foundation and deployment]
+  C[Developer 3] --> Ledger[Quote and Cash]
   C --> Demo[Demo and reconciliation]
   Desk --> Integrated[H6 integrated bill]
   Field --> Integrated

@@ -1,6 +1,10 @@
 # One deployment, three feature owners
 
-A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
+A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands for writes or the pure pricing service for previews. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
+
+[Design atlas with 14 editable SVG and Mermaid pairs](diagrams/README.md) · [Unified system](diagrams/unified-system-architecture.svg) · [Phone internals](mobile-architecture.md) · [Shared integration](mobile-integration.md)
+
+The desktop and operator PWA are two presentations of the same ERP. Server-rendered GETs and same-origin commands use one access policy. Stateful login is deliberate. Each operation supplies its target and inputs without depending on navigation history. A quote is read-only. Atomic finish recalculates against stored facts. Provider calls stay outside the lock. Neither browser connects to storage.
 
 ## 1 · Context
 
@@ -8,7 +12,9 @@ A Django modular monolith with vertical slices and a single PostgreSQL database.
 flowchart TD
   Farmer -->|Call or voice note| Dispatcher
   Dispatcher --> ERP[Dharti]
-  Operator -->|Phone evidence| ERP
+  Operator -->|Work and Cash| PWA[Operator PWA]
+  PWA --> ERP
+  Farmer -->|Reviews quote and assents| PWA
   Mechanic --> ERP
   Owner --> ERP
   ERP -->|Hindi| WA[Twilio Sandbox]
@@ -20,7 +26,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Browser --> Session[Session and CSRF]
+  Web[ERP browser] --> Session[Session and CSRF]
+  PWA[Online operator PWA] --> Session
   Session --> Views[Role scoped views]
   Views --> Queries
   Views --> Commands[Validated commands]
@@ -35,7 +42,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Shell --> Desk
+  Shell[Desktop and mobile shell] --> Desk
   Shell --> Field
   Shell --> Ledger
   Desk --> Intake[Registry and intake]
@@ -53,7 +60,7 @@ See [dependency map](dependency-map.md) for module edges, [ER diagram](database-
 
 ```mermaid
 flowchart TD
-  Request --> Public{Login or probe?}
+  Request[Desk or phone request] --> Public{Login or probe?}
   Public -->|Yes| Limited[Restricted public handler]
   Public -->|No| Signed{Valid session?}
   Signed -->|No| Unauthorized[401]
@@ -93,10 +100,14 @@ sequenceDiagram
   participant B as Field
   participant C as Ledger
   participant A as Desk
+  O->>X: Proposed readings for own running job
+  X->>C: Quote from validated inputs and stored rate
+  C-->>X: Decimal estimate
+  X-->>O: Display before farmer assent
   O->>X: Photo, readings and farmer assent
   X->>B: Lock and sign visit
   X->>C: Post hire and accrue wage
-  X->>A: Complete and enqueue reaper if combine
+  X->>A: Complete booking and optionally enqueue P1 reaper
   X-->>O: Commit all or roll back all
 ```
 
@@ -137,7 +148,8 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   Contact --> Plot --> Queue --> Reservation
-  Reservation --> Visit --> Evidence --> Charge
+  Reservation --> Visit[Phone visit] --> Evidence --> Charge
+  Visit --> Preview[Read-only estimate]
   Reservation --> Custody --> Return --> Charge
   Charge --> Statement
   Payment --> Statement

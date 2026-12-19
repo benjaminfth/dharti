@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  Routes[Module views] --> Flow[Shared flows]
+  Routes[Web and PWA views] --> Flow[Shared flows]
   Flow --> A[Desk services]
   Flow --> B[Field services]
   Flow --> C[Ledger services]
@@ -19,6 +19,7 @@ Edges indicate imports. A never imports B for availability. Flow passes B flags 
 | H1 | A → all | Frozen schema and JSON examples | Confirm field names and enums |
 | H2 | B → A,C | availability returns empty flags, job fixture 100→104 with 1 idle | Down flag blocks assignment, quote ₹3,000 |
 | H2 | C → A,B | Fake quote and post IDs in tests | Same signed input, same charge |
+| H3 | A+B → C | Protected Work shell only | Authenticated GET, no field query before B04 |
 | H3.5 | A → B,C | Fixture request 41 with assigned operator and rate | Real auth and FK migrations load |
 | H6 | All | Remove happy-path fakes | Reserve → finish → bill from DB |
 | H10 | A,C → all | Provider fixtures only in tests | Phone receives Hindi, test payment reconciles |
