@@ -1,0 +1,29 @@
+{
+  "scenario": {"day": "2027-06-12", "request": 41, "assigned_operator": 11, "other_operator": 12, "machine": 1},
+  "work_before_start": [
+    {"session_operator": 11, "context": {"assignments": [{"request": 41, "version": 3, "machine": "T01", "service": "rotavator", "start": "2027-06-12T06:00:00+05:30", "meter": "100"}], "active": null}},
+    {"session_operator": 12, "context": {"assignments": [], "active": null}}
+  ],
+  "availability_cases": [
+    {"resource_id": 1, "down": false, "occupied": false, "meter": "100"},
+    {"resource_id": 1, "down": true, "occupied": false, "meter": "100"},
+    {"resource_id": 1, "down": false, "occupied": true, "meter": "100"}
+  ],
+  "start": {"path": "/requests/41/start/", "body": {"version": 3, "initial": "100"}},
+  "work_after_start": {"assignments": [], "active": {"job": 7, "request": 41, "machine": "T01", "initial": "100"}},
+  "quote": {
+    "path": "/jobs/7/quote/",
+    "body": {"final": "104", "idle": "1", "acres": "3"},
+    "response": {"job": 7, "quantity": "3.000000", "unit": "hour", "rate": "1000.00", "amount": "3000.00"}
+  },
+  "finish": {
+    "path": "/jobs/7/finish/",
+    "form_fields": {"final": "104", "idle": "1", "acres": "3", "assent": "true"},
+    "file_part": {"field": "photo", "filename": "synthetic-field.png", "content_type": "image/png"}
+  },
+  "errors": [
+    {"case": "other operator quotes job 7", "status": 404, "body": {"code": "not_found", "message": "Job unavailable", "fields": {}}},
+    {"case": "assigned operator starts with version 2", "status": 409, "body": {"code": "stale_version", "message": "Refresh the assignment", "fields": {}}},
+    {"case": "quote with idle 4", "status": 422, "body": {"code": "invalid_measurement", "message": "Check idle hours", "fields": {"idle": "Idle must be less than elapsed hours"}}}
+  ]
+}
