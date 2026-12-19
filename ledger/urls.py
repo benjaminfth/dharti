@@ -2,9 +2,12 @@ from django.urls import path
 
 from .credit import terms_view
 from .payroll import pay as wage_pay
+from .owner_report import owner as owner_report, export as owner_export
 from . import views, checkout_views
 
 urlpatterns = [
+    path("api/owner/", owner_report, {"api": True}),
+    path("export/", owner_export),
     path("wages/<int:id>/pay/", wage_pay),
     path("requests/<int:id>/terms/", terms_view),
     path("charges/<int:id>/order/", checkout_views.order),

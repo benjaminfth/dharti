@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from desk import views as desk
 from field.fleet import fleet_view
+from ledger.owner_report import owner as owner_report
 from shared import views
 
 handler400 = "shared.errors.bad_request"
@@ -19,5 +20,6 @@ urlpatterns = [
     path("api/desk/", desk.inbox, name="inbox"),
     path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
     path("fleet/", fleet_view, name="fleet"),
-    path("owner/", desk.dashboard, {"owner": True}, name="owner"),
+    path("owner/", owner_report, name="owner"),
+    path("owner/dispatch/", desk.dashboard, {"owner": True}, name="owner-dispatch"),
 ]
