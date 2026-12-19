@@ -99,3 +99,17 @@ class SettingsTests(DispatchCase):
         self.assertEqual(Request.objects.get(pk=pk).rate, 1250)
         self.row.refresh_from_db()
         self.assertEqual(self.row.rate, 1000)
+
+    def test_audit_scope_and_pagination(self):
+        Event.objects.bulk_create([Event(actor=self.owner, action="sample", subject="unit:1",
+                                        digest="private", token=uuid4(), result={"id": i, "status": "ok"})
+                                   for i in range(1, 27)])
+        first = self.client.get("/api/settings/").json()
+        self.assertTrue(first["more"])
+        self.assertEqual(len(first["audit"]), 25)
+        self.assertNotIn("digest", first["audit"][0])
+        last = self.client.get("/api/settings/?page=2").json()
+        self.assertFalse(last["more"])
+        self.assertLess(last["audit"][0]["id"], first["audit"][-1]["id"])
+        self.client.force_login(self.staff)
+        self.assertNotIn("audit", self.client.get("/api/settings/").json())

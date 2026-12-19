@@ -2,19 +2,20 @@ import {useEffect,useState} from 'react'
 import {ChevronDown,UserRoundPlus} from 'lucide-react'
 import {context,useRead} from './data'
 import {Command} from './Intake'
-import {Feedback,SearchField} from './Queue'
+import {Feedback,Pager,SearchField} from './Queue'
 import './settings.css'
 
 const roles={D:'Dispatcher',F:'Field operator',M:'Mechanic',O:'Owner'}
 type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
-type Snapshot={business?:{name:string,phone:string,version:number,rotavator:string,drill:string,combine:string,tool:string};
+type Snapshot={audit?:{id:number,time:string,actor:string,action:string,subject:string,status:string}[],more?:boolean;
+  business?:{name:string,phone:string,version:number,rotavator:string,drill:string,combine:string,tool:string};
   villages?:{id:number,name:string,district:string,factor:string,version:number}[];
   resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
   operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
   employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees',business:'Business',villages:'Villages',resources:'Equipment',leave:'Leave'}
+const sections:Record<string,string>={employees:'Employees',audit:'Audit log',business:'Business',villages:'Villages',resources:'Equipment',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -149,6 +150,19 @@ function Business({info}:{info:NonNullable<Snapshot['business']>}){
   </section>
 }
 
+function Audit({rows,page,go,more}:{rows:NonNullable<Snapshot['audit']>,page:number,go:(p:number)=>void,more:boolean}){
+  return <section className="panel">
+    <div className="panelHeading"><h2>Audit log</h2><small>Newest first · IST</small></div>
+    {!rows.length && <p>No activity yet.</p>}
+    {rows.map(e=><div className="event" key={e.id}>
+      <div><strong>{e.action.replaceAll('_',' ')}</strong><small>#{e.id} · @{e.actor}</small></div>
+      <div>{e.subject}<small>{new Date(e.time).toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})}</small></div>
+      <span className="good">{e.status}</span>
+    </div>)}
+    <footer><Pager page={page} go={go} more={more}/></footer>
+  </section>
+}
+
 export function Settings(){
   const [section,show]=useState(location.hash.slice(1))
   const [page,go]=useState(1)
@@ -168,6 +182,7 @@ export function Settings(){
     {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
     {current==='villages' && data.villages && <Villages rows={data.villages}/>}
     {current==='business' && data.business && <Business info={data.business}/>}
+    {current==='audit' && data.audit && <Audit rows={data.audit} page={page} go={go} more={!!data.more}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>
 }

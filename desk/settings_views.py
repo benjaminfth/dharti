@@ -9,9 +9,8 @@ from shared.permissions import require_role
 from .commands import integer, invalid, read_object
 from .employees import create_employee, employees, edit_employee
 from .roster import book_leave, release_leave, roster
-from .catalog import activate_unit, equipment, register_unit
-from .catalog import save_village, villages
-from .catalog import terms, update_business
+from .catalog import activate_unit, equipment, register_unit, save_village, villages, terms, update_business
+from .models import Event
 from .views import dashboard, filters
 
 
@@ -28,6 +27,14 @@ def settings_data(request):
         invalid("page")
     result = roster()
     if role == "O":
+        offset = (int(page) - 1) * 25
+        events = list(Event.objects.select_related("actor").order_by("-pk")[offset:offset + 26])
+        result["more"] = len(events) > 25
+        result["audit"] = [
+            {"id": e.pk, "actor": e.actor.username, "time": e.created_at, "action": e.action,
+             "subject": e.subject if ":" in e.subject else f"Record #{e.result.get('id', e.pk)}",
+             "status": e.result["status"]} for e in events[:25]
+        ]
         result["resources"] = equipment()
         result["villages"] = villages()
         result["business"] = terms()
