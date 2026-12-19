@@ -59,11 +59,7 @@
     {% if request.resolver_match.url_name == "work" %}
       {% include "mobile/work.html" %}
     {% else %}
-      <section>
-        <svg width="52" height="52" aria-hidden="true"><use href="#cash"/></svg>
-        <h2>Cash collection unavailable</h2>
-        <p>Contact dispatch to check a balance or record a payment.</p>
-      </section>
+      {% include "mobile/cash.html" %}
     {% endif %}
   </main>
   <nav aria-label="Operator">
@@ -85,8 +81,9 @@
       document.body.hidden = true;
       if (document.hidden) return;
       const job = document.getElementById('active-job');
-      if (!job || !document.getElementById('record')) return location.reload();
-      // Camera apps suspend the tab. Preserve the file only for the same running job.
+      const cashPending = document.getElementById('cash-panel')?.dataset.pending === 'true';
+      if (!cashPending && (!job || !document.getElementById('record'))) return location.reload();
+      // Recheck the operator before restoring private evidence or a pending cash entry.
       try {
         const response = await fetch(location.href, {
           mode:'same-origin', cache:'no-store', redirect:'error',
@@ -95,7 +92,7 @@
         const fresh = new DOMParser().parseFromString(await response.text(),'text/html');
         if (current !== revision) return;
         if (response.ok && fresh.querySelector('.name')?.textContent === document.querySelector('.name').textContent &&
-            fresh.getElementById('active-job')?.textContent === job.textContent) {
+            fresh.getElementById('active-job')?.textContent === job?.textContent) {
           document.body.hidden = false;
           return;
         }

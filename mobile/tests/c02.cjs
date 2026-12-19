@@ -33,7 +33,7 @@ async function verify() {
     async function signIn(user, secret) {
       await page.locator('#username').fill(user);
       await page.locator('#password').fill(secret);
-      await page.locator('button').evaluate(button => { button.click(); button.click(); });
+      await page.locator('#session-form button').evaluate(button => { button.click(); button.click(); });
     }
     async function privateHidden() {
       await page.getByRole('heading', {name:'Sign in again'}).waitFor();
@@ -63,12 +63,12 @@ async function verify() {
     assert.equal(await page.locator('[aria-current]').innerText(),'Cash');
     await layout();
     await page.context().setOffline(true);
-    await page.locator('button').click();
+    await page.locator('#session-form button').click();
     await page.getByText(/Sign-out not confirmed/).waitFor();
     await page.context().setOffline(false);
     assert.deepEqual(posts,[['/login/',true],['/login/',true],['/logout/',true]]);
     posts.length = 0;
-    await page.locator('button').evaluate(button => { button.click(); button.click(); });
+    await page.locator('#session-form button').evaluate(button => { button.click(); button.click(); });
     await page.waitForURL('**/login/');
     assert.deepEqual(posts,[['/logout/',true]]);
     await page.goBack();

@@ -111,11 +111,6 @@ function mountRecord(job) {
     finish.focus();
   };
   {% include "mobile/finish_script.html" %}
-  const money = value => typeof value === 'string' && /^\d{1,14}\.\d{2}$/.test(value);
-  function inr(value) {
-    const [rupees, paise] = value.split('.');
-    return '₹' + BigInt(rupees).toLocaleString('en-IN') + '.' + paise;
-  }
   form.onsubmit = async event => {
     event.preventDefault();
     if (preview.disabled || closed || agreed) return;
