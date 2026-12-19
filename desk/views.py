@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET
 from shared.errors import Problem
 from shared.permissions import require_role
 from . import queries
-from .models import SERVICES
+from .models import EQUIPMENT_BEHAVIORS, EquipmentType
 
 
 def invalid():
@@ -40,11 +40,14 @@ def read_day(value):
 @require_GET
 def schedule(request):
     require_role(request.user, "DO")
-    params = filters(request, {"day", "kind"})
+    params = filters(request, {"day", "kind", "equipment_type"})
     kind = params.get("kind")
-    if kind and kind not in ("operator", "tractor", *SERVICES):
+    equipment_type = params.get("equipment_type")
+    if kind and kind not in ("operator", *EQUIPMENT_BEHAVIORS):
         invalid()
-    return JsonResponse(queries.board(read_day(params.get("day")), kind))
+    if equipment_type and not EquipmentType.objects.filter(code=equipment_type).exists():
+        invalid()
+    return JsonResponse(queries.board(read_day(params.get("day")), kind, equipment_type))
 
 
 @require_GET

@@ -3,7 +3,7 @@ import {Capture,Complete} from './Intake'
 import {useEffect,useState} from 'react'
 import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
-import {clock, context, day, shortDate, when, useRead, type Intake,type Resource} from './data'
+import {clock, context, day, shortDate, when, useRead, type Intake,type Schedule} from './data'
 
 export const icons:Record<string,LucideIcon> = {
   tractor:Tractor, rotavator:Sprout, tool:Wrench, operator:Users, combine:Combine,
@@ -35,7 +35,7 @@ export function Feedback({error,retry}:{error?:string,retry:()=>void}){
   return <div className="skeleton" role="status" aria-label="Loading records"><i/><i/><i/></div>
 }
 
-function Row({row,open,toggle,items}:{row:Intake,items:Resource[],open:boolean,toggle:()=>void}){
+function Row({row,open,toggle,data}:{row:Intake,data:Schedule,open:boolean,toggle:()=>void}){
   const farmer = context.labels[row.id]
   const service = row.service!
   const Icon = icons[service] ?? Tractor
@@ -57,13 +57,15 @@ function Row({row,open,toggle,items}:{row:Intake,items:Resource[],open:boolean,t
         <span>Source · {row.channel}</span>
       </div>
       {farmer && <small>Service rank {farmer.rank} · Received {shortDate(farmer.arrival)} {clock(farmer.arrival)} IST</small>}
-      <Booking row={row} items={items}/>
+      <Booking row={row} data={data}/>
     </td></tr>}
   </>
 }
 
-export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
+export function Queue({data}:{data:Schedule}){
+  const rows=data.queue
   const [term,search] = useState('')
+  const [deal,chooseDeal] = useState(0)
   const [kind,filter] = useState('')
   const [page,go] = useState(1)
   const [expanded,expand] = useState<number>()
@@ -73,7 +75,7 @@ export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
       if(!context.attention.some(r=>r.id===id && r.day===day))return
       const index=rows.findIndex(r=>r.id===id)
       if(index<0)return
-      search('');filter('');go(Math.floor(index/8)+1);expand(id)
+      search('');filter('');chooseDeal(0);go(Math.floor(index/8)+1);expand(id)
       requestAnimationFrame(()=>document.getElementById('booking-'+id)?.focus())
     }
     openFollowup()
@@ -82,7 +84,7 @@ export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
   },[rows])
   const matching = rows.filter(row=>{
     const who = context.labels[row.id]
-    return (!kind || row.service===kind) &&
+    return (!deal || context.deal_by_request[row.id]===deal) && (!kind || row.service===kind) &&
       [who?.name,who?.village,'#'+row.id,row.phone].some(s=>s?.toLowerCase().includes(term.toLowerCase().trim()))
   })
   const start=(page-1)*8
@@ -97,16 +99,22 @@ export function Queue({rows,items}:{rows:Intake[],items:Resource[]}){
         {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}
       </select><ChevronDown size={16}/></label>
     </div>
+    <div className="filters">
+      <label>Group deal <select value={deal} onChange={e=>{chooseDeal(+e.target.value);reset()}}>
+        <option value={0}>All groups</option>
+        {context.deals.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+      </select></label>
+    </div>
     {matching.length ? <>
       <table className="bookings">
         <thead><tr><th>ID</th><th>Farmer</th><th>Service</th><th>Requested time</th><th aria-label="Details"/></tr></thead>
-        <tbody>{matching.slice(start,start+8).map(row=><Row items={items} key={row.id} row={row} open={expanded===row.id}
+        <tbody>{matching.slice(start,start+8).map(row=><Row data={data} key={row.id} row={row} open={expanded===row.id}
           toggle={()=>expand(row.id===expanded?undefined:row.id)}/>)}</tbody>
       </table>
       <footer><span>{start+1}–{Math.min(start+8,matching.length)} of {matching.length}</span>
         <Pager page={page} go={p=>{go(p);expand(undefined)}} more={start+8<matching.length}/></footer>
     </>:<div className="empty">{rows.length ?
-      <>No requests match your search.<button className="outline" onClick={()=>{search('');filter('');reset()}}>Clear filters</button></> :
+      <>No requests match your search.<button className="outline" onClick={()=>{search('');filter('');chooseDeal(0);reset()}}>Clear filters</button></> :
       'No requests start on this day. Choose another date to check the queue.'}</div>}
   </section>
 }

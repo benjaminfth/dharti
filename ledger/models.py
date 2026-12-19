@@ -97,3 +97,24 @@ class Credit(Record):
     request = models.OneToOneField(Request, on_delete=models.PROTECT)
     due = models.DateField(db_index=True)
     note = models.CharField(max_length=255, default="")
+
+
+class Commitment(Record):
+    machine = models.ForeignKey(Machine, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=8)
+    basis = models.DecimalField(max_digits=16, decimal_places=2)
+    amount = models.DecimalField(max_digits=16, decimal_places=2)
+    due = models.DateField()
+    state = models.CharField(max_length=12)
+    ref = models.CharField(max_length=255, unique=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "state", "due"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(basis__gt=0, amount__gte=0) & (
+                    Q(kind="emi", state__in=["due", "paid"])
+                    | Q(kind="subsidy", state__in=["draft", "submitted", "received"])
+                ), name="valid_commitment"
+            )
+        ]

@@ -11,8 +11,6 @@ from ledger.pricing import work_quote
 
 class WorkQuoteTests(DispatchCase):
     def test_scoped_preview_and_retry_do_not_write(self):
-        from desk.tests.dispatch import assign_slots
-        assign_slots()
         actor = User.objects.get(username="operator01")
         self.row.state = "running"
         self.row.save(update_fields=["state"])

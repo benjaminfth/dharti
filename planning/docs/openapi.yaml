@@ -345,6 +345,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
+      - name: equipment_type
+        in: query
+        description: Equipment type code. May include inactive types for historical lookup.
+        schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        required: false
       - name: day
         in: query
         schema:
@@ -3863,6 +3868,11 @@ paths:
       security:
       - session: []
       parameters:
+      - name: equipment_type
+        in: query
+        description: Equipment type code. May include inactive types for historical lookup.
+        schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        required: false
       - name: day
         in: query
         schema: {type: string, format: date}
@@ -4385,6 +4395,75 @@ paths:
         '500': {$ref: '#/components/responses/Read500'}
         '409': {$ref: '#/components/responses/SettingsConflict'}
         '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/equipment-types/:
+    post:
+      operationId: create_equipment_type
+      description: Create an active type with an explicitly selected scheduling behavior. Code and behavior are immutable. Requires CSRF.
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, name, behavior, position]
+              properties:
+                code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+                name: {type: string, minLength: 1, maxLength: 80}
+                behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
+                position: {type: integer, minimum: 1, maximum: 2147483647}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
+  /settings/equipment-types/{id}/:
+    post:
+      operationId: update_equipment_type
+      description: Edit a type. To deactivate it, finish current work and move or cancel reservations and release future leave first. Requires CSRF.
+      tags: [A]
+      x-roles: O
+      security: [{session: []}]
+      parameters:
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name, position, active]
+              properties:
+                version: {type: integer, minimum: 1}
+                name: {type: string, minLength: 1, maxLength: 80}
+                position: {type: integer, minimum: 1, maximum: 2147483647}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Ack'}}
+        '400': {$ref: '#/components/responses/Read400'}
+        '401': {$ref: '#/components/responses/Read401'}
+        '403': {$ref: '#/components/responses/Read403'}
+        '404': {$ref: '#/components/responses/Read404'}
+        '500': {$ref: '#/components/responses/Read500'}
+        '409': {$ref: '#/components/responses/SettingsConflict'}
+        '422': {$ref: '#/components/responses/SettingsInvalid'}
   /settings/resources/:
     post:
       operationId: settings_resources
@@ -4403,7 +4482,10 @@ paths:
               required: [code, kind]
               properties:
                 code: {type: string, minLength: 1, maxLength: 255}
-                kind: {type: string, enum: [tractor, drill, reaper, combine, rotavator, tool]}
+                kind:
+                  description: Stable equipment type code from Owner Settings.
+                  type: string
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
       responses:
         '200':
           description: Saved
@@ -4601,6 +4683,7 @@ components:
         leave: {type: array, items: {$ref: '#/components/schemas/Settings_leave'}}
         employees: {type: array, items: {$ref: '#/components/schemas/Settings_employees'}}
         resources: {type: array, items: {$ref: '#/components/schemas/Settings_resources'}}
+        equipment_types: {type: array, items: {$ref: '#/components/schemas/EquipmentType'}}
         villages: {type: array, items: {$ref: '#/components/schemas/Settings_villages'}}
         audit: {type: array, items: {$ref: '#/components/schemas/Settings_audit'}}
     Settings_operators:
@@ -4636,14 +4719,30 @@ components:
         active: {type: boolean}
         temporary: {type: boolean}
         version: {type: integer, minimum: 1}
+    EquipmentBehavior:
+      type: string
+      enum: [tractor, drill, reaper, combine, rotavator, tool]
+    EquipmentType:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, behavior, position, active, version]
+      properties:
+        id: {type: integer, minimum: 1}
+        code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
+        name: {type: string, minLength: 1, maxLength: 80}
+        behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
+        position: {type: integer, minimum: 1}
+        active: {type: boolean}
+        version: {type: integer, minimum: 1}
     Settings_resources:
       type: object
       additionalProperties: false
-      required: [id, code, kind, active, version]
+      required: [id, code, kind, equipment_type, active, version]
       properties:
         id: {type: integer, minimum: 1, maximum: 2147483647}
         code: {type: string, minLength: 1, maxLength: 255}
-        kind: {type: string, enum: [tractor, drill, reaper, combine, rotavator, tool]}
+        kind: {$ref: '#/components/schemas/EquipmentBehavior'}
+        equipment_type: {type: string}
         active: {type: boolean}
         version: {type: integer, minimum: 1}
     Settings_villages:
@@ -4781,12 +4880,13 @@ components:
     Resource:
       type: object
       additionalProperties: false
-      required: [id, code, kind, status]
+      required: [id, code, kind, equipment_type, status]
       properties:
         id: {type: integer, minimum: 1}
         code: {type: string, minLength: 1}
         operator: {type: string, nullable: true}
         kind: {type: string, minLength: 1}
+        equipment_type: {type: string, nullable: true}
         status: {type: string, minLength: 1}
     Occupancy:
       type: object
@@ -4918,15 +5018,23 @@ components:
     Schedule:
       example:
         items:
-        - {id: 1, code: T01, kind: tractor, status: reserved}
+        - {id: 1, code: T01, kind: tractor, equipment_type: tractor, status: reserved}
         slots:
         - {resource: 1, request: 41, start: '2027-06-12T05:30:00+05:30', end: '2027-06-12T10:00:00+05:30',
           reason: booking}
         queue: []
+        equipment_types:
+        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, version: 1}
+        bundles: {rotavator: [tractor, rotavator, operator]}
       type: object
       additionalProperties: false
-      required: [items, slots, queue]
+      required: [items, slots, queue, equipment_types, bundles]
       properties:
+        equipment_types: {type: array, items: {$ref: '#/components/schemas/EquipmentType'}}
+        bundles:
+          type: object
+          description: Ordered operational roles required by service code.
+          additionalProperties: {type: array, items: {type: string}}
         items:
           type: array
           items: {$ref: '#/components/schemas/Resource'}

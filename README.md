@@ -2,16 +2,6 @@
 
 Approved design — Django modular monolith, PostgreSQL, React desktop with same-origin REST, and an online operator PWA. The local build includes staff login, a dispatch dashboard with intake and reservations, owner overview, desk records and a demo seed.
 
-## Field operations and WhatsApp
-
-Use the dispatch board to approve and reserve a request or reject it. The assigned operator signs in at /work/, selects the scheduled day and starts within the work window. Record refills when they happen. The server timestamps each entry. Submit final readings, idle hours, acres and a JPEG or PNG for on-screen farmer review. Confirmation and Finish work post one bill. Job history at /bills/ shows the signed readings, private proof and diesel log. Rotavator billing uses net hours. Drill, combine and reaper use actual acres. The agreed request rate applies.
-
-Compose runs the Meta webhook and inbox in Django. Set WA_PHONE_ID, WA_APP_SECRET, WA_VERIFY_TOKEN, WA_ACCESS_TOKEN and WA_GRAPH_VERSION or use their existing WHATSAPP_* equivalents in .env. Add only verified, consenting test numbers to WA_ALLOWED_PHONES as comma-separated international numbers. DEMO_PHONE is the single-contact fallback. Restart with the build command below.
-
-For live inbound delivery, route public HTTPS /whatsapp/webhook/ to the local web service, add its hostname to ALLOWED_HOSTS alongside localhost and 127.0.0.1, verify the callback in Meta and subscribe to messages. Keep staff pages private. Use HTTPS for phone camera and microphone access, configure CSRF_TRUSTED_ORIGINS and set DJANGO_LOCAL_HTTP=false behind HTTPS.
-
-Open Messages → WhatsApp inbox for text or voice replies. Send only to joined contacts within the conversation window. For older conversations set WA_STATUS_TEMPLATE and WA_TEMPLATE_LANGUAGE to an approved template with one body parameter containing the booking update. Review failed deliveries in Messages before retrying. Never retry ambiguous submissions without checking the provider. Missing credentials leave booking notices pending. Meta status callbacks update the stored delivery state. Staff handle replies directly. No automated AI agent runs.
-
 ## Local setup
 
 Start Docker Desktop with Linux containers. From the repository root, run `python ops/init_env.py` once if you have no `.env`. Keep this ignored file paired with the local PostgreSQL volume. Existing installations can go straight to the startup command.
@@ -45,6 +35,8 @@ docker compose exec web python manage.py create_owner
 4. **Leave** is available to dispatchers and owners. Review upcoming duties before booking or releasing an absence. Resolve reservations, ongoing work and future leave before disabling a resource or removing an operator from the roster.
 5. **Equipment** manages scheduling codes and activation. Powered equipment still needs field-side meter setup. **Villages** controls verified acres per bigha. Leave the factor blank for acres only. **Business** stores contact details and standard service prices for new queue entries. Existing plots and queued rates retain their snapshots.
 6. **Audit log** shows the newest 25 events per page with the named actor, time, action, record and outcome. It excludes request bodies and credentials.
+
+In **Settings → Equipment types**, add a stable code, display name, display order and a matching scheduling behavior. Use **Equipment** to register individual units with the new type. Dispatch shows types in the availability filter and eligible units in the booking bundle. Renaming changes the catalog label. Before deactivating a type, finish current work, move or cancel future bookings and release upcoming leave on its units.
 
 ### Local monsoon demo
 
@@ -103,4 +95,10 @@ Open **Recovery and reaping** on the dispatch board to find affected requests ac
 
 - In B10's gated fault command, mark the machine down, close any running job as interrupted and call `desk.booking.disrupt(machine.resource)` before commit. The callback returns affected request IDs. It releases complete bundles, keeps arrival times and queues Hindi change notices. C handles authorised delivery after commit.
 - The existing completion callback creates one reaper request per completed combine. The provisional start is 06:00 IST the next day, with a seven-day window, 120 minutes of work and 30 minutes of travel. Confirm the agreed per-acre rate and adjust the provisional times before reserving. Other services generate no child.
-- The field fault command remains separate. A failed posting rolls back the child and completion together. Use `python manage.py test desk.tests.test_recovery` with PostgreSQL to exercise the internal hooks independently. No provider call is required.
+- On this branch the field fault command and ledger posting are pending. A failed posting rolls back the child and completion together. Use `python manage.py test desk.tests.test_recovery` with PostgreSQL to exercise the internal hooks independently. No provider call is required.
+
+### Group rates and weather holds
+
+On the dispatch board, expand **Group rates and weather holds** to register an agreed rate for a village and service. Select the deal while completing each farmer's callback. Each farmer keeps a separate request and original arrival order. The server copies the agreed rate into the request. The queue can be filtered by deal for the selected workday.
+
+Expand a priced queued request or reservation and select **Put on weather hold**. A hold releases reserved resources and queues a change notice for an existing reservation. When conditions improve, use **Return to queue** in the weather panel to preserve the original arrival time. Reserve again after checking the current schedule. The original requested window still applies.

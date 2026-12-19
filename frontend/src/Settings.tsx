@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {ChevronDown,UserRoundPlus} from 'lucide-react'
-import {context,useRead} from './data'
+import {context,useRead,type EquipmentType} from './data'
 import {Command} from './Intake'
 import {Feedback,Pager,SearchField} from './Queue'
 import './settings.css'
@@ -12,10 +12,11 @@ type Employee={id:number,username:string,name:string,code:string,phone:string,ro
 type Snapshot={audit?:{id:number,time:string,actor:string,action:string,subject:string,status:string}[],more?:boolean;
   business?:{name:string,phone:string,version:number,rotavator:string,drill:string,combine:string,tool:string};
   villages?:{id:number,name:string,district:string,factor:string,version:number}[];
-  resources?:{id:number,code:string,kind:string,active:boolean,version:number}[];
+  resources?:{id:number,code:string,equipment_type:string,active:boolean,version:number}[];
+  equipment_types?:EquipmentType[];
   operators:{id:number,name:string,code:string}[],leave:{id:number,code:string,start:string,end:string,version:number}[];
   employees?:Employee[]}
-const sections:Record<string,string>={employees:'Employees',audit:'Audit log',business:'Business',villages:'Villages',resources:'Equipment',leave:'Leave'}
+const sections:Record<string,string>={employees:'Employees',audit:'Audit log',business:'Business',villages:'Villages',resources:'Equipment','equipment-types':'Equipment types',leave:'Leave'}
 
 function Details({person}:{person?:Employee}){
   return <>
@@ -103,21 +104,73 @@ function Leave({data}:{data:Snapshot}){
   </>
 }
 
-function Equipment({rows}:{rows:NonNullable<Snapshot['resources']>}){
-  const kinds:Record<string,string>={tractor:'Tractor',rotavator:'Rotavator',drill:'Seed drill',combine:'Combine',reaper:'Reaper',tool:'Tool'}
+const behaviors:Record<string,string>={
+  tractor:'Powered unit for drill or rotavator work',
+  rotavator:'Attachment for rotavator work',
+  drill:'Attachment for sowing work',
+  combine:'Powered unit for combine work',
+  reaper:'Powered unit for reaping work',
+  tool:'Tool counter hire',
+}
+
+function TypeFields({row}:{row?:EquipmentType}){
+  return <>
+    <label>Display name<input name="name" required maxLength={80} defaultValue={row?.name}/></label>
+    <label>Display order<input name="position" type="number" required min="1" max="2147483647" defaultValue={row?.position}/></label>
+  </>
+}
+
+function EquipmentTypes({types}:{types:EquipmentType[]}){
+  return <>
+    <section className="panel"><div className="panelHeading"><h2>Add equipment type</h2></div>
+      <p>Choose a scheduling behavior that matches the equipment. The internal code and behavior are fixed once saved.</p>
+      <Command path="/settings/equipment-types/" action="Add equipment type">
+        <label>Internal code<input name="code" required maxLength={32} pattern="[a-z][a-z0-9_\-]{0,31}"/></label>
+        <TypeFields/>
+        <label>Scheduling behavior<select name="behavior" required defaultValue="">
+          <option value="" disabled>Choose a behavior</option>
+          {Object.entries(behaviors).map(([code,description])=><option key={code} value={code}>{description}</option>)}
+        </select></label>
+      </Command>
+    </section>
+    <section className="panel"><div className="panelHeading"><h2>Equipment types</h2></div>
+      <p>Lower display orders appear first. Finish current work and move or cancel future bookings before deactivating a type.</p>
+      {types.map(row=><details className="simple" key={row.id}>
+        <summary>{row.name} · {row.code}<span className={row.active?'good':'off'}>{row.active?'Active':'Inactive'}</span><ChevronDown size={16}/></summary>
+        <Command path={'/settings/equipment-types/'+row.id+'/'} values={{version:row.version}} action="Save equipment type">
+          <small>{behaviors[row.behavior]}</small>
+          <TypeFields row={row}/>
+          <label>Status<select name="active" defaultValue={String(row.active)}>
+            <option value="true">Active</option><option value="false">Inactive</option>
+          </select></label>
+        </Command>
+      </details>)}
+    </section>
+  </>
+}
+
+function Equipment({rows,types}:{rows:NonNullable<Snapshot['resources']>,types:EquipmentType[]}){
+  const active=types.filter(type=>type.active)
   return <>
     <section className="panel"><div className="panelHeading"><h2>Register equipment</h2></div>
-      <Command path="/settings/resources/" action="Add equipment">
+      {active.length ? <Command path="/settings/resources/" action="Add equipment">
         <label>Equipment code<input name="code" required maxLength={32}/></label>
-        <label>Type<select name="kind">{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      </Command>
+        <label>Type<select name="kind" required defaultValue="">
+          <option value="" disabled>Choose equipment type</option>
+          {active.map(type=><option key={type.code} value={type.code}>{type.name}</option>)}
+        </select></label>
+      </Command> : <p>Activate an equipment type to register equipment.</p>}
       <p>Use SPR for sprayers and PMP for pumps. Registering equipment adds it to dispatch. Machine meter setup is separate.</p>
     </section>
-    <section className="panel">{rows.map(r=><details className="simple" key={r.id}>
-      <summary>{r.code} · {kinds[r.kind]}<span className={r.active?'good':'off'}>{r.active?'Active':'Disabled'}</span><ChevronDown size={16}/></summary>
+    <section className="panel">{rows.map(r=>{
+      const type=types.find(type=>type.code===r.equipment_type)
+      return <details className="simple" key={r.id}>
+      <summary>{r.code} · {type?.name ?? r.equipment_type}
+        {type && !type.active && <small>Inactive type</small>}
+        <span className={r.active?'good':'off'}>{r.active?'Active':'Disabled'}</span><ChevronDown size={16}/></summary>
       <Command path={'/settings/resources/'+r.id+'/'} action={r.active?'Disable equipment':'Activate equipment'}
         values={{version:r.version,active:!r.active}}><small>Applies to future scheduling.</small></Command>
-    </details>)}</section>
+    </details>})}</section>
   </>
 }
 
@@ -187,7 +240,8 @@ export function Settings(){
       <a className="changePassword" href="/password/">Change my password</a>
     </div>
     {current==='leave' && <Leave data={data}/>}
-    {current==='resources' && data.resources && <Equipment rows={data.resources}/>}
+    {current==='resources' && data.resources && data.equipment_types && <Equipment rows={data.resources} types={data.equipment_types}/>}
+    {current==='equipment-types' && data.equipment_types && <EquipmentTypes types={data.equipment_types}/>}
     {current==='villages' && data.villages && <Villages rows={data.villages}/>}
     {current==='business' && data.business && <Business info={data.business}/>}
     {current==='audit' && data.audit && <Audit rows={data.audit} page={page} go={go} more={!!data.more}/>}

@@ -10,7 +10,8 @@ from .commands import integer, invalid, read_object
 from .employees import create_employee, employees, edit_employee, reset_password
 from .passwords import password_page
 from .roster import book_leave, release_leave, roster
-from .catalog import activate_unit, equipment, register_unit, save_village, villages, terms, update_business
+from .catalog import (activate_unit, create_equipment_type, equipment, equipment_types, register_unit,
+                      save_village, terms, update_business, update_equipment_type, villages)
 from .models import Event
 from .views import dashboard, filters
 
@@ -37,6 +38,7 @@ def settings_data(request):
              "status": e.result["status"]} for e in events[:25]
         ]
         result["resources"] = equipment()
+        result["equipment_types"] = equipment_types()
         result["villages"] = villages()
         result["business"] = terms()
         result["employees"] = list(employees())
@@ -51,7 +53,7 @@ def save(request, handler, fields, roles, id=None):
         invalid("id")
     data = read_object(request, fields)
     for name, value in data.items():
-        if name in ("version", "id"):
+        if name in ("version", "id", "position"):
             if not integer(value):
                 invalid(name)
         elif name == "active":
@@ -88,6 +90,8 @@ urlpatterns = [
     change("leave/<int:id>/release/", release_leave, "version", "DO"),
     change("resources/", register_unit, "code kind"),
     change("resources/<int:id>/", activate_unit, "version active"),
+    change("equipment-types/", create_equipment_type, "code name behavior position"),
+    change("equipment-types/<int:id>/", update_equipment_type, "version name position active"),
     change("villages/", save_village, "district name factor"),
     change("villages/<int:id>/", save_village, "version factor"),
     change("business/", update_business, "version name phone rotavator drill combine tool"),
