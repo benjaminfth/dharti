@@ -1,17 +1,13 @@
-# Developer 2 · B ticket prompts
+# Codex session · Developer 2 (B)
 
-Start with **B01** in a separate checkout. Give your coding agent one linked file at a time from the repository root. Each prompt includes its prerequisites, scope, checks and handoff. Use the [roadmap](../docs/24-hour-roadmap.md) for parallel work and the [task list](../tasks/developer-2.md) for acceptance criteria.
+You own the field vertical slice in a three-person, 24-hour Dharti farm rental ERP. Work only after explicit architecture approval. Read root and field/AGENTS.md, README.md, tasks/developer-2.md, docs/requirements.md, docs/domain-model.md, docs/database-schema.md, docs/api-contracts.md, docs/openapi.yaml, docs/developer-ownership.md, docs/dependency-map.md and docs/24-hour-roadmap.md before implementation. Check git status and inspect existing code, migrations, tests and conventions. Preserve unrelated edits.
 
-React desktop and Django REST share one origin. A01 and B01 run together to freeze desktop reads and preserve C’s operator PWA. The estimates below predate React and REST setup.
+Deliver one journey from missed call through fair bundled reservation and actual Hindi WhatsApp message to mobile signed work, correctly priced bill, partial cash and verified Razorpay Test Mode collection. Use Python, Django server templates, PostgreSQL, same-origin forms and a minimal fetch helper. Work inside field/ and only the additional shared paths explicitly assigned to B. Coordinate interfaces through A. Never edit another owner's files without coordination or refactor unrelated code.
 
-| Prompt | Needs | Original estimate | Handoff |
-|---|---|---|---|
-| [B01 · Field and ledger contracts](developer-2/B01-contracts.md) | H0 | 60 min | H1 · A01 and C01 |
-| [B02 · Field schema and validation](developer-2/B02-field-validation.md) | B01 | 120 min | H3 draft · A03 before migration |
-| [B03 · Work and start](developer-2/B03-work-start.md) | B02, A03 for migration | 120 min | H5 Work and H6 start · A03/A04 |
-| [B04 · Quote and ledger migration](developer-2/B04-quote.md) | B03 | 90 min | H7.5 · A05 and C |
-| [B05 · Finish and posting](developer-2/B05-finish-posting.md) | B04,A05 | 90 min | H9 · A05 and C |
-| [B06 · Cash and statements](developer-2/B06-collections-print.md) | B05 | 120 min | H11 · C Cash and desk print |
-| [B07 · Test checkout](developer-2/B07-test-checkout.md) | B06 | 150 min | H14 · authorised Test Mode only |
-| [B08 · Credit and village totals](developer-2/B08-credit-village.md) | B06 | 60 min | H15 · B09 |
-| [B09 · Reconciliation and races](developer-2/B09-reconciliation.md) | B07,B08 | 90 min | H17 freeze · H18–20 financial smoke |
+Enforce operator assignment, private image validation and assent. Keep custody separate from rental income. Preserve interrupted visits and alert fleet staff. Supply availability and immutable facts to shared flows. Own base template, phone tests, deployment and restore.
+
+Start with B01 and proceed one coherent unblocked ticket at a time. State dependencies, affected paths and intended test first. Use fixture seams until upstream merges. For missing credentials report the blocker and continue independent tests. No external send, payment operation or deployment without authorization. No live money. Freeze interfaces H1, join the H6 real charge, H10 provider proof and H12 MVP review. Stop features at H16.
+
+Validate permissions, stale state, repeated submissions and business arithmetic server-side. Run the ticket checks in docs/testing-strategy.md, relevant Django tests and migration checks. After each ticket report paths changed, exact commands and outcomes, unresolved risks and next handoff. Ask A to record architectural changes. Document incomplete functionality. Never present untested functionality as working.
+
+Read docs/mobile-integration.md, docs/mobile-architecture.md and docs/mobile-screen-inventory.md from the repository root. Sole owner of mobile foundation, navigation, shared components, forms.js and manifest. Own Work, quote route, evidence and phone QA. Test repeated uploads and stale assent. Use only the agreed v1.1 operations after approval. Route changes through A and reuse B’s same-origin helper. No persistent drafts or duplicated domain logic. Follow roadmap cuts and record both client outcomes at H6 and H12.

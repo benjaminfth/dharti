@@ -16,26 +16,29 @@ Relative estimates assume the documented Python, HTML and JS baseline. Native ex
 
 ## Runtime and file map
 
-Open /work/ by URL or from the optional manifest. Anonymous launch shows a login link on the 401 page. After login use a validated same-origin role landing. Browser links and anchored sections handle navigation. Django renders server state. Use one small script per feature, no router, observable store or hydration. [Screen states](mobile-screen-inventory.md) own presentation and [integration](mobile-integration.md) owns submission semantics.
+Open /work/ from the manifest. Anonymous launch shows a login link on the 401 page. After login use a validated same-origin role landing. Browser links and anchored sections handle navigation. Django renders server state. Use one small script per feature, no router, observable store or hydration. [Screen states](mobile-screen-inventory.md) own presentation and [integration](mobile-integration.md) owns submission semantics.
 
-Developer 3 owns this entire presentation subtree. It is a template and asset directory in the [existing repository](git-strategy.md). No Django app registration or extra backend. A configures discovery and B supplies authorised contexts under the [contract](mobile-contract-fixtures.md). Only templates and production static files enter the release.
+Proposed mobile-specific files within the [existing project](git-strategy.md), including shared dependencies. No files here are scaffolded yet.
 
 ```text
-mobile/
-  AGENTS.md
-  templates/mobile/
-    base.html  login.html  expired.html  work.html  cash.html
-    parts/{navigation,alert,assignment,visit,review,receipt}.html
-  static/mobile/
-    mobile.css  client.js  auth.js  work.js  cash.js
-    app.webmanifest  icon-192.png  icon-512.png
-  tests/
-    fixtures/{session,work,quote,cash,errors}.json
-    preview.html  journeys.md  device-matrix.md
-  release/{build,distribution,rollback}.md
+config/{settings,urls}.py                         A · host and session
+shared/{permissions,commands,flows,errors}.py     A · application boundaries
+desk/templates/desk/login.html                   A
+templates/base.html                              B
+templates/shared/{field,status,alert,nav}.html    B
+static/shared/{tokens.css,components.css,forms.js}
+static/shared/{app.webmanifest,icon-192.png,icon-512.png}
+field/templates/field/{work,visit,review}.html   B
+field/static/field/{screens.css,actions.js}
+ledger/templates/ledger/{collections,cash}.html C
+ledger/static/ledger/{screens.css,actions.js}
+{desk,field,ledger}/{views,forms,queries,services,urls}.py
+{desk,field,ledger}/tests/test_views.py          respective owner
+integration/{test_journey,test_races}.py         B
+ops/{release,smoke,backup}.md                    B
 ```
 
-C starts with isolated fixture previews and implements the same-origin mobile client, typed response examples, forms, accessibility and tests. Use shared design token values from [UI](ui-ux.md) and A’s read-only CSS variables with local fallback values. Mobile navigation and CSS remain independent of desktop markup. Server templates use escaped values and simple display conditions. Keep calculations, eligibility and permissions in A/B services. No generated SDK or platform package. C alone changes mobile implementation after approval.
+Keep apps/web and apps/mobile as layouts, apps/api as existing views, packages/shared as shared/ and static/shared/. packages/api-client maps to B’s forms.js, packages/contracts to A’s OpenAPI, packages/validation to each owner's Django Forms and domain validators. Render enum options and limits from Python. Use the schema examples for contract tests and JSDoc shapes for Ack, Error and WorkQuote checked against those fixtures. Skip generated SDKs for three response shapes. Generate types from OpenAPI if a separate typed consumer appears. Share tokens and partials directly. Keep provider SDKs behind backend adapters so tests can substitute transport alone.
 
 ## Capability budget
 
@@ -48,10 +51,10 @@ Focused person-minutes are portions of [tickets](scope.md), overlapping for shar
 | Camera or picker | P0 L 25 | Capture field proof via file input with rear camera hint and alternate picker | High |
 | Image upload | P0 H 60 | Private evidence via multipart and Pillow | High |
 | Quote and assent | P0 H 90 | Explain exclusions before posting, ledger preview and farmer tap | High |
-| Uncertain submit recovery | P0 H 60 | Prevent duplicate billing via mobile client and gate | High |
+| Uncertain submit recovery | P0 H 60 | Prevent duplicate billing via shared helper and gate | High |
 | Cash | P0 M 45 | Avoid retyping collections, own charge only | High |
-| WhatsApp | P0 H 150 | Confirmation on farmer phone via A01/A09 and authorised Twilio send | High |
-| Payment checkout | P0 H 150 | B07 desktop Razorpay Test only, verify capture server-side | High |
+| WhatsApp | P0 H 150 | Confirmation on farmer phone via A01/A07 and authorised Twilio send | High |
+| Payment checkout | P0 H 150 | C04/C07 desktop Razorpay Test only, verify capture server-side | High |
 | Install shortcut | P1 L 30 | Repeat launch via manifest and icons | Low |
 | Fuel logging | P1 M 60 | Machine cost via existing fuel command | Medium |
 | Fault alert | P1 H 90+ | Report stopped machine via fleet command, needs desk recovery too | High |

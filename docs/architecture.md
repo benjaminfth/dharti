@@ -1,10 +1,6 @@
-# One deployment, two server owners and one mobile owner
+# One deployment, three feature owners
 
-A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands for writes or the pure pricing service for previews. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
-
-[Design atlas with 14 editable SVG and Mermaid pairs](diagrams/README.md) · [Unified system](diagrams/unified-system-architecture.svg) · [Phone internals](mobile-architecture.md) · [Shared integration](mobile-integration.md)
-
-The desktop and operator PWA are two presentations of the same ERP. Server-rendered GETs and same-origin commands use one access policy. Stateful login is deliberate. Each operation supplies its target and inputs without depending on navigation history. A quote is read-only. Atomic finish recalculates against stored facts. Provider calls stay outside the lock. Neither browser connects to storage.
+A Django modular monolith with vertical slices and a single PostgreSQL database. Templates read query services. Thin POST views validate forms and call transactional commands. Keep calculations pure. Use explicit synchronous orchestration in shared/flows.py, no circular model imports, network calls or invisible signal chains inside commits.
 
 ## 1 · Context
 
@@ -12,9 +8,7 @@ The desktop and operator PWA are two presentations of the same ERP. Server-rende
 flowchart TD
   Farmer -->|Call or voice note| Dispatcher
   Dispatcher --> ERP[Dharti]
-  Operator -->|Work and Cash| PWA[Operator PWA · C]
-  PWA --> ERP
-  Farmer -->|Reviews quote and assents| PWA
+  Operator -->|Phone evidence| ERP
   Mechanic --> ERP
   Owner --> ERP
   ERP -->|Hindi| WA[Twilio Sandbox]
@@ -26,8 +20,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Web[ERP browser] --> Session[Session and CSRF]
-  PWA[Online operator PWA] --> Session
+  Browser --> Session[Session and CSRF]
   Session --> Views[Role scoped views]
   Views --> Queries
   Views --> Commands[Validated commands]
@@ -42,12 +35,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Web[A and B desktop] --> Desk[A desk]
-  Web --> Field[B field]
-  Web --> Ledger[B ledger]
-  Phone[C mobile templates and client] --> Auth[A session and CSRF]
-  Phone --> Field
-  Phone --> Ledger
+  Shell --> Desk
+  Shell --> Field
+  Shell --> Ledger
   Desk --> Intake[Registry and intake]
   Desk --> Booking[Queue and bundles]
   Desk --> Notices
@@ -63,7 +53,7 @@ See [dependency map](dependency-map.md) for module edges, [ER diagram](database-
 
 ```mermaid
 flowchart TD
-  Request[Desk or phone request] --> Public{Login or probe?}
+  Request --> Public{Login or probe?}
   Public -->|Yes| Limited[Restricted public handler]
   Public -->|No| Signed{Valid session?}
   Signed -->|No| Unauthorized[401]
@@ -101,36 +91,32 @@ sequenceDiagram
   participant O as Operator
   participant X as Flow
   participant B as Field
-  participant L as Ledger
+  participant C as Ledger
   participant A as Desk
-  O->>X: Proposed readings for own running job
-  X->>L: Quote from validated inputs and stored rate
-  L-->>X: Decimal estimate
-  X-->>O: Display before farmer assent
   O->>X: Photo, readings and farmer assent
   X->>B: Lock and sign visit
-  X->>L: Post hire and accrue wage
-  X->>A: Complete booking and optionally enqueue P1 reaper
+  X->>C: Post hire and accrue wage
+  X->>A: Complete and enqueue reaper if combine
   X-->>O: Commit all or roll back all
 ```
 
 ```mermaid
 sequenceDiagram
   participant User
-  participant L as Collections
+  participant C as Collections
   participant R as Razorpay Test
-  User->>L: Request partial amount
-  L->>L: Lock and reserve balance
-  L->>R: Create order in paise
-  R-->>L: Order ID
-  L-->>User: Reload checkout options
+  User->>C: Request partial amount
+  C->>C: Lock and reserve balance
+  C->>R: Create order in paise
+  R-->>C: Order ID
+  C-->>User: Reload checkout options
   User->>R: Test checkout
   R-->>User: Signed response
-  User->>L: Submit response
-  L->>R: Verify signature locally then fetch payment
-  R-->>L: Status, order, amount and currency
-  L->>L: Recheck under lock, post once if captured
-  L-->>User: Receipt or pending review
+  User->>C: Submit response
+  C->>R: Verify signature locally then fetch payment
+  R-->>C: Status, order, amount and currency
+  C->>C: Recheck under lock, post once if captured
+  C-->>User: Receipt or pending review
 ```
 
 ```mermaid
@@ -138,10 +124,10 @@ sequenceDiagram
   participant B as Fleet
   participant X as Flow
   participant A as Dispatch
-  participant L as Ledger
+  participant C as Ledger
   B->>X: Report breakdown
   X->>B: Close segment and quarantine
-  X->>L: Accrue interrupted wage if applicable
+  X->>C: Accrue interrupted wage if applicable
   X->>A: Release bundles and queue notices
   A-->>B: Affected count after commit
 ```
@@ -151,8 +137,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   Contact --> Plot --> Queue --> Reservation
-  Reservation --> Visit[Phone visit] --> Evidence --> Charge
-  Visit --> Preview[Read-only estimate]
+  Reservation --> Visit --> Evidence --> Charge
   Reservation --> Custody --> Return --> Charge
   Charge --> Statement
   Payment --> Statement

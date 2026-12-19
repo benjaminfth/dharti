@@ -2,7 +2,7 @@
 
 **Pitch.** “One rainstorm fills Dharti’s diary in a morning. We turn each call into a fair booking, each signed field visit into a clear bill, and each payment into a balance the owner can explain.”
 
-A plays dispatcher, B presents accounts and C operates the phone. Use a fresh monsoon seed, dispatcher Meera on laptop, operator Arjun on phone, farmer Ram with joined WhatsApp and owner Kavita in a second browser profile. Set the demo clock or seed the requested interval around actual demo time. Prepare consent before sending. Use a second handset or separate profile for WhatsApp.
+Use a fresh monsoon seed, dispatcher Meera on laptop, operator Arjun on phone, farmer Ram with joined WhatsApp and owner Kavita in a second browser profile. Set the demo clock or seed the requested interval around actual demo time. Prepare consent before sending. Use a second handset or separate profile for WhatsApp.
 
 | Time | Action and problem | Proof |
 |---|---|---|
@@ -11,12 +11,12 @@ A plays dispatcher, B presents accounts and C operates the phone. Use a fresh mo
 | 1:10–1:55 | Refresh Work, start, enter 100→104, one stuck hour and three acres. Attach photo, quote and assent | Gross four hours, three charged. Farmer sees ₹3,000 and no extra diesel |
 | 1:55–2:45 | Record ₹1,000 simulated cash on phone and ₹500 Razorpay test checkout on desk. Set mandi date | Server-verified test receipt, ₹1,500 due, no live transfer |
 | 2:45–3:20 | Owner opens village dues and matches job ID | ₹3,000 billed, ₹1,500 collected, ₹1,500 village debt on isolated seed |
-| 3:20–3:50 | Refresh phone Cash and desk bill after replaying the original cash intent in a controlled integration test | One signed job, one charge and two receipts. Time the refresh |
+| 3:20–3:50 | Refresh phone Cash and desk bill after retrying a lost acknowledgement with the same key | One signed job, one charge and two receipts. Time the refresh |
 | 3:50–4:00 | Return to farmer statement and phone | Confirm exact amount still owed and message delivery status |
 
-Protect the main narrative. If provider latency exceeds 15 seconds, show pending and return later. Distinguish live, seeded and recorded evidence. For a two-minute slot skip side cases and use prepared payment proof. Differentiators are visible fairness, paying operator time while excluding stuck hours from the bill, and a real Hindi confirmation. Each is tied to an explicit problem. Fairness has high impact and demo value with medium scheduling risk (A08, 90 min after validator). The split meter calculation is high value and low risk (part of B04). Live delivery has high demo value and provider risk (A01+A09, 150 min).
+Protect the main narrative. If provider latency exceeds 15 seconds, show pending and return later. Distinguish live, seeded and recorded evidence. For a two-minute slot skip side cases and use prepared payment proof. Differentiators are visible fairness, paying operator time while excluding stuck hours from the bill, and a real Hindi confirmation. Each is tied to an explicit problem. Fairness has high impact and demo value with medium scheduling risk (A08, 90 min after validator). The split meter calculation is high value and low risk (part of C02). Live delivery has high demo value and provider risk (A01+A07, 150 min).
 
-**Technical explanation.** A owns desk and infrastructure, B owns field and money, and C owns the PWA in one Django process. PostgreSQL commits evidence and charges together. A durable notice and a separate test payment attempt protect against external outages.
+**Technical explanation.** Three teams of one own dispatch, field and money in one Django process. PostgreSQL commits evidence and charges together. A durable notice and a separate test payment attempt protect against external outages.
 
 | Judge question | Suggested answer |
 |---|---|
