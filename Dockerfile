@@ -14,6 +14,7 @@ COPY config/ config/
 COPY shared/ shared/
 COPY desk/ desk/
 COPY templates/ templates/
+COPY mobile/templates/ mobile/templates/
 RUN mkdir /app/staticfiles && chown 10001:10001 /app/staticfiles
 USER 10001:10001
 

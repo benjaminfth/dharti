@@ -43,7 +43,18 @@ def sign_out(request):
 
 @require_GET
 def landing(request, roles, title):
-    require_role(request.user, roles)
+    operator_page = request.resolver_match.url_name in {"work", "collections"}
+    try:
+        role = require_role(request.user, roles)
+    except Problem as error:
+        if operator_page and "text/html" in request.headers.get("Accept", ""):
+            return render(request, "mobile/access.html", {"denied": error.status == 403},
+                          status=error.status)
+        raise
+    if operator_page and role == "F":
+        return render(request, "mobile/shell.html", {
+            "title": title, "remaining": request.session.get_expiry_age(),
+        })
     return render(request, "landing.html", {"title": title})
 
 

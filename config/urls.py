@@ -15,6 +15,7 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("board/", views.landing, {"roles": "DO", "title": "Dispatch board"}, name="board"),
     path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
+    path("collections/", views.landing, {"roles": "FDO", "title": "Cash"}, name="collections"),
     path("fleet/", views.landing, {"roles": "MDO", "title": "Fleet"}, name="fleet"),
     path("owner/", views.landing, {"roles": "O", "title": "Overview"}, name="owner"),
 ]

@@ -10,6 +10,11 @@
 !shared/**/*.py
 !templates/
 !templates/**/*.html
+!mobile/
+mobile/**
+!mobile/templates/
+!mobile/templates/mobile/
+!mobile/templates/**/*.html
 !desk/
 !desk/**/*.py
 **/__pycache__/

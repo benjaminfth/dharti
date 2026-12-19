@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ title }} · Dharti</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:#f6f8f4; color:#142d25; font:1rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+    body:not([hidden]) { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh }
+    header { background:#123f31; color:white; padding:calc(16px + env(safe-area-inset-top)) 16px 16px }
+    .row,main { width:min(100%,32rem); margin:auto }
+    .row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
+    .brand { font-size:1.4rem; font-weight:750; letter-spacing:-.04em }
+    .brand svg { vertical-align:middle; margin-right:6px }
+    .name { font-size:.9rem; color:#e6f1e9; margin:4px 0 0 }
+    button,a { min-height:44px; font:inherit; font-weight:600; color:inherit }
+    button { border:1px solid #a6c8b6; background:none; border-radius:8px; padding:8px 12px; cursor:pointer }
+    :focus-visible { outline:3px solid #e19235; outline-offset:3px }
+    main { margin:0 auto; padding:24px 16px; flex:1 }
+    h1 { font-size:1.6rem; margin:4px 0 20px }
+    time { color:#526a60; font-size:.9rem }
+    section { border:1px solid #d6e1d8; border-radius:12px; background:white; padding:20px }
+    section svg { color:#155c43; padding:12px; border-radius:50%; background:#e6f2e7 }
+    h2 { font-size:1.125rem; margin:12px 0 6px }
+    p { margin:0; color:#476154 }
+    #feedback { padding:12px; color:#842719; background:#fff1e7 }
+    nav { background:white; position:sticky; bottom:0; border-top:1px solid #d6e1d8; padding:8px 8px calc(8px + env(safe-area-inset-bottom)) }
+    nav a { display:flex; flex:1; flex-direction:column; align-items:center; text-decoration:none; padding:8px; border-radius:8px }
+    nav a[aria-current] { background:#e1f0e6; color:#155c43 }
+    @media (max-height:360px) { nav { position:static } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="work" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 2v6m8-6v6M4 10h16M8 15l3 3 5-5"/>
+    </symbol>
+    <symbol id="cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M5 12h1m12 0h1"/>
+    </symbol>
+  </svg>
+  <header>
+    <div class="row">
+      <div>
+        <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#efc476" d="M12 21Q0 21 1 8Q13 8 12 21M12 15Q11 2 23 2Q24 14 12 15"/></svg>Dharti</div>
+        <p class="name">Operator · {{ user.username }}</p>
+      </div>
+      <form id="session-form" action="{% url 'logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <p id="feedback" role="alert" hidden></p>
+  <main>
+    <time datetime="{% now 'Y-m-d' %}">{% now "D, j M Y" %} · IST</time>
+    <h1>{{ title }}</h1>
+    <section>
+      {% if request.resolver_match.url_name == "work" %}
+        <svg width="52" height="52" aria-hidden="true"><use href="#work"/></svg>
+        <h2>Schedule unavailable</h2>
+        <p>Contact dispatch for your assignments until the work schedule is connected.</p>
+      {% else %}
+        <svg width="52" height="52" aria-hidden="true"><use href="#cash"/></svg>
+        <h2>Cash collection unavailable</h2>
+        <p>Contact dispatch to check a balance or record a payment.</p>
+      {% endif %}
+    </section>
+  </main>
+  <nav aria-label="Operator">
+    <div class="row">
+      <a href="{% url 'work' %}" {% if request.resolver_match.url_name == "work" %}aria-current="page"{% endif %}>
+        <svg width="24" height="24" aria-hidden="true"><use href="#work"/></svg>Work
+      </a>
+      <a href="{% url 'collections' %}" {% if request.resolver_match.url_name == "collections" %}aria-current="page"{% endif %}>
+        <svg width="24" height="24" aria-hidden="true"><use href="#cash"/></svg>Cash
+      </a>
+    </div>
+  </nav>
+  {% include "mobile/session_form.html" %}
+  <script>
+    // Revalidate after a shared phone changes hands or a suspended tab resumes.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) document.body.hidden = true;
+      else location.reload();
+    });
+    setTimeout(() => {
+      document.body.hidden = true;
+      location.reload();
+    }, Math.max(0, {{ remaining }}) * 1000 + 1000);
+  </script>
+</body>
+</html>

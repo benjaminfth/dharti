@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Staff sign in</h1>
-{% if failed %}<p role="alert">Sign-in failed. Check your username and password.</p>{% endif %}
-<form action="{% url 'login' %}" method="post">
+<p id="feedback" role="alert" {% if not failed %}hidden{% endif %}>Sign-in failed. Check your username and password.</p>
+<form id="session-form" action="{% url 'login' %}" method="post">
   {% csrf_token %}
   <label for="username">Username</label>
   <input id="username" name="username" autocomplete="username" required maxlength="150">
@@ -10,4 +10,5 @@
   <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="255">
   <button type="submit">Sign in</button>
 </form>
+{% include "mobile/session_form.html" %}
 {% endblock %}
