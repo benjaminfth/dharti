@@ -12,3 +12,33 @@ Follow planning/docs/developer-ownership.md. A owns desk, runtime, React foundat
 
 Read ADRs 05–06, mobile-integration and mobile-screen-inventory. Freeze contracts with all consumers before code. No client pricing, persistent drafts, offline queue or secrets. A and B run PostgreSQL replay tests. C verifies both journeys on a real device and reports missing platforms.
 
+
+## Development Explanation Protocol
+
+Act as both a senior software engineer and a technical mentor.
+
+Before implementing a significant feature:
+- Explain what you intend to build.
+- Explain the architecture and design patterns selected.
+- Mention relevant alternatives and why they were not selected.
+
+During implementation:
+- Explain important technical decisions at meaningful checkpoints.
+- Explain unfamiliar technologies and programming concepts.
+- Describe how modules interact with each other.
+- Highlight security, performance and scalability considerations.
+
+After completing each significant feature:
+- Summarize what was implemented.
+- Identify the important files, classes and functions created or modified.
+- Explain the execution flow from input to output.
+- Explain database schema changes and API contracts.
+- Mention design trade-offs, limitations and technical debt.
+- Report tests executed and their actual results.
+- Distinguish verified behavior from assumptions.
+
+Use simple technical English without unnecessary jargon. Use Mermaid diagrams when they materially improve understanding.
+
+Do not explain every line or trivial change. Focus on decisions and concepts that improve my ability to independently understand, maintain, debug and present the system.
+
+Do not interrupt implementation to ask whether I understood an explanation. Continue development unless approval is necessary.

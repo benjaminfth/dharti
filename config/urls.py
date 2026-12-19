@@ -1,7 +1,7 @@
 from django.urls import include, path
 
 from desk import views as desk
-from shared import views
+from shared import flows, views
 
 handler400 = "shared.errors.bad_request"
 handler403 = "shared.errors.forbidden"
@@ -16,7 +16,7 @@ urlpatterns = [
     path("board/", desk.dashboard, name="board"),
     path("api/board/", desk.schedule, name="schedule"),
     path("api/desk/", desk.inbox, name="inbox"),
-    path("work/", views.landing, {"roles": "FDO", "title": "Work"}, name="work"),
+    path("work/", flows.work_page, name="work"),
     path("fleet/", views.landing, {"roles": "MDO", "title": "Fleet"}, name="fleet"),
     path("owner/", desk.dashboard, {"owner": True}, name="owner"),
 ]

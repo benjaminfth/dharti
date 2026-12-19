@@ -1,5 +1,6 @@
 """Integration adapters for B's scoped Work query and transactional commands."""
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
@@ -11,15 +12,27 @@ from .errors import Problem
 from .permissions import require_role
 
 
-@require_GET
-def work(request):
+def work_data(request, allowed):
     require_role(request.user, "FDO")
-    params = filters(request, {"day", "page", "sort"})
+    params = filters(request, allowed)
     page = params.get("page", "1")
     if not page.isascii() or not page.isdigit() or not 1 <= int(page) <= 2147483647:
         invalid()
     day = read_day(params["day"]) if "day" in params else timezone.localdate()
-    return JsonResponse(work_context(request.user, day, int(page), params.get("sort", "id")))
+    return work_context(request.user, day, int(page), params.get("sort", "id"))
+
+
+@require_GET
+def work(request):
+    return JsonResponse(work_data(request, {"day", "page", "sort"}))
+
+
+@require_GET
+def work_page(request):
+    data = work_data(request, {"day", "page"})
+    for item in data["items"]:
+        item["time"] = item["start"][11:16]
+    return render(request, "work.html", {"title": "Work", "work": data})
 
 
 def quote_inputs(actor, job_id, payload):
