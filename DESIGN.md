@@ -4,10 +4,10 @@ description: Dispatch and owner workspaces for agricultural rentals.
 colors:
   ink: "#142d25"
   green: "#155c43"
-  rail: "#103f32"
+  rail: "#e6f2ed"
   muted: "#54685f"
   line: "#dce5de"
-  canvas: "#f6f8f4"
+  canvas: "#f4f6f8"
   tint: "#e8f3eb"
   warn: "#824500"
   danger: "#a12323"
@@ -19,36 +19,38 @@ colors:
   inactive: "#b7c4bc"
 typography:
   headline:
-    fontFamily: 'system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
-    fontSize: "1.75rem"
-    fontWeight: 690
-    lineHeight: 1.25
-    letterSpacing: "-.035em"
+    fontFamily: '-apple-system,BlinkMacSystemFont,system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
+    fontSize: "1.875rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-.04em"
   title:
-    fontFamily: 'system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
-    fontSize: "1.125rem"
+    fontFamily: '-apple-system,BlinkMacSystemFont,system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
+    fontSize: "1.1875rem"
     fontWeight: 670
     lineHeight: 1.4
-    letterSpacing: "-.02em"
+    letterSpacing: "-.025em"
   body:
-    fontFamily: 'system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
+    fontFamily: '-apple-system,BlinkMacSystemFont,system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.45
   table:
-    fontFamily: 'system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
+    fontFamily: '-apple-system,BlinkMacSystemFont,system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
     fontSize: ".875rem"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: 'system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
+    fontFamily: '-apple-system,BlinkMacSystemFont,system-ui, "Nirmala UI", "Noto Sans Devanagari", sans-serif'
     fontSize: ".8125rem"
     fontWeight: 560
     lineHeight: 1.45
 rounded:
-  segment: "2px"
-  control: "8px"
-  panel: "14px"
+  segment: "5px"
+  control: "13px"
+  pill: "24px"
+  day: "15px"
+  panel: "21px"
   count: "16px"
 spacing:
   segment-gap: "4px"
@@ -60,20 +62,20 @@ components:
   button-primary:
     backgroundColor: "{colors.green}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
     padding: "0 17px"
   button-primary-hover:
     backgroundColor: "{colors.green-hover}"
   button-outline:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.green}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
     padding: "0 14px"
   button-icon:
     width: "44px"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
   search:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "#f1f4f5"
     rounded: "{rounded.control}"
     padding: "0 12px"
   navigation-link:
@@ -92,8 +94,8 @@ components:
   day-current:
     backgroundColor: "{colors.green}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.control}"
-    padding: "10px 2px"
+    rounded: "{rounded.day}"
+    padding: "9px 2px"
 ---
 
 # Design System: Dharti Agri Rentals
@@ -108,7 +110,7 @@ The sun and furrows in [Brand.tsx](frontend/src/Brand.tsx) give Dharti its ident
 
 **Key Characteristics:**
 
-- A forest green rail frames white work surfaces.
+- A mint sidebar frames white work surfaces. Deep green marks the current page and workday.
 - Compact rows keep names, services and times aligned.
 - One segment represents one resource.
 
@@ -129,19 +131,21 @@ Use system UI type with Nirmala UI and Noto Sans Devanagari fallbacks for local 
 
 ## Layout
 
-Center the workspace content up to 1650px wide. The sticky rail takes 216px. Page gutters follow `clamp(20px, 3vw, 56px)`. Below the title and week strip, availability takes 30% with a 290px minimum. The queue fills the remaining width.
+Center the workspace content up to 1650px wide. The sticky sidebar uses `clamp(218px, 17vw, 264px)`. Hide its landscape at heights up to 760px to keep account controls close. Page gutters follow `clamp(20px, 2.5vw, 48px)`. Below the title and week strip, availability takes 30% with a 290px minimum. The queue fills the remaining width.
 
 | At or below | Change |
 | --- | --- |
-| 1240px | Narrow the rail to 188px and availability to 275px. Leave 14px between panels. |
-| 1090px | Move navigation into a 230px drawer. |
+| 1240px | Narrow availability to 275px. Leave 14px between panels. |
+| 1090px | Move navigation into a 264px drawer. |
 | 875px | Stack availability below the main panel. |
-| 680px | Reflow each booking into a compact grid, wrap filters and show the selected day’s queue count separately. Reduce the headline to 1.5rem. |
-| 390px | Tighten the date control and hide the business date icon. |
+| 680px | Reflow each booking into a compact grid, wrap filters and show a count below each day. Reduce the headline to 1.5rem. |
+| 390px | Tighten the date control and hide the flask icon. |
 
 ## Elevation & Depth
 
-Use flat panels with fine borders and no shadows. Tint the expanded request and its detail row together. The drawer sits above a translucent forest scrim (`#0b291e80`). Resource details unfold over 180ms with ease-out. Skip that animation when reduced motion is requested.
+Keep tables opaque with fine dividers. Use a soft shadow under each panel. Blur the sticky toolbar and the account area over the landscape, switching to solid white for reduced transparency or increased contrast. On phones the toolbar scrolls away to make room for bookings.
+
+The navigation drawer follows horizontal drags. Release velocity and distance determine where it settles. Users can interrupt the spring, tap outside or press Escape. Restore focus to the menu button when closed. With reduced motion, settle immediately and skip the 180ms resource reveal and press scaling.
 
 ## Shapes
 
@@ -149,7 +153,7 @@ Give panels and the week strip the broadest corners among work surfaces. Use sma
 
 ## Components
 
-- **Navigation** pairs a line icon with text. A pale green fill and heavier label mark the current page. Keep the signed-in role and sign-out control together below the field illustration.
+- **Navigation** pairs a line icon with text. A green fill and white label mark the current page. Keep the signed-in role and sign-out control together over the field illustration.
 - **Date controls** distinguish the business date in the header from the selected workday. Keep seven equal day columns. Show the selected date in solid green and retain the accessible Refresh label when its text disappears.
 - **Actions** use solid green for Refresh and an outline for Today or Retry. Darken the primary on hover and tint secondary controls. Pressed controls fade to 78% opacity and disabled buttons to 40%.
 - **Search and filters** sit above the column headings. Keep the clear action inside the search field. Offer Clear filters for a filtered miss and a separate message for an empty queue.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T10:04:28.917Z",
+  "generatedAt": "2026-12-19T10:42:25.000Z",
   "title": "Design System: Dharti Agri Rentals",
   "extensions": {
     "colorMeta": {
@@ -37,7 +37,7 @@
       "rail": {
         "role": "primary",
         "displayName": "Rail",
-        "canonical": "#103f32",
+        "canonical": "#e6f2ed",
         "tonalRamp": [
           "oklch(15% 0.024 165)",
           "oklch(26% 0.042 165)",
@@ -82,7 +82,7 @@
       "canvas": {
         "role": "neutral",
         "displayName": "Canvas",
-        "canonical": "#f6f8f4",
+        "canonical": "#f4f6f8",
         "tonalRamp": [
           "oklch(15% 0.009 165)",
           "oklch(26% 0.016 165)",
@@ -252,12 +252,22 @@
         "purpose": "Column headings"
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 2px 4px #233f3505, 0 7px 24px #233f3508"
+      }
+    ],
     "motion": [
       {
         "name": "unfold",
         "value": "unfold .18s ease-out",
         "purpose": "Resource details unless reduced motion is requested."
+      },
+      {
+        "name": "drawer",
+        "value": "300ms",
+        "purpose": "Spring response for navigation. Settle immediately with reduced motion."
       }
     ],
     "breakpoints": [
@@ -290,7 +300,7 @@
       "refersTo": "button-primary",
       "description": "Reload the board.",
       "html": "<button class=\"ds-ui ds-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 10a9 9 0 1 0 0 5M21 4v6h-6\"/></svg>Refresh</button>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-primary{background:var(--green,#155c43);border:1px solid var(--green,#155c43);color:white;padding:0 17px}.ds-primary:hover{background:#0d4734}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-primary{border-radius:24px;background:var(--green,#155c43);border:1px solid var(--green,#155c43);color:white;padding:0 17px}.ds-primary:hover{background:#0d4734}"
     },
     {
       "name": "Today",
@@ -298,7 +308,7 @@
       "refersTo": "button-outline",
       "description": "Return to the business date.",
       "html": "<a class=\"ds-ui ds-outline\" href=\"#today\">Today</a>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-outline{background:white;color:var(--green,#155c43);border:1px solid #cbd8ce;padding:0 14px}.ds-outline:hover{background:var(--tint,#e8f3eb)}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-outline{border-radius:24px;background:white;color:var(--green,#155c43);border:1px solid #cbd8ce;padding:0 14px}.ds-outline:hover{background:var(--tint,#e8f3eb)}"
     },
     {
       "name": "Next page",
@@ -306,7 +316,7 @@
       "refersTo": "button-icon",
       "description": "Move through queue pages.",
       "html": "<button class=\"ds-ui ds-icon\" aria-label=\"Next page\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18l6-6-6-6\"/></svg></button>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-icon{width:44px}.ds-icon:hover:not(:disabled){background:var(--tint,#e8f3eb);color:var(--green,#155c43)}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-icon{border-radius:50%;width:44px}.ds-icon:hover:not(:disabled){background:var(--tint,#e8f3eb);color:var(--green,#155c43)}"
     },
     {
       "name": "Search",
@@ -314,7 +324,7 @@
       "refersTo": "search",
       "description": "Find a matching request.",
       "html": "<label class=\"ds-ui ds-search\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6\"/></svg><input aria-label=\"Search farmer, village or ID\" placeholder=\"Search farmer, village or ID\"></label>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-search{display:flex;gap:8px;align-items:center;background:white;border:1px solid #cbd8ce;border-radius:8px;min-height:44px;padding:0 12px}.ds-search input{border:0;min-width:0;flex:1;font:inherit;color:inherit;outline:0}.ds-search:focus-within{outline:3px solid var(--green,#155c43);outline-offset:2px}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-search{display:flex;gap:8px;align-items:center;background:#f1f4f5;border:1px solid transparent;border-radius:13px;min-height:44px;padding:0 12px}.ds-search input{background:none;border:0;min-width:0;flex:1;font:inherit;color:inherit;outline:0}.ds-search:focus-within{outline:3px solid var(--green,#155c43);outline-offset:2px}"
     },
     {
       "name": "Workspace navigation",
@@ -322,7 +332,7 @@
       "refersTo": "navigation-link",
       "description": "Mark the current section.",
       "html": "<nav class=\"ds-rail\"><a class=\"ds-ui ds-nav\" aria-current=\"page\" href=\"#board\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18v16H3ZM7 3v4M17 3v4M3 10h18\"/></svg>Dispatch board</a><a class=\"ds-ui ds-nav\" href=\"#requests\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5H4v16h16V5h-4M8 3h8v4H8ZM8 12h8M8 16h8\"/></svg>All requests</a></nav>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-rail{display:grid;background:var(--rail,#103f32);gap:6px;padding:12px}.ds-ui.ds-nav{padding:0 13px;justify-content:flex-start;gap:12px;min-height:46px;color:#d6e8df;font-weight:520;font-size:.9375rem}.ds-nav:hover{background:#21533f}.ds-nav[aria-current]{background:#d7edbc;color:#143c2c;font-weight:650}.ds-nav:focus-visible{outline-color:#f5c76c}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-rail{display:grid;background:var(--rail,#e6f2ed);gap:6px;padding:12px}.ds-ui.ds-nav{padding:0 13px;justify-content:flex-start;gap:12px;min-height:46px;color:#264439;font-weight:550;font-size:.9375rem}.ds-nav:hover{background:#155c430c}.ds-nav[aria-current]{background:#155c43;color:#ffffff;font-weight:650}.ds-nav:focus-visible{outline-color:#f5c76c}"
     },
     {
       "name": "Queue count",
@@ -330,7 +340,7 @@
       "refersTo": "count",
       "description": "Show matching records beside the panel title.",
       "html": "<span class=\"ds-ui ds-count\">45</span>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-count{display:inline-block;background:var(--tint,#e8f3eb);color:var(--green,#155c43);font-size:.8125rem;font-weight:670;padding:2px 8px;border-radius:16px}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-count{display:inline-block;background:var(--tint,#e8f3eb);color:var(--green,#155c43);font-size:.8125rem;font-weight:670;padding:2px 8px;border-radius:16px}"
     },
     {
       "name": "Queue panel",
@@ -338,7 +348,7 @@
       "refersTo": "panel",
       "description": "Keep ordering visible.",
       "html": "<section class=\"ds-ui ds-panel\"><h2>Booking queue</h2><span>Oldest first</span></section>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-panel{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--line,#dce5de);border-radius:14px;background:white;padding:20px 22px 16px}.ds-panel h2{margin:0;font-size:1.125rem;font-weight:670;letter-spacing:-.02em;line-height:1.4}.ds-panel span{font-size:.8125rem;color:var(--muted,#54685f)}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-panel{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--line,#dce5de);border-radius:21px;background:white;padding:20px 22px 16px}.ds-panel h2{margin:0;font-size:1.1875rem;font-weight:670;letter-spacing:-.025em;line-height:1.4}.ds-panel span{font-size:.8125rem;color:var(--muted,#54685f)}"
     },
     {
       "name": "Resource group",
@@ -346,14 +356,14 @@
       "refersTo": "capacity-row",
       "description": "Compare free and total units.",
       "html": "<button class=\"ds-ui ds-group\" aria-expanded=\"false\" aria-label=\"Operators, 3 free of 4, 1 on leave\"><span>Operators</span><strong>3 / 4</strong><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg><span class=\"ds-strip\"><i></i><i></i><i></i><i></i></span></button>",
-      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:8px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-group{display:grid;grid-template-columns:1fr auto 16px;text-align:left;gap:10px;width:100%;padding:13px 4px;border-radius:6px}.ds-group:hover{background:#f0f6ef}.ds-group[aria-expanded=true]{background:var(--tint,#e8f3eb)}.ds-strip{grid-column:1/-1;display:flex;gap:4px}.ds-strip i{flex:1;height:8px;border-radius:2px;background:#30825f}.ds-strip i:last-child{background:#e2a143}"
+      "css": ".ds-ui{box-sizing:border-box;font:400 .875rem/1.45 -apple-system,BlinkMacSystemFont,system-ui,\"Nirmala UI\",\"Noto Sans Devanagari\",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#142d25)}:is(button,a).ds-ui{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;border-radius:13px;font-weight:560}.ds-ui:focus-visible{outline:3px solid #b86712;outline-offset:2px}:is(button,a).ds-ui:active{opacity:.78}.ds-ui:disabled{opacity:.4;cursor:default}.ds-ui.ds-group{display:grid;grid-template-columns:1fr auto 16px;text-align:left;gap:10px;width:100%;padding:13px 4px;border-radius:10px}.ds-group:hover{background:#f0f6f3}.ds-group[aria-expanded=true]{background:var(--tint,#e8f3eb)}.ds-strip{grid-column:1/-1;display:flex;gap:4px}.ds-strip i{flex:1;height:8px;border-radius:5px;background:#30825f}.ds-strip i:last-child{background:#e2a143}"
     }
   ],
   "narrative": {
     "northStar": "The Dispatch Register",
     "overview": "A dispatcher should be able to follow a line from a farmer’s name to the requested time, then look across to see how many machines are free. Keep the ordered table wide and the availability column close. Both refer to the same selected workday.\n\nThe sun and furrows in [Brand.tsx](frontend/src/Brand.tsx) give Dharti its identity at the edge of the screen. Inside the work area, repeated rows, aligned figures and short English labels carry the information. The owner sees demand by service in the same frame.",
     "keyCharacteristics": [
-      "A forest green rail frames white work surfaces.",
+      "A mint sidebar frames white work surfaces. Deep green marks the current page and workday.",
       "Compact rows keep names, services and times aligned.",
       "One segment represents one resource."
     ],

@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/work/", views.work_data, name="work-data"),
     path("", include("desk.whatsapp.urls")),
     path("whatsapp/webhook/", webhook, name="whatsapp-webhook"),
+    path("", include("desk.urls")),
     path("login/", views.sign_in, name="login"),
     path("logout/", views.sign_out, name="logout"),
     path("health/", views.health, name="health"),
