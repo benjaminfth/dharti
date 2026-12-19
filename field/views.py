@@ -7,7 +7,19 @@ from django.views.decorators.http import require_POST
 from shared.errors import Problem
 from shared.permissions import require_role
 
-from .services import start_visit
+from .services import finish_visit, start_visit
+
+
+@require_POST
+@csrf_protect
+def finish(request, id, *, complete, post_work):
+    require_role(request.user, "F")
+    if request.content_type != "multipart/form-data":
+        raise Problem(400, "malformed", "Send multipart form data.")
+    return JsonResponse(finish_visit(
+        actor_id=request.user.pk, job_id=id, token=request.headers.get("Idempotency-Key"),
+        data=request.POST, files=request.FILES, complete=complete, post_work=post_work,
+    ))
 
 
 @require_POST

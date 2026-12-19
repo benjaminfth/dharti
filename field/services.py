@@ -7,8 +7,46 @@ from desk.models import Request, Slot
 from shared.commands import check_version, execute
 from shared.errors import Problem
 
-from .forms import StartForm
+from .forms import FinishForm, QuoteForm, StartForm
 from .models import Job, Machine
+
+
+def finish_visit(*, actor_id, job_id, token, data, files, complete, post_work):
+    """Validate evidence before the gate and sign, complete and post inside it."""
+    form = FinishForm(data, files=files, initial=None)
+    evidence = form.validated()
+    measurements = {name: data[name] for name in ("final", "idle", "acres")}
+
+    def scope(actor):
+        return Job.objects.defer("photo").filter(pk=job_id, operator=actor).first()
+
+    def apply(actor, visit):
+        if visit.state != "running" or visit.request.state != "running":
+            raise Problem(409, "already_closed", "Visit is no longer running.")
+        readings = QuoteForm(measurements, initial=visit.initial).validated()
+        machine = visit.machine
+        if readings["final"] < machine.meter:
+            raise Problem(422, "invalid_measurement", "Check the final reading.",
+                          {"final": "Reading is below the machine meter."})
+        signed_at = now()
+        visit.end = visit.assent = signed_at
+        visit.final = readings["final"]
+        visit.idle = readings["idle"]
+        visit.acres = readings["acres"]
+        visit.photo = evidence["photo"]
+        visit.state = "signed"
+        visit.save(update_fields=["end", "assent", "final", "idle", "acres", "photo", "state"])
+        machine.meter = visit.final
+        machine.save(update_fields=["meter"])
+        complete(visit.request)
+        post_work(visit)
+        return visit.pk, visit.state
+
+    return execute(
+        actor_id=actor_id, roles="F", token=token, action="finish", subject=f"job:{job_id}",
+        payload={**measurements, "assent": True, "photo_digest": form.photo_digest},
+        scope=scope, apply=apply,
+    )
 
 
 def start_visit(*, actor_id, request_id, token, payload, begin):

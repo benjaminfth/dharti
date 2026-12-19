@@ -64,7 +64,7 @@ class QuoteForm(FieldForm):
 
     def clean(self):
         data = super().clean()
-        if "final" in data:
+        if self.initial_meter is not None and "final" in data:
             elapsed = data["final"] - self.initial_meter
             if elapsed <= 0:
                 self.add_error("final", "Final reading must exceed the initial reading.")
