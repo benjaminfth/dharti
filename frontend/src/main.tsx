@@ -35,6 +35,7 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
       <a href="/bills/">Farmer bills</a>
       <a href="/collections/">Collections</a>
       <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
+      <a href="/fleet/"><Tractor/>Fleet</a>
     </nav>
     <Furrows/>
     <div className="profile">

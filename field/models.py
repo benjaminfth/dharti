@@ -116,3 +116,52 @@ class Loan(Record):
 
     def late_days(self, today):
         return max(0, ((self.returned or today) - self.due).days)
+class Fault(Record):
+    machine = foreign(Machine)
+    job = foreign(Job, null=True)
+    detail = models.CharField(max_length=255)
+    fixed = models.DateTimeField(null=True)
+    mechanic = foreign(settings.AUTH_USER_MODEL, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["machine"], condition=Q(fixed__isnull=True),
+                                    name="one_open_machine_fault"),
+            models.CheckConstraint(
+                condition=Q(fixed__isnull=True, mechanic__isnull=True)
+                | Q(fixed__isnull=False, mechanic__isnull=False),
+                name="fault_repair_details",
+            ),
+        ]
+
+
+class Service(Record):
+    machine = foreign(Machine)
+    reading = quantity()
+    cost = models.DecimalField(max_digits=16, decimal_places=2)
+    mechanic = foreign(settings.AUTH_USER_MODEL)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(reading__gte=0, cost__gte=0),
+                                   name="valid_service_record"),
+        ]
+
+
+class Part(Record):
+    sku = models.CharField(max_length=255, unique=True)
+    label = models.CharField(max_length=255)
+    minimum = models.PositiveIntegerField(default=0)
+
+
+class Movement(Record):
+    part = foreign(Part)
+    delta = models.IntegerField()
+    reason = models.CharField(max_length=255)
+    service = foreign(Service, null=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(delta__lt=0) | Q(delta__gt=0, service__isnull=True),
+                                   name="signed_part_movement"),
+        ]
