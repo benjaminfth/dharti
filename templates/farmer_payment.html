@@ -1,0 +1,31 @@
+{% extends "farmer_base.html" %}
+{% load portal_language %}
+{% block nav %}{% include "farmer_nav.html" %}{% endblock %}
+{% block panel %}
+<h1>{% portal_text "Razorpay Test payment" %}</h1>
+<p>{% portal_text "Test money only. Payments are credited after provider verification." %}</p>
+{% if error %}<p role="alert">{% portal_text error %}</p>{% endif %}
+{% if charge %}
+<p>{% portal_text "Bill" %} #{{ charge.pk }} · {% portal_text "Outstanding" %} ₹{{ due }}</p>
+<form method="post" class="portal-form">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">{{ form.amount.errors }}<label for="{{ form.amount.id_for_label }}">{% portal_text "Amount" %}</label>{{ form.amount }}<button>{% portal_text "Create test checkout" %}</button></form>
+{% elif attempt %}
+<p>{% portal_text "Bill" %} #{{ attempt.charge_id }} · ₹{{ attempt.amount }} · {% portal_text attempt.state %}</p>
+{% if attempt.state == "ready" and key %}
+<form id="capture" method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="razorpay_order_id"><input type="hidden" name="razorpay_payment_id"><input type="hidden" name="razorpay_signature">
+<button type="button" id="pay">{% portal_text "Open Razorpay Test Checkout" %}</button></form>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById('pay').onclick = () => {
+  const checkout = new Razorpay({key:"{{ key|escapejs }}", amount:{{ paise }}, currency:"INR", order_id:"{{ attempt.order_id|escapejs }}",
+    handler: result => {
+      const form = document.getElementById('capture');
+      for (const field of ['razorpay_order_id','razorpay_payment_id','razorpay_signature']) form.elements[field].value = result[field];
+      form.submit();
+    }});
+  checkout.open();
+};
+</script>
+{% elif attempt.state == "posted" %}<p>{% portal_text "Payment recorded." %}</p>{% else %}<p>{% portal_text "Contact dispatch to reconcile this payment before trying again." %}</p>{% endif %}
+{% endif %}<a href="/farmer/bills/">{% portal_text "Back to bills" %}</a>
+{% endblock %}

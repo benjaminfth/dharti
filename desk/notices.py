@@ -9,6 +9,14 @@ from shared.errors import Problem
 from shared.permissions import active_actor, require_role
 from .models import Notice
 
+def enqueue_reminder(row, day, body):
+    if not connection.in_atomic_block:
+        raise RuntimeError("Enqueue inside the reminder command")
+    return Notice.objects.get_or_create(
+        key=f"reminder:{row.pk}:{day.isoformat()}",
+        defaults={"request": row, "recipient": row.phone, "kind": "reminder", "body": body},
+    )
+
 SERVICES = {
     "rotavator": ("ट्रैक्टर और रोटावेटर", "घंटा"),
     "drill": ("ट्रैक्टर और सीड ड्रिल", "एकड़"),

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load portal_language %}
+{% block head %}{% include "farmer_pwa.html" %}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+{% rental_contacts as contact %}
+<style>
+main{width:min(60rem,94%);margin:6vh auto;padding:0;overflow:hidden}
+.auth-layout{display:grid;grid-template-columns:minmax(15rem,0.85fr) minmax(0,1.15fr)}
+.brand,.auth-panel{padding:clamp(20px,4vw,48px)}.brand{background:#eef4eb;color:#21452e}
+.brand-name{font-size:1.2rem;font-weight:700}.brand-mark{display:inline-grid;place-items:center;background:#21452e;color:white;border-radius:9px;width:36px;height:36px;margin-inline-end:8px}
+.tagline{font-size:clamp(1.5rem,3vw,2.25rem);line-height:1.2;max-width:16ch;font-weight:600}
+.brand address{font-style:normal;display:grid;gap:8px}.auth-panel label{display:block}
+.auth-panel select,.auth-panel textarea{max-width:100%;width:100%;min-height:44px;font:inherit}
+.auth-panel input[type=checkbox]{width:auto;min-height:auto}.auth-panel nav{margin-bottom:1rem}
+.auth-panel [role=alert]{display:block}.auth-panel [hidden]{display:none}
+.auth-footer{padding:12px 24px;border-top:1px solid #ddd;color:#55645b}
+@media(max-width:640px){main{margin:12px auto}.auth-layout{display:flex;flex-direction:column}.brand{padding:16px 20px}.tagline{font-size:1.1rem;max-width:none;margin:8px 0}.brand address{display:flex;flex-wrap:wrap;gap:6px 14px}.brand h2{font-size:1rem}}
+</style>
+<div class="auth-layout"><aside class="brand"><div class="brand-name"><span class="brand-mark" aria-hidden="true">🌱</span>{{ contact.office.name }}</div>
+<p class="tagline">{% portal_text "Equipment for every season." %}</p>
+<h2>{% portal_text "Rental office" %}</h2><address>
+{% if contact.office.phone %}<a href="tel:{{ contact.office.phone }}">{{ contact.office.phone }}</a>{% endif %}
+{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}
+{% if contact.hours %}<span>{{ contact.hours }}</span>{% endif %}
+{% if contact.whatsapp %}<a href="https://wa.me/{{ contact.whatsapp }}">WhatsApp</a>{% endif %}
+<a href="/farmer/help/">{% portal_text "Help and support" %}</a></address></aside>
+<section class="auth-panel"><nav aria-label="Language"><a href="?lang=en" lang="en">English</a> · <a href="?lang=hi" lang="hi">हिन्दी</a></nav>
+{% block panel %}{% endblock %}</section></div><footer class="auth-footer">© {% now "Y" %} {{ contact.office.name }}</footer>
+{% endblock %}

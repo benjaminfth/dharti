@@ -1,0 +1,11 @@
+{% extends "farmer_base.html" %}
+{% block panel %}
+<a href="/board/">← Dispatch</a><h1>Farmers</h1>
+<div class="metrics"><div>Total<strong>{{ total }}</strong></div><div>Portal active<strong>{{ active }}</strong></div><div>Not enabled<strong>{{ disabled }}</strong></div><div>Pending review<strong>{{ pending }}</strong></div></div>
+<div class="actions"><a href="/board/farmers/create/">+ Add farmer</a><a href="/board/farmer-registrations/">Review registrations</a><a href="/board/farmer-issues/">Farmer issues</a></div>
+<form method="get" class="portal-form"><input name="q" value="{{ q }}" placeholder="Search name, village or phone"><select name="status"><option value="">All</option><option value="active"{% if status == 'active' %} selected{% endif %}>Portal active</option><option value="disabled"{% if status == 'disabled' %} selected{% endif %}>Not enabled</option><option value="suspended"{% if status == 'suspended' %} selected{% endif %}>Suspended</option></select><button>Filter</button></form>
+<div class="table-scroll"><table><thead><tr><th>Farmer</th><th>Village</th><th>Mobile</th><th>Portal access</th><th>Actions</th></tr></thead><tbody>
+{% for f in page %}<tr><td><a href="/board/farmers/{{ f.pk }}/">{{ f.name }}</a> <small>#{{ f.pk }}</small></td><td>{{ f.village.name }}, {{ f.village.district }}</td><td>{{ f.phone }}</td><td>{% if f.user %}{% if f.user.is_active %}Active{% else %}Suspended{% endif %}<br><small>{{ f.user.username }} · {{ f.portal_source }}</small>{% else %}Not enabled{% endif %}</td><td class="actions">{% if not f.user %}<a href="/board/farmers/{{ f.pk }}/enable/">Enable portal</a>{% else %}{% if f.user.is_active %}<a href="/board/farmers/{{ f.pk }}/suspend/">Suspend</a>{% else %}<a href="/board/farmers/{{ f.pk }}/reactivate/">Reactivate</a>{% endif %}<a href="/board/farmers/{{ f.pk }}/reset/">Reset password</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No matching farmers.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "farmer_pager.html" %}
+{% endblock %}

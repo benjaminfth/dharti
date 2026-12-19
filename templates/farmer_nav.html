@@ -1,0 +1,11 @@
+<nav class="portal-nav" aria-label="Farmer portal">
+<a href="/farmer/">{% if request.portal_language == 'hi' %}होम{% else %}Home{% endif %}</a>
+<a href="/farmer/equipment/">{% if request.portal_language == 'hi' %}उपकरण बुक करें{% else %}Book equipment{% endif %}</a>
+<a href="/farmer/bookings/">{% if request.portal_language == 'hi' %}मेरी बुकिंग{% else %}My bookings{% endif %}</a>
+<a href="/farmer/plots/">{% if request.portal_language == 'hi' %}मेरे खेत{% else %}My fields{% endif %}</a>
+<a href="/farmer/jobs/">{% if request.portal_language == 'hi' %}मेरे काम{% else %}Jobs{% endif %}</a>
+<a href="/farmer/bills/">{% if request.portal_language == 'hi' %}बिल और भुगतान{% else %}Bills &amp; payments{% endif %}</a>
+<a href="/farmer/profile/">{% if request.portal_language == 'hi' %}प्रोफ़ाइल{% else %}Profile{% endif %}</a>
+<a href="/farmer/help/">{% if request.portal_language == 'hi' %}सहायता{% else %}Help{% endif %}</a>
+<a href="/farmer/tools/">{% if request.portal_language == 'hi' %}औज़ारों का इतिहास{% else %}Tool history{% endif %}</a>
+</nav>

@@ -62,6 +62,12 @@ class Village(Record):
 
 
 class Farmer(Record):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    language = models.CharField(max_length=2, default="en")
+    address = models.CharField(max_length=255, blank=True)
+    portal_source = models.CharField(max_length=16, blank=True)
+    temporary_password = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)
     name = models.CharField(max_length=255)
     phone = models.CharField(max_length=255, db_index=True)
     village = foreign(Village)
@@ -87,6 +93,25 @@ class Plot(Record):
             models.CheckConstraint(condition=Q(unit="acre", factor=1) | Q(unit="bigha"),
                                    name="plot_unit"),
         ]
+
+
+class FarmerRegistration(Record):
+    reference = models.UUIDField(unique=True)
+    source_hash = models.CharField(max_length=64, blank=True)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=255)
+    village = foreign(Village, null=True)
+    requested_location = models.CharField(max_length=255, blank=True)
+    language = models.CharField(max_length=2, default="en")
+    address = models.CharField(max_length=255, blank=True)
+    previous_customer = models.BooleanField(default=False)
+    state = models.CharField(max_length=16, default="pending")
+    version = models.PositiveIntegerField(default=1)
+    reviewer = foreign(settings.AUTH_USER_MODEL, null=True, related_name="+")
+    reviewed_at = models.DateTimeField(null=True)
+    reason = models.CharField(max_length=255, blank=True)
+    farmer = foreign(Farmer, null=True)
 
 
 class EquipmentType(Record):
@@ -163,7 +188,7 @@ class Request(Record):
                    models.Index(fields=["farmer", "state"])]
         constraints = [
             models.CheckConstraint(
-                condition=Q(channel__in=("call", "missed", "voice", "group"),
+                condition=Q(channel__in=("call", "missed", "voice", "group", "portal"),
                             state__in=("lead", "queued", "reserved", "held", "running",
                                        "out", "done", "cancelled"), version__gt=0),
                 name="request_state",
@@ -215,6 +240,15 @@ class Slot(Record):
                 | Q(request__isnull=False, reason="booking"), name="slot_reason",
             ),
         ]
+
+
+class FarmerIssue(Record):
+    farmer = foreign(Farmer)
+    request = foreign("Request", null=True)
+    kind = models.CharField(max_length=24)
+    detail = models.CharField(max_length=255)
+    resolved = models.DateTimeField(null=True)
+    response = models.CharField(max_length=255, blank=True)
 
 
 class Notice(Record):

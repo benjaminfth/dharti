@@ -1,0 +1,9 @@
+{% extends "farmer_base.html" %}
+{% block panel %}
+<a href="/board/farmers/">← Farmers</a><h1>{{ farmer.name }}</h1>
+<p>{{ farmer.phone }} · {{ farmer.village.name }}, {{ farmer.village.district }}</p>
+{% if farmer.user %}<p>{{ farmer.user.username }} · {{ farmer.portal_source }} · {% if farmer.user.is_active %}Active{% else %}Suspended{% endif %}</p><p>Last sign-in {{ farmer.user.last_login|default:"Never" }}</p>{% else %}<a href="/board/farmers/{{ farmer.pk }}/enable/">Enable portal access</a>{% endif %}
+<h2>Account and profile</h2><form method="post" class="portal-form">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">{{ form.as_p }}<button>Save profile</button></form>
+<h2>Fields</h2>{% for p in farmer.plot_set.all %}<p>{{ p.label }} · {{ p.acres }} acres</p>{% empty %}<p>No fields.</p>{% endfor %}
+<h2>Booking history</h2>{% for r in farmer.request_set.all %}<p>#{{ r.pk }} · {{ r.service|default:"Request" }} · {{ r.state }}</p>{% empty %}<p>No bookings.</p>{% endfor %}
+{% endblock %}
