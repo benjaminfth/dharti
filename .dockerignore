@@ -2,6 +2,8 @@
 !requirements.txt
 !field/
 !field/**/*.py
+!field/
+!field/**/*.py
 !ops/verify.py
 !planning/docs/check_contract.py
 !planning/docs/openapi.yaml
@@ -12,6 +14,16 @@
 !shared/**/*.py
 !templates/
 !templates/**/*.html
+!mobile/
+mobile/**
+!mobile/templates/
+!mobile/templates/mobile/
+!mobile/templates/**/*.html
+!mobile/static/
+!mobile/static/mobile/
+!mobile/static/mobile/v1/
+!mobile/static/mobile/v1/*.png
+!mobile/static/mobile/v1/*.webmanifest
 !mobile/
 mobile/**
 !mobile/templates/
