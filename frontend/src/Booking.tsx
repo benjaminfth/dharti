@@ -1,3 +1,4 @@
+import {useRef} from 'react'
 import {clock,context,day,shortDate,type Intake,type Assignment,type Schedule,type Resource} from './data'
 import {Command} from './Intake'
 
@@ -27,11 +28,31 @@ export function FreeTimes({data,unit}:{data:Schedule,unit:Resource}){
 }
 
 export function Booking({row,items,move}:{row:Intake,items:Resource[],move?:Assignment}){
+  const selectedDay=useRef(day)
   const plan=move??context.labels[row.id]
   if(!plan)return <p>Refresh to load the latest booking details.</p>
   const url='/requests/'+row.id
+  const followup=move?null:context.labels[row.id]?.followup
   return <section className="booking">
     <small>{plan.duration} min work · {plan.travel} min inbound · Finish by {shortDate(row.latest!)} {clock(row.latest!)} IST</small>
+    {followup?.parent && <p>Reaper for combine #{followup.parent} · {followup.status}</p>}
+    {followup?.status==='Needs reassignment' &&
+      <p>Confirm the restart with the farmer. Review any partial work before assigning the full job again.</p>}
+    {followup?.status==='Awaiting rate' ?
+      <Command path={url+'/queue/'} action="Confirm reaper rate"
+        values={{version:row.version,service:'reaper',farmer:row.farmer!,plot:row.plot!,crop:row.crop!}}
+        done={()=>{
+          // Same-day edits can keep the current fragment. Reload the server snapshot too.
+          history.replaceState(null,'','/board/?day='+selectedDay.current+'#followup-'+row.id)
+          location.reload()
+        }}>
+        <label>Agreed ₹ per acre<input name="rate" required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" placeholder="0.00"/></label>
+        <label>Earliest start (IST)<input type="datetime-local" name="desired" required defaultValue={local(row.desired!)}
+          onChange={e=>selectedDay.current=e.target.value.slice(0,10)}/></label>
+        <label>Latest finish (IST)<input type="datetime-local" name="latest" required defaultValue={local(row.latest!)}/></label>
+        <label>Duration (min)<input name="duration" type="number" min="1" required defaultValue={plan.duration}/></label>
+        <label>Travel (min)<input name="travel" type="number" min="30" required defaultValue={plan.travel}/></label>
+      </Command> :
     <Command path={url+'/reserve/'} action={move?'Save move':'Reserve'} values={{version:row.version}}>
       <label>Work starts (IST)<input type="datetime-local" name="start" required min={local(row.desired!)}
         max={local(row.latest!)} defaultValue={local(move?.start??row.desired!)}/></label>
@@ -41,11 +62,23 @@ export function Booking({row,items,move}:{row:Intake,items:Resource[],move?:Assi
           {items.filter(u=>u.kind===kind && (!plan.tool_type||u.code.startsWith(plan.tool_type))).map(u=>
             <option key={u.id} value={u.id} disabled={u.status==='inactive'}>{u.code} · {u.status==='available'?'Free':'Check times'}</option>)}
         </select></label>)}
-    </Command>
+    </Command>}
     <details><summary>Cancel request</summary>
       <Command path={url+'/cancel/'} action="Confirm cancellation" values={{version:row.version}}>
         <label>Reason<input required name="reason" maxLength={255}/></label>
       </Command>
+    </details>
+  </section>
+}
+
+export function Followups(){
+  if(!context.attention.length)return null
+  return <section className="panel assignments">
+    <details>
+      <summary>Recovery and reaping · all days <span className="count">{context.attention.length}</span></summary>
+      {context.attention.map(r=><a className="bottomLink" key={r.id} href={'/board/?day='+r.day+'#followup-'+r.id}>
+        #{r.id} · {r.status} · {shortDate(r.day)}{r.parent && ' · Combine #'+r.parent}
+      </a>)}
     </details>
   </section>
 }

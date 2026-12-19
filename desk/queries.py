@@ -6,8 +6,9 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from .booking import earlier_requests
+from .notices import key as notice_key
 from .bundles import unavailable
-from .models import Request, Resource, Slot, Farmer, Plot, Village
+from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village
 
 
 def midnight(day):
@@ -69,7 +70,22 @@ def dashboard_context(day):
     names = list(day_queue(day).select_related("farmer__village", "plot__village"))
     ranks = {}
     totals = {}
-    for pk, service, subtype in queue().values_list("id", "service", "tool_type"):
+    # Identify disruptions by the notice for this exact queued revision. Older
+    # rain moves and notices from previous reservations do not count.
+    changes = set(Notice.objects.filter(kind="change", request__state="queued")
+                  .values_list("key", flat=True))
+    attention = {}
+    for waiting in queue().only("id", "service", "tool_type", "parent_id", "rate", "desired", "version"):
+        pk, service, subtype = waiting.pk, waiting.service, waiting.tool_type
+        if notice_key(waiting, "change") in changes:
+            status = "Needs reassignment"
+        elif waiting.parent_id:
+            status = "Awaiting rate" if not waiting.rate else "Awaiting slot"
+        else:
+            status = None
+        if status:
+            attention[pk] = {"id": pk, "day": timezone.localdate(waiting.desired),
+                             "status": status, "parent": waiting.parent_id}
         key = (service, subtype)
         totals[key] = totals.get(key, 0) + 1
         ranks[pk] = totals[key]
@@ -98,6 +114,7 @@ def dashboard_context(day):
     overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
                                   end__lte=timezone.now()).order_by("request_id")
     return {
+        "attention": list(attention.values()),
         "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
         "assignments": list(assignments.values()),
         "villages": list(Village.objects.order_by("name").values("id", "name", "district", "factor")),
@@ -105,6 +122,7 @@ def dashboard_context(day):
         "week": {row["day"].isoformat(): row["total"] for row in counts},
         "leads": Request.objects.filter(state="lead").count(),
         "labels": {row.pk: {
+            "followup": attention.get(row.pk),
             "rank": ranks.get(row.pk), "arrival": row.created_at, "duration": row.duration,
             "travel": row.travel, "tool_type": row.tool_type,
             "name": row.farmer.name,
