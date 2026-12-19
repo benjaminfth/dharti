@@ -1,12 +1,14 @@
 from django import forms
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
+from desk.booking import disrupt
 from desk.bundles import unavailable
+from desk.models import Event
 from desk.views import filters, invalid
 from shared.commands import execute
 from shared.errors import Problem
@@ -26,7 +28,6 @@ class FaultForm(FieldForm):
 
 
 def active_jobs(machine):
-    from django.db.models import Q
     return Job.objects.filter(state="running").filter(
         Q(machine=machine) | Q(attachment_id=machine.resource_id)
     )
@@ -36,18 +37,23 @@ def report(*, actor_id, machine_id, token, payload):
     if (not isinstance(payload, dict) or "detail" not in payload
             or any(not isinstance(v, str) or "\x00" in v for v in payload.values())):
         invalid()
+    try:
+        payload["detail"].encode()
+    except UnicodeError:
+        invalid()
     values = FaultForm(payload).validated()
+
+    subject = f"machine:{machine_id}"
 
     def scope(actor):
         machines = Machine.objects.filter(pk=machine_id)
         if require_role(actor, "FMDO") == "F":
-            from django.db.models import Q
             jobs = Job.objects.filter(operator=actor).filter(
                 Q(machine_id=OuterRef("pk")) | Q(attachment_id=OuterRef("resource_id"))
             )
             # Keep the original fault reporter in scope for exact replay.
-            linked = Fault.objects.filter(machine_id=OuterRef("pk"), job__operator=actor)
-            machines = machines.filter(Exists(jobs.filter(state="running")) | Exists(linked))
+            replay = Event.objects.filter(actor=actor, token=token, action="fault", subject=subject)
+            machines = machines.filter(Exists(jobs.filter(state="running")) | Exists(replay))
         return machines.first()
 
     def apply(actor, machine):
@@ -70,10 +76,11 @@ def report(*, actor_id, machine_id, token, payload):
         machine.down = True
         machine.save(update_fields=["down"])
         fault = Fault.objects.create(machine=machine, job=job, detail=values["detail"])
+        disrupt(machine.resource)
         return fault.pk, "open"
 
     return execute(actor_id=actor_id, roles="FMDO", token=token, action="fault",
-                   subject=f"machine:{machine_id}", payload=payload, scope=scope, apply=apply)
+                   subject=subject, payload=payload, scope=scope, apply=apply)
 
 
 def repair(*, actor_id, fault_id, token):
@@ -81,8 +88,6 @@ def repair(*, actor_id, fault_id, token):
         if fault.fixed:
             raise Problem(409, "already_closed", "This fault is already repaired.")
         machine = fault.machine
-        if fault.job_id and fault.job.request.state == "running":
-            raise Problem(409, "dispatch_pending", "Dispatch must resolve the interrupted booking.")
         fault.fixed, fault.mechanic = timezone.now(), actor
         fault.save(update_fields=["fixed", "mechanic"])
         machine.down = False
@@ -135,4 +140,4 @@ def fleet_view(request, *, api=False):
     if api:
         return JsonResponse(context)
     faults = Fault.objects.filter(fixed=None, machine__in=rows[:25]).select_related("machine__resource", "job")
-    return render(request, "field/fleet.html", {**context, "faults": faults, "role": role})
+    return render(request, "field/fleet.html", {**context, "faults": faults, "role": role, "title": "Fleet"})

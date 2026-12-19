@@ -28,6 +28,7 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && <span>{context.leads}</span>}</a>)}
+      <a href="/fleet/"><Tractor/>Fleet</a>
     </nav>
     <Furrows/>
     <div className="profile">
