@@ -34,6 +34,9 @@ export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,n
 type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
 interface Context {
   attention:Followup[]
+  deals:{id:number,name:string,village_id:number,service:string,rate:string}[]
+  deal_by_request:Record<number,number>
+  held:{id:number,version:number,desired:string,service:string}[]
   overruns:number[]
   assignments:Assignment[]
   villages:{id:number,name:string,district:string,factor:string|null}[]

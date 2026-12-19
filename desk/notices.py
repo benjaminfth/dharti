@@ -37,6 +37,10 @@ def enqueue(row, kind, start):
     local = timezone.localtime(start)
     body = (f"{row.farmer.name} जी, आपकी {TITLES[kind]}। {service}, "
             f"{local:%d/%m/%Y %H:%M} IST। दर ₹{row.rate:,.2f} प्रति {unit}। संदर्भ {row.pk}।")
+    if kind == "change" and row.state == "held":
+        body = (f"{row.farmer.name} \u091c\u0940, \u0906\u092a\u0915\u0940 {service} "
+                f"\u092c\u0941\u0915\u093f\u0902\u0917 \u0930\u094b\u0915 \u0926\u0940 \u0917\u0908 \u0939\u0948\u0964 "
+                f"\u0928\u090f \u0938\u092e\u092f \u0915\u0940 \u092a\u0941\u0937\u094d\u091f\u093f \u0905\u0932\u0917 \u0938\u0947 \u0939\u094b\u0917\u0940\u0964 #{row.pk}")
     if kind == "change" and row.state == "queued":
         body = (f"{row.farmer.name} जी, मशीन खराब होने से {service} की "
                 f"{local:%d/%m/%Y %H:%M} IST की बुकिंग प्रभावित हुई है। "
@@ -70,8 +74,8 @@ def claim_notice(actor, token, notice_id):
             raise Problem(409, "already_closed", "Message already handled.")
         row = notice.request
         expected = "cancelled" if notice.kind == "cancel" else "reserved"
-        if notice.kind == "change" and row and row.state == "queued":
-            expected = "queued"
+        if notice.kind == "change" and row and row.state in ("queued", "held"):
+            expected = row.state
         if (not row or row.state != expected or notice.key != key(row, notice.kind)
                 or notice.recipient != row.phone):
             notice.state = "suppressed"
