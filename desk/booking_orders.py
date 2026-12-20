@@ -103,7 +103,7 @@ def active_service_catalogue(farmer=None):
 
     services = []
     for key in SERVICES:
-        if key not in active_behaviors:
+        if key not in SERVICE_CATALOG_META or key not in active_behaviors:
             continue
         # Ensure all required bundle kinds have at least one active resource
         required_kinds = KINDS[key]
