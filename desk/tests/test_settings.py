@@ -401,7 +401,7 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
             request=booking, operator=op_user, machine=machine,
             start=window_start, end=window_start + timedelta(hours=2),
             initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"), acres=Decimal("2"),
-            state="signed",
+            assent=window_start + timedelta(hours=2), photo=b"x", state="signed",
         )
         with transaction.atomic():
             post_work(job)
