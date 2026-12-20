@@ -1,0 +1,45 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <a class="erp-back" href="/fleet/overview/">← Fleet overview</a>
+      <h1>Fuel logs</h1>
+      <p class="erp-sub">Machine-wise fuel purchases and refuelling history</p>
+    </div>
+  </div>
+  <div class="erp-metrics erp-metrics-3">
+    <div class="erp-metric"><span>Total litres</span><strong>{{ total_litres|floatformat:"-2" }} L</strong></div>
+    <div class="erp-metric"><span>Total fuel cost</span><strong>₹{{ total_cost }}</strong></div>
+    <div class="erp-metric"><span>Average / litre</span><strong>₹{{ avg_price }}</strong></div>
+  </div>
+  <div class="erp-card">
+    <form method="get" class="erp-filterbar">
+      <input type="date" name="from" value="{{ from_date }}">
+      <input type="date" name="to" value="{{ to_date }}">
+      <select name="machine">
+        <option value="">All machines</option>
+        {% for m in machines %}<option value="{{ m.pk }}"{% if machine_filter == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.resource.code }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="erp-btn-primary">Filter</button>
+    </form>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Date</th><th>Machine</th><th>Job</th><th>Litres</th><th>Cost</th><th>₹/L</th><th>Recorded by</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for f in fills %}
+        <tr>
+          <td>{{ f.fueled_at|default:f.created_at|date:"j M Y, g:i A" }}</td>
+          <td class="mono"><a class="erp-name" href="/fleet/machines/{{ f.machine_id }}/?tab=fuel">{{ f.machine.resource.code }}</a></td>
+          <td class="mono">{% if f.job_id %}#{{ f.job_id }}{% else %}Non-job{% endif %}</td>
+          <td class="mono">{{ f.litres|floatformat:"-2" }} L</td>
+          <td class="mono">₹{{ f.cost }}</td>
+          <td class="mono">{% if f.unit_price %}₹{{ f.unit_price }}{% else %}—{% endif %}</td>
+          <td>{{ f.recorded_by.username|default:"Operator" }}</td>
+          <td class="erp-muted">{{ f.note|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="8" class="erp-empty-cell">No fuel entries in this period.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

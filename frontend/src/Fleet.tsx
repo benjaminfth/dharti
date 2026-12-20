@@ -134,6 +134,9 @@ export function Fleet({data}:{data:FleetData}){
       <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation" aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
       <div className="heading"><h1>Fleet</h1><div className="metadata">{context.username} ? {context.role==='M'?'Mechanic':context.role==='O'?'Owner':'Dispatcher'}</div></div>
       <div className="actions">
+        <a className="outline" href="/fleet/overview/">Overview</a>
+        <a className="outline" href="/fleet/fuel/">Fuel logs</a>
+        <a className="outline" href="/fleet/inventory/">Inventory</a>
         {context.role==='O' && <a className="outline" href="/settings/#equipment">Equipment settings</a>}
         <button className="icon" aria-label="Refresh fleet" onClick={()=>location.reload()}><RotateCw size={17}/></button>
       </div>

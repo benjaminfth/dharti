@@ -69,8 +69,14 @@ def report(*, actor_id, machine_id, token, payload):
             job.end = timezone.now()
             job.final, job.idle, job.state = final, idle, "interrupted"
             job.save(update_fields=["end", "final", "idle", "state"])
+            prev_meter = job.machine.meter
             job.machine.meter = final
             job.machine.save(update_fields=["meter"])
+            from .fleet_services import record_meter_log
+            record_meter_log(
+                machine=job.machine, previous=prev_meter, new=final,
+                source="fault", actor=actor, job=job, reason=f"Interrupted by fault: {values['detail'][:120]}",
+            )
             from ledger.posting import accrue_wage
             accrue_wage(job)
         elif final is not None or idle is not None:
@@ -78,6 +84,8 @@ def report(*, actor_id, machine_id, token, payload):
         machine.down = True
         machine.save(update_fields=["down"])
         fault = Fault.objects.create(machine=machine, job=job, detail=values["detail"])
+        from .fleet_services import sync_alerts
+        sync_alerts(machine)
         disrupt(machine.resource)
         return fault.pk, "open"
 
@@ -94,6 +102,8 @@ def repair(*, actor_id, fault_id, token):
         fault.save(update_fields=["fixed", "mechanic"])
         machine.down = False
         machine.save(update_fields=["down"])
+        from .fleet_services import sync_alerts
+        sync_alerts(machine)
         return fault.pk, "fixed"
 
     return execute(actor_id=actor_id, roles="MO", token=token, action="repair",

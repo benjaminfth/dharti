@@ -1,0 +1,136 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <h1>Fleet overview</h1>
+      <p class="erp-sub">Live equipment status, maintenance alerts, and spare parts readiness</p>
+    </div>
+    <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/fleet/">Quick actions</a>
+      <a class="erp-btn-outline" href="/fleet/fuel/">Fuel logs</a>
+      <a class="erp-btn-outline" href="/fleet/inventory/">Inventory</a>
+      <a class="erp-btn-outline" href="/equipment/">Equipment tracking</a>
+    </div>
+  </div>
+
+  <div class="erp-metrics erp-metrics-6">
+    <div class="erp-metric"><span>Total machines</span><strong>{{ total_machines }}</strong></div>
+    <div class="erp-metric erp-metric-ok"><span>Available</span><strong>{{ available_count }}</strong></div>
+    <div class="erp-metric"><span>In operation</span><strong>{{ in_operation_count }}</strong></div>
+    <div class="erp-metric erp-metric-warn"><span>Under maintenance</span><strong>{{ maintenance_count }}</strong></div>
+    <div class="erp-metric erp-metric-danger"><span>Down / broken</span><strong>{{ down_count }}</strong></div>
+    <a class="erp-metric erp-metric-link{% if low_stock_parts or out_of_stock_parts %} erp-metric-warn{% endif %}" href="/fleet/inventory/?status=low_stock">
+      <span>Low / out of stock</span><strong>{{ low_stock_parts|length|add:out_of_stock_parts|length }}</strong>
+    </a>
+  </div>
+
+  {% if alerts %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Active maintenance &amp; breakdown alerts</h2>
+      <span class="erp-count">{{ alerts|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr><th>Machine</th><th>Severity</th><th>Alert</th><th>Details</th><th class="col-actions">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+          <tr>
+            <td class="mono"><strong>{{ a.machine.resource.code }}</strong></td>
+            <td>
+              {% if a.severity == "critical" %}
+                <span class="erp-badge danger">Critical · {{ a.kind|capfirst }}</span>
+              {% elif a.severity == "warning" %}
+                <span class="erp-badge warn">Warning · {{ a.kind|capfirst }}</span>
+              {% else %}
+                <span class="erp-badge info">Info · {{ a.kind|capfirst }}</span>
+              {% endif %}
+            </td>
+            <td>{{ a.title }}</td>
+            <td class="erp-muted">{{ a.detail }}</td>
+            <td class="col-actions"><a class="erp-action-link" href="/fleet/machines/{{ a.machine_id }}/?tab=maintenance">Open</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Equipment register</h2>
+      <span class="erp-count">{{ machines|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Engine hours</th>
+            <th>Next service</th>
+            <th>Status</th>
+            <th class="col-actions">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in machines %}
+          <tr>
+            <td class="mono"><strong><a class="erp-name" href="/fleet/machines/{{ m.pk }}/">{{ m.resource.code }}</a></strong></td>
+            <td>{% if m.resource.equipment_type %}{{ m.resource.equipment_type.name }}{% else %}{{ m.resource.kind|capfirst }}{% endif %}</td>
+            <td>{% if m.is_powered %}Powered{% else %}Attachment / Tool{% endif %}</td>
+            <td class="mono">{% if m.is_powered %}{{ m.meter|floatformat:"-2" }} h{% else %}—{% endif %}</td>
+            <td class="mono">{% if m.due is not None %}{{ m.due|floatformat:"-2" }} h{% else %}—{% endif %}</td>
+            <td>
+              {% if m.down %}
+                <span class="erp-badge danger">Down</span>
+              {% else %}
+                <span class="erp-badge active">Active</span>
+              {% endif %}
+            </td>
+            <td class="col-actions"><a class="erp-action-link" href="/fleet/machines/{{ m.pk }}/">View details</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="erp-empty-cell">No machines registered.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if low_stock_parts or out_of_stock_parts %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Parts stock alerts</h2>
+      <a class="erp-action-link" href="/fleet/inventory/">Open inventory</a>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead><tr><th>SKU</th><th>Part</th><th>Available</th><th>Minimum</th><th>Status</th><th class="col-actions">Action</th></tr></thead>
+        <tbody>
+          {% for p in out_of_stock_parts %}
+          <tr>
+            <td class="mono">{{ p.sku }}</td><td>{{ p.label }}</td><td class="mono">{{ p.balance }}</td><td class="mono">{{ p.minimum }}</td>
+            <td><span class="erp-badge danger">Out of stock</span></td>
+            <td class="col-actions"><a class="erp-action-link" href="/fleet/inventory/{{ p.pk }}/">Receive</a></td>
+          </tr>
+          {% endfor %}
+          {% for p in low_stock_parts %}
+          <tr>
+            <td class="mono">{{ p.sku }}</td><td>{{ p.label }}</td><td class="mono">{{ p.balance }}</td><td class="mono">{{ p.minimum }}</td>
+            <td><span class="erp-badge warn">Low stock</span></td>
+            <td class="col-actions"><a class="erp-action-link" href="/fleet/inventory/{{ p.pk }}/">Receive</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
