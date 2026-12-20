@@ -15,7 +15,9 @@ class SettingsTests(DispatchCase):
         for code, name, position in (("tractor", "Tractor", 10), ("rotavator", "Rotavator", 20),
                                      ("tool", "Tool", 60)):
             EquipmentType.objects.get_or_create(code=code, defaults={
-                "name": name, "behavior": code, "position": position})
+                "name": name, "behavior": code, "position": position,
+                "requires_tractor": code == "rotavator", "requires_operator": code != "tool",
+            })
         self.client.force_login(self.owner)
         self.new = {"username": "sample", "name": "Test operator", "code": "OP15",
                     "phone": "", "role": "F", "password": token_urlsafe(18)}
@@ -145,6 +147,61 @@ class SettingsTests(DispatchCase):
         client.force_login(self.owner)
         self.assertEqual(client.post(path, kind, content_type="application/json",
                                      headers={"Idempotency-Key": str(uuid4())}).status_code, 403)
+
+    def test_standalone_tractor_rotavator_drill_bundles(self):
+        from datetime import timedelta
+        from decimal import Decimal
+        EquipmentType.objects.create(code="drill", name="Seed drill", behavior="drill", position=30)
+        self.assertEqual(self.post("/settings/equipment-types/", {
+            "code": "bad-tractor", "name": "Bad", "behavior": "tractor",
+            "position": 5, "requires_tractor": True,
+        }).status_code, 422)
+
+        tractor = EquipmentType.objects.get(code="tractor")
+        rotavator = EquipmentType.objects.get(code="rotavator")
+        drill = EquipmentType.objects.get(code="drill")
+
+        self.assertEqual(self.post(f"/settings/equipment-types/{tractor.pk}/", {
+            "version": tractor.version, "name": "Tractor", "position": 10, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "750.00",
+        }).status_code, 200)
+        self.assertEqual(self.post(f"/settings/equipment-types/{rotavator.pk}/", {
+            "version": rotavator.version, "name": "Rotavator", "position": 20, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "",
+        }).status_code, 200)
+        self.assertEqual(self.post(f"/settings/equipment-types/{drill.pk}/", {
+            "version": drill.version, "name": "Seed drill", "position": 30, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "",
+        }).status_code, 200)
+
+        self.client.force_login(self.staff)
+        board = self.client.get(f"/api/board/?day={self.start.date()}").json()
+        self.assertEqual(board["bundles"]["tractor"], ["tractor"])
+        self.assertEqual(board["bundles"]["rotavator"], ["rotavator"])
+        self.assertEqual(board["bundles"]["drill"], ["drill"])
+
+        tractor_unit = Resource.objects.filter(kind="tractor").first().pk
+        rotavator_unit = Resource.objects.filter(kind="rotavator").first().pk
+        drill_unit = Resource.objects.filter(kind="drill").first().pk
+
+        for offset, (service, unit_id, expected_rate) in enumerate([
+            ("tractor", tractor_unit, Decimal("750.00")),
+            ("rotavator", rotavator_unit, Decimal("1000.00")),
+            ("drill", drill_unit, Decimal("900.00")),
+        ], start=10):
+            lead = self.post("/leads/", {"channel": "call", "phone": self.row.phone}).json()["id"]
+            window_start = self.start + timedelta(days=offset)
+            self.assertEqual(self.post(f"/requests/{lead}/queue/", {
+                "version": 1, "farmer": self.row.farmer_id, "plot": self.row.plot_id,
+                "crop": "soybean", "service": service, "desired": window_start.isoformat(),
+                "latest": (window_start + timedelta(hours=4)).isoformat(),
+                "duration": 60, "travel": 30,
+            }).status_code, 200)
+            self.assertEqual(Request.objects.get(pk=lead).rate, expected_rate)
+            self.assertEqual(self.post(f"/requests/{lead}/reserve/", {
+                "version": 2, "start": window_start.isoformat(), "resources": [unit_id],
+            }).status_code, 200)
+            self.assertEqual(Slot.objects.filter(request_id=lead, released=None).count(), 1)
 
     def test_village_snapshots(self):
         from desk.models import Plot

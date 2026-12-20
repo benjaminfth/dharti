@@ -73,3 +73,71 @@ class DashboardTests(TestCase):
         for path in ("/api/board/", self.api+"&day=1", self.api+"&kind=other",
                      "/api/desk/?page=-1", "/api/desk/?sort=name", "/api/desk/?foo=1"):
             self.assertEqual(self.client.get(path).status_code, 400)
+
+    def test_past_vs_future_and_farmer_requests(self):
+        from desk.queries import dashboard_context
+        village = Village.objects.create(name="Simrol", district="Indore")
+        farmer = Farmer.objects.create(phone="+910000000002", name="Kisan", village=village)
+        yesterday = self.today - timedelta(days=1)
+        past_start = midnight(yesterday) + timedelta(hours=8)
+        past_queued = Request.objects.create(
+            farmer=farmer, channel="call", phone=farmer.phone,
+            service="tool", tool_type="SPR", travel=0,
+            desired=past_start, latest=past_start + timedelta(hours=2),
+            duration=60, state="queued", rate=300,
+        )
+        past_done = Request.objects.create(
+            farmer=farmer, channel="call", phone=farmer.phone,
+            service="tool", tool_type="SPR", travel=0,
+            desired=past_start, latest=past_start + timedelta(hours=2),
+            duration=60, state="done", rate=300,
+        )
+        Slot.objects.create(
+            resource=self.tractor, request=past_done, reason="booking",
+            start=past_start, end=past_start + timedelta(hours=1), released=past_start + timedelta(hours=1),
+        )
+        future_queued = Request.objects.create(
+            farmer=farmer, channel="call", phone=farmer.phone,
+            service="tool", tool_type="SPR", travel=0,
+            desired=self.start + timedelta(hours=6), latest=self.start + timedelta(hours=8),
+            duration=60, state="queued", rate=300,
+        )
+        later_queued = Request.objects.create(
+            farmer=farmer, channel="portal", phone=farmer.phone,
+            service="tool", tool_type="PMP", travel=0,
+            desired=self.start + timedelta(days=2, hours=6),
+            latest=self.start + timedelta(days=2, hours=8),
+            duration=60, state="queued", rate=300,
+        )
+        future_reserved = Request.objects.create(
+            farmer=farmer, channel="call", phone=farmer.phone,
+            service="tool", tool_type="SPR", travel=0,
+            desired=self.start + timedelta(hours=9), latest=self.start + timedelta(hours=12),
+            duration=60, state="reserved", rate=300,
+        )
+        Slot.objects.create(
+            resource=self.tractor, request=future_reserved, reason="booking",
+            start=self.start + timedelta(hours=9), end=self.start + timedelta(hours=10),
+        )
+
+        # Previous date: only assigned/dispatched items, never queued items.
+        self.assertEqual(self.client.get(f"/api/board/?day={yesterday}").json()["queue"], [])
+        past_ctx = dashboard_context(yesterday)
+        self.assertTrue(past_ctx["is_past"])
+        self.assertEqual([item["id"] for item in past_ctx["dispatched"]], [past_done.pk])
+        self.assertEqual(
+            [item["id"] for item in past_ctx["farmer_requests"][str(farmer.pk)]],
+            [past_done.pk],
+        )
+        self.assertNotIn(past_queued.pk, [item["id"] for item in past_ctx["dispatched"]])
+
+        # Future date: queued + dispatched, and per-farmer listing includes all requests.
+        future_board = self.client.get(self.api).json()
+        self.assertEqual([item["id"] for item in future_board["queue"]], [future_queued.pk])
+        future_ctx = dashboard_context(self.day)
+        self.assertFalse(future_ctx["is_past"])
+        self.assertEqual([item["id"] for item in future_ctx["dispatched"]], [future_reserved.pk])
+        self.assertEqual(
+            {item["id"] for item in future_ctx["farmer_requests"][str(farmer.pk)]},
+            {past_queued.pk, past_done.pk, future_queued.pk, later_queued.pk, future_reserved.pk},
+        )

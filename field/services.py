@@ -118,14 +118,11 @@ def start_visit(*, actor_id, request_id, token, payload, begin):
 
 
 def visit_resources(booking, slots, actor):
-    paired = booking.service in {"rotavator", "drill"}
-    primary = "tractor" if paired else booking.service
-    expected = {"operator", primary}
-    if paired:
-        expected.add(booking.service)
-
+    from desk.bundles import bundle_for
+    expected = set(bundle_for(booking.service) or ())
     by_kind = {slot.resource.kind: slot for slot in slots}
-    if (booking.service not in {"rotavator", "drill", "combine", "reaper"}
+    primary = next((kind for kind in ("tractor", "combine", "reaper") if kind in expected), None)
+    if (not primary or "operator" not in expected
             or set(by_kind) != expected or len(slots) != len(expected)
             or any(not slot.resource.active for slot in slots)):
         raise Problem(409, "slot_taken", "The assigned bundle is unavailable.")
@@ -138,5 +135,6 @@ def visit_resources(booking, slots, actor):
     machine = machines.filter(resource_id=by_kind[primary].resource_id).first()
     if operator.resource.operator_id != actor.pk or machine is None or machines.filter(down=True).exists():
         raise Problem(409, "slot_taken", "The assigned bundle is unavailable.")
-    attachment_id = by_kind[booking.service].resource_id if paired else None
+    attachment = next((kind for kind in ("rotavator", "drill") if kind in expected), None)
+    attachment_id = by_kind[attachment].resource_id if attachment else None
     return machine, attachment_id, operator

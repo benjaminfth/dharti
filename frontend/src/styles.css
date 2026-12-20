@@ -296,3 +296,32 @@ header{padding-block:16px;border-bottom:1px solid var(--line)}h1{font-size:24px;
 .primary,.outline,.date,.search,select{border-radius:6px;min-height:38px;box-shadow:none}.primary{background:#16a34a;border-color:#16a34a}.panelHeading{padding:16px}.filters{padding:0 16px 12px}.search{background:#fafafa;border-color:#eaeaea}.search input{height:36px}.actions>*{border-radius:6px;box-shadow:none}
 table{font-size:13px}th,td{border-color:#eaeaea;padding-top:8px;padding-bottom:8px}th{background:#fafafa;font-size:12px;color:#737373}.icon{border-radius:6px}input::placeholder{color:#a3a3a3}
 @media(max-width:700px){button,a{min-height:44px}.shell{grid-template-columns:minmax(0,1fr)}}
+
+/* Farmer queue grouping and form view */
+.serviceList,.rowBadges{display:flex;flex-wrap:wrap;gap:4px 8px}
+.rowBadges{margin-top:4px}
+.statePill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:12px;font-size:.75rem;font-weight:600;background:#f1f4f5;color:var(--muted)}
+.statePill.queued{background:#fff1d3;color:#824500}
+.statePill.reserved,.statePill.running,.statePill.out{background:#e6f2ed;color:#155c43}
+.statePill.done{background:#eaf1ff;color:#426392}
+.statePill.held{background:#fef2f2;color:#a12323}
+.overrunBanner{padding:12px 22px;margin:0;border-bottom:1px solid var(--line);background:#fef2f2;font-weight:600}
+.earlierCheck{margin-bottom:12px}
+.earlierCheck summary{color:var(--green);cursor:pointer;font-size:.875rem;font-weight:600;padding:6px 0}
+.openDayLink{min-height:0;font-size:.8125rem;font-weight:600;margin-left:auto}
+.farmerFormHeader{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.backBtn{flex:none}
+.farmerIdentity{min-width:0;flex:1}
+.farmerContacts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;color:var(--muted);font-size:.875rem;margin-top:2px}
+.farmerContacts a{min-height:0;font-weight:600}
+.farmerContacts a:hover{text-decoration:underline}
+.requestTabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;background:#fafafa;border-bottom:1px solid var(--line)}
+.requestTab{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 12px;min-height:38px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:.8125rem;text-align:left}
+.requestTab:hover{background:#f0f6f3;border-color:var(--green)}
+.requestTab.active{background:#edf6ec;border-color:var(--green);font-weight:600}
+.requestTab .service svg{width:24px;height:24px;padding:4px}
+.farmerFormMeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 22px;border-bottom:1px solid var(--line);background:#fcfdfc;font-size:.875rem}
+.farmerFormBody{padding:16px 22px 22px}
+@media(max-width:680px){
+  .farmerFormHeader,.requestTabs,.farmerFormMeta,.farmerFormBody{padding-inline:14px}
+}

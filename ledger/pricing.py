@@ -6,10 +6,11 @@ from shared.errors import Problem
 PAISE = Decimal("0.01")
 MAX_INR = Decimal("100000000000000")
 AREA_SERVICES = {"drill", "combine", "reaper"}
+HOUR_SERVICES = {"tractor", "rotavator"}
 
 
 def work_quote(*, initial, final, idle, acres, service, rate):
-    if service == "rotavator":
+    if service in HOUR_SERVICES:
         quantity, unit = final - initial - idle, "hour"
     elif service in AREA_SERVICES:
         quantity, unit = acres, "acre"

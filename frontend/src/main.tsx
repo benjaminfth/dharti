@@ -5,7 +5,7 @@ import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
-import {FreeTimes,Reservations,Followups,GroupAndWeather} from './Booking'
+import {FreeTimes,Followups,GroupAndWeather} from './Booking'
 import {Settings as SettingsIcon} from 'lucide-react'
 import {Settings} from './Settings'
 import {Brand,Furrows} from './Brand'
@@ -123,12 +123,15 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
 }
 
 function Overview({data}:{data:Schedule}){
+  const services=data.equipment_types.filter(t=>t.active && t.bookable)
   return <section className="panel">
     <div className="panelHeading"><h2>Requests by service</h2><span>{data.queue.length} queued</span></div>
-    {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>{
+    {(services.length ? services.map(t=>({key:t.code,title:t.name,behavior:t.behavior}))
+      : Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>({key,title,behavior:key}))
+    ).map(({key,title,behavior})=>{
       const count=data.queue.filter(r=>r.service===key).length
-      const Icon=icons[key]
-      return <div key={key} className="demand"><span className={'service '+key}><Icon size={17}/>{title}</span>
+      const Icon=icons[behavior]??Tractor
+      return <div key={key} className="demand"><span className={'service '+behavior}><Icon size={17}/>{title}</span>
         <progress max={data.queue.length || 1} value={count} aria-label={title}/><strong>{count}</strong></div>
     })}
     <a className="bottomLink" href={board}>Open dispatch board <ArrowRight size={16}/></a>
@@ -141,7 +144,7 @@ function Board({page}:{page:string}){
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Reservations data={data}/><Queue data={data}/></div>}
+      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data}/></div>}
       <Availability data={data} all={page==='resources'}/>
     </div>:<Feedback error={error} retry={retry}/>}
   </>

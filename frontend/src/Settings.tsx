@@ -10,7 +10,7 @@ type Role=keyof typeof roles
 type Employee={id:number,username:string,name:string,code:string,phone:string,role:Role,
   active:boolean,temporary:boolean,version:number}
 type Snapshot={audit?:{id:number,time:string,actor:string,action:string,subject:string,status:string}[],more?:boolean;
-  business?:{name:string,phone:string,version:number,rotavator:string,drill:string,combine:string,tool:string};
+  business?:{name:string,phone:string,version:number,tractor:string,rotavator:string,drill:string,combine:string,tool:string};
   villages?:{id:number,name:string,district:string,factor:string,version:number}[];
   resources?:{id:number,code:string,equipment_type:string,active:boolean,version:number}[];
   equipment_types?:EquipmentType[];
@@ -120,31 +120,73 @@ function TypeFields({row}:{row?:EquipmentType}){
   </>
 }
 
+function bundleSummary(row:Pick<EquipmentType,'behavior'|'bookable'|'requires_tractor'|'requires_operator'>){
+  if(!row.bookable)return 'Component only'
+  const parts:string[]=[]
+  if(row.requires_tractor && (row.behavior==='rotavator'||row.behavior==='drill')) parts.push('Tractor')
+  parts.push(row.behavior==='drill'?'Seed drill':row.behavior[0].toUpperCase()+row.behavior.slice(1))
+  if(row.requires_operator) parts.push('Operator')
+  return parts.length===1 ? `${parts[0]} only` : parts.join(' + ')
+}
+
 function EquipmentTypes({types}:{types:EquipmentType[]}){
+  const [behavior,setBehavior]=useState('')
+  const canPair=behavior==='rotavator'||behavior==='drill'
   return <>
     <section className="panel"><div className="panelHeading"><h2>Add equipment type</h2></div>
-      <p>Choose a scheduling behavior that matches the equipment. The internal code and behavior are fixed once saved.</p>
-      <Command path="/settings/equipment-types/" action="Add equipment type">
-        <label>Internal code<input name="code" required maxLength={32} pattern="[a-z][a-z0-9_\-]{0,31}"/></label>
+      <p>Choose a scheduling behavior and configure which resources dispatch must assign together (for example: Tractor only, Rotavator only, or Tractor + Rotavator + Operator). The internal code and behavior are fixed once saved.</p>
+      <Command path="/settings/equipment-types/" action="Add equipment type" emptyFields={['phone','factor','rate']}>
+        <label>Internal code<input name="code" required maxLength={32} pattern="[a-z][a-z0-9_\-]{0,31}"
+          placeholder="e.g. heavy_rotavator" aria-describedby="equipment-type-code-help"/>
+          <small id="equipment-type-code-help">1–32 characters. Start with a lowercase letter; then use lowercase letters, digits, underscores (_) or hyphens (-). For example: heavy_rotavator. The code must be unique; operator is reserved. It cannot be changed after saving.</small></label>
         <TypeFields/>
-        <label>Scheduling behavior<select name="behavior" required defaultValue="">
+        <label>Scheduling behavior<select name="behavior" required value={behavior} onChange={e=>setBehavior(e.target.value)}>
           <option value="" disabled>Choose a behavior</option>
           {Object.entries(behaviors).map(([code,description])=><option key={code} value={code}>{description}</option>)}
         </select></label>
+        <label>Available in dispatch<select name="bookable" defaultValue="true">
+          <option value="true">Yes · Dispatcher can choose</option>
+          <option value="false">No · Component only</option>
+        </select></label>
+        {canPair ? <label>Requires tractor<select name="requires_tractor" defaultValue="true">
+          <option value="true">Yes · Pair with tractor</option>
+          <option value="false">No · Standalone</option>
+        </select></label> : <input type="hidden" name="requires_tractor" value="false"/>}
+        <label key={behavior}>Requires operator<select name="requires_operator" defaultValue={behavior==='tool'?'false':'true'}>
+          <option value="true">Yes · Assign operator</option>
+          <option value="false">No · Without operator</option>
+        </select></label>
+        <label>Default rate (₹, optional)<input name="rate" inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" placeholder="Use business rate"/></label>
       </Command>
     </section>
     <section className="panel"><div className="panelHeading"><h2>Equipment types</h2></div>
-      <p>Lower display orders appear first. Finish current work and move or cancel future bookings before deactivating a type.</p>
-      {types.map(row=><details className="simple" key={row.id}>
-        <summary>{row.name} · {row.code}<span className={row.active?'good':'off'}>{row.active?'Active':'Inactive'}</span><ChevronDown size={16}/></summary>
-        <Command path={'/settings/equipment-types/'+row.id+'/'} values={{version:row.version}} action="Save equipment type">
-          <small>{behaviors[row.behavior]}</small>
-          <TypeFields row={row}/>
-          <label>Status<select name="active" defaultValue={String(row.active)}>
-            <option value="true">Active</option><option value="false">Inactive</option>
-          </select></label>
-        </Command>
-      </details>)}
+      <p>Lower display orders appear first. Configure standalone or bundled dispatch rules for each type. Finish current work and move or cancel future bookings before deactivating a type.</p>
+      {types.map(row=>{
+        const pairable=row.behavior==='rotavator'||row.behavior==='drill'
+        return <details className="simple" key={row.id}>
+          <summary>{row.name} · {row.code}<small>{bundleSummary(row)}{row.rate ? ` · ₹${row.rate}` : ''}</small><span className={row.active?'good':'off'}>{row.active?'Active':'Inactive'}</span><ChevronDown size={16}/></summary>
+          <Command path={'/settings/equipment-types/'+row.id+'/'} values={{version:row.version}} action="Save equipment type" emptyFields={['phone','factor','rate']}>
+            <small>{behaviors[row.behavior]} · Bundle: {bundleSummary(row)}</small>
+            <TypeFields row={row}/>
+            <label>Status<select name="active" defaultValue={String(row.active)}>
+              <option value="true">Active</option><option value="false">Inactive</option>
+            </select></label>
+            <label>Available in dispatch<select name="bookable" defaultValue={String(row.bookable)}>
+              <option value="true">Yes · Dispatcher can choose</option>
+              <option value="false">No · Component only</option>
+            </select></label>
+            {pairable ? <label>Requires tractor<select name="requires_tractor" defaultValue={String(row.requires_tractor)}>
+              <option value="true">Yes · Pair with tractor</option>
+              <option value="false">No · Standalone</option>
+            </select></label> : <input type="hidden" name="requires_tractor" value="false"/>}
+            <label>Requires operator<select name="requires_operator" defaultValue={String(row.requires_operator)}>
+              <option value="true">Yes · Assign operator</option>
+              <option value="false">No · Without operator</option>
+            </select></label>
+            <label>Default rate (₹, optional)<input name="rate" inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" defaultValue={row.rate} placeholder="Use business rate"/></label>
+          </Command>
+        </details>
+      })}
     </section>
   </>
 }
@@ -195,14 +237,15 @@ function Villages({rows}:{rows:NonNullable<Snapshot['villages']>}){
 }
 
 function Business({info}:{info:NonNullable<Snapshot['business']>}){
-  const rate=(key:'rotavator'|'drill'|'combine'|'tool',text:string)=>
+  const rate=(key:'tractor'|'rotavator'|'drill'|'combine'|'tool',text:string)=>
     <label>{text}<input name={key} required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" defaultValue={info[key]}/></label>
   return <section className="panel">
     <div className="panelHeading"><h2>{info.name}</h2></div>
-    <p>New requests use these rates when they enter the queue. Existing requests keep their agreed prices. Set reaper rates individually.</p>
+    <p>New requests use these rates when they enter the queue (unless an equipment type sets its own rate). Existing requests keep their agreed prices. Set reaper rates individually.</p>
     <Command path="/settings/business/" values={{version:info.version}} action="Save business settings">
       <label>Business name<input name="name" maxLength={150} required defaultValue={info.name}/></label>
       <label>Contact phone<input name="phone" type="tel" placeholder="+91 and 10 digits" defaultValue={info.phone}/></label>
+      {rate('tractor','Tractor · ₹/hour')}
       {rate('rotavator','Rotavator · ₹/hour')}{rate('drill','Seed drill · ₹/acre')}
       {rate('combine','Combine · ₹/acre')}{rate('tool','Tool · ₹/day')}
     </Command>

@@ -9,18 +9,52 @@ from shared.errors import Problem
 from shared.permissions import require_role
 from .models import EquipmentType, Resource, Slot
 
-KINDS = {
+DEFAULT_BUNDLES = {
+    "tractor": ("tractor",),
     "rotavator": ("tractor", "rotavator", "operator"),
     "drill": ("tractor", "drill", "operator"),
     "combine": ("combine", "operator"),
     "reaper": ("reaper", "operator"),
     "tool": ("tool",),
 }
+KINDS = DEFAULT_BUNDLES
+
+
+def bundle_roles(et):
+    roles = []
+    if et.requires_tractor and et.behavior in ("rotavator", "drill"):
+        roles.append("tractor")
+    roles.append(et.behavior)
+    if et.requires_operator:
+        roles.append("operator")
+    return tuple(roles)
+
+
+def bundle_for(service):
+    et = EquipmentType.objects.filter(code=service).first()
+    if et is not None:
+        return bundle_roles(et)
+    return DEFAULT_BUNDLES.get(service)
+
+
+def bundles_map(extra_services=()):
+    types = list(EquipmentType.objects.order_by("position", "code"))
+    if not types:
+        return dict(DEFAULT_BUNDLES)
+    result = {et.code: bundle_roles(et) for et in types if et.active and et.bookable}
+    for service in extra_services:
+        if service and service not in result:
+            roles = bundle_for(service)
+            if roles:
+                result[service] = roles
+    return result
 
 
 def interval(row, start):
+    et = EquipmentType.objects.filter(code=row.service).first()
+    behavior = et.behavior if et else row.service
     if (timezone.is_naive(start) or not row.duration or row.duration < 1
-            or row.travel is None or (row.travel != 0 if row.service == "tool" else row.travel < 30)):
+            or row.travel is None or (row.travel != 0 if behavior == "tool" else row.travel < 30)):
         raise Problem(422, "invalid_measurement", "Check duration and inbound travel.")
     try:
         left = start - timedelta(minutes=row.travel)
@@ -59,9 +93,20 @@ def validate(row, start, ids):
         raise Problem(422, "invalid_measurement", "Confirm a rate before booking.")
     left, right = interval(row, start)
     units = list(Resource.objects.filter(pk__in=ids).select_related("operator"))
-    kinds = KINDS[row.service]
+    et = EquipmentType.objects.filter(code=row.service).first()
+    kinds = bundle_roles(et) if et else DEFAULT_BUNDLES.get(row.service)
+    if not kinds:
+        raise Problem(422, "invalid_measurement", "Service unavailable.")
+    behavior = et.behavior if et else row.service
+    custom_type_mismatch = (
+        et is not None and et.code != et.behavior
+        and not any(u.kind == et.behavior and u.type_code == et.code for u in units)
+    )
+    tool_mismatch = behavior == "tool" and row.tool_type and not any(
+        u.kind == "tool" and u.code.startswith(row.tool_type) for u in units
+    )
     if (len(ids) != len(units) or len(ids) != len(kinds) or {u.kind for u in units} != set(kinds)
-            or (row.service == "tool" and not units[0].code.startswith(row.tool_type))):
+            or custom_type_mismatch or tool_mismatch):
         raise Problem(422, "invalid_measurement", "Choose the exact resource bundle.")
     for unit in units:
         if unit.operator_id:
