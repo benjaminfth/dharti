@@ -141,3 +141,31 @@ class DashboardTests(TestCase):
             {item["id"] for item in future_ctx["farmer_requests"][str(farmer.pk)]},
             {past_queued.pk, past_done.pk, future_queued.pk, later_queued.pk, future_reserved.pk},
         )
+
+    def test_owner_overview_summary_and_scope(self):
+        from decimal import Decimal
+        from ledger.models import Charge
+        village = Village.objects.create(name="Simrol", district="Indore")
+        farmer = Farmer.objects.create(phone="+910000000003", name="OwnerTest", village=village)
+        req = Request.objects.create(
+            farmer=farmer, channel="call", phone=farmer.phone,
+            service="tool", tool_type="SPR", travel=0,
+            desired=self.start + timedelta(hours=6), latest=self.start + timedelta(hours=8),
+            duration=60, state="queued", rate=300,
+        )
+        Charge.objects.create(
+            request=req, village=village, kind="tool_base",
+            quantity=Decimal("1"), rate=Decimal("300.00"), amount=Decimal("300.00"), unit="day",
+        )
+        self.assertNotIn("owner_summary", self.client.get("/board/").context["dashboard"])
+
+        self.actor.groups.set([Group.objects.create(name="O")])
+        resp = self.client.get(f"/owner/?day={self.day}")
+        self.assertEqual(resp.status_code, 200)
+        summary = resp.context["dashboard"]["owner_summary"]
+        self.assertEqual(summary["day_stats"]["queued"], 1)
+        self.assertEqual(len(summary["week_series"]), 7)
+        self.assertEqual(summary["finances"]["billed_7d"], "300.00")
+        self.assertEqual(summary["finances"]["total_outstanding"], "300.00")
+        self.assertEqual(summary["finances"]["village_dues"], [{"name": "Simrol", "due": "300.00"}])
+        self.assertEqual(summary["top_villages"], [{"name": "Simrol", "count": 1}])

@@ -1,7 +1,8 @@
 """Read-only dispatch projections. Call only after checking D/O access."""
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
-from django.db.models import Count, Max, Q
+from django.db.models import Count, F, Max, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -9,7 +10,10 @@ from .booking import earlier_requests
 from .catalog import equipment_types
 from .notices import key as notice_key
 from .bundles import bundles_map, unavailable
-from .models import Notice, Request, Resource, Slot, Farmer, Plot, Village, EquipmentType, Deal
+from .models import (
+    CompletionConfirmation, Deal, EquipmentCustody, EquipmentType, Farmer,
+    FarmerIssue, FarmerRegistration, Notice, Plot, Request, Resource, Slot, Village,
+)
 
 
 def midnight(day):
@@ -297,4 +301,111 @@ def inbox(filters, page, sort):
         "plots": [{"id": p.pk, "farmer": p.farmer_id, "village": p.village_id,
                    "label": p.label, "acres": str(p.acres)} for p in plots.values()],
         "page": page, "has_more": len(rows) > 25 or len(directory) > 25,
+    }
+
+
+def owner_summary(day):
+    """Owner-only operational, fleet, and financial overview."""
+    from field.models import Job, Loan, Machine
+    from ledger.models import Charge, Receipt, Wage
+
+    zero = Decimal("0.00")
+    today = timezone.localdate()
+    monday = day - timedelta(days=day.weekday())
+    week_days = [monday + timedelta(days=i) for i in range(7)]
+
+    queued_counts = dict(
+        queue().filter(
+            desired__gte=midnight(max(monday, today)),
+            desired__lt=midnight(monday + timedelta(days=7)),
+        ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).values_list("day", "total")
+    )
+
+    week_series = []
+    for d in week_days:
+        day_slots = slots_for_requests(day=d)
+        dispatched_count = sum(1 for row, _ in day_slots.values() if row.state in ("reserved", "running", "out"))
+        done_count = sum(1 for row, _ in day_slots.values() if row.state == "done")
+        week_series.append({
+            "day": d.isoformat(),
+            "queued": queued_counts.get(d, 0),
+            "dispatched": dispatched_count,
+            "done": done_count,
+        })
+
+    selected_stats = next((item for item in week_series if item["day"] == day.isoformat()),
+                          {"day": day.isoformat(), "queued": 0, "dispatched": 0, "done": 0})
+
+    village_counts = {}
+    for row in Request.objects.filter(
+        state__in=("queued", "reserved", "running", "out", "done"),
+        desired__gte=midnight(monday),
+        desired__lt=midnight(monday + timedelta(days=7)),
+    ).values("plot__village__name", "farmer__village__name").annotate(total=Count("pk")):
+        vname = row["plot__village__name"] or row["farmer__village__name"]
+        if vname:
+            village_counts[vname] = village_counts.get(vname, 0) + row["total"]
+    top_villages = [
+        {"name": name, "count": count}
+        for name, count in sorted(village_counts.items(), key=lambda pair: (-pair[1], pair[0]))[:5]
+    ]
+
+    billed_today = Charge.objects.filter(
+        created_at__gte=midnight(today), created_at__lt=midnight(today + timedelta(days=1))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    collected_today = Receipt.objects.filter(
+        created_at__gte=midnight(today), created_at__lt=midnight(today + timedelta(days=1))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    billed_7d = Charge.objects.filter(
+        created_at__gte=midnight(today - timedelta(days=6))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    collected_7d = Receipt.objects.filter(
+        created_at__gte=midnight(today - timedelta(days=6))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+
+    total_billed = Charge.objects.aggregate(total=Sum("amount"))["total"] or zero
+    total_paid = Receipt.objects.aggregate(total=Sum("amount"))["total"] or zero
+    total_outstanding = max(zero, total_billed - total_paid)
+
+    billed_by_village = dict(
+        Charge.objects.values("village__name").annotate(total=Sum("amount")).values_list("village__name", "total")
+    )
+    paid_by_village = dict(
+        Receipt.objects.values("charge__village__name").annotate(total=Sum("amount")).values_list("charge__village__name", "total")
+    )
+    village_dues = []
+    for vname, btotal in billed_by_village.items():
+        due = (btotal or zero) - (paid_by_village.get(vname) or zero)
+        if due > zero and vname:
+            village_dues.append({"name": vname, "due": due})
+    village_dues.sort(key=lambda item: (-item["due"], item["name"]))
+    village_dues = [{"name": item["name"], "due": f"{item['due']:.2f}"} for item in village_dues[:5]]
+
+    wage_agg = Wage.objects.filter(paid__isnull=True).aggregate(count=Count("pk"), total=Sum("amount"))
+
+    return {
+        "day_stats": selected_stats,
+        "week_series": week_series,
+        "top_villages": top_villages,
+        "finances": {
+            "billed_today": f"{billed_today:.2f}",
+            "collected_today": f"{collected_today:.2f}",
+            "billed_7d": f"{billed_7d:.2f}",
+            "collected_7d": f"{collected_7d:.2f}",
+            "total_outstanding": f"{total_outstanding:.2f}",
+            "unpaid_wages_count": wage_agg["count"] or 0,
+            "unpaid_wages_total": f"{(wage_agg['total'] or zero):.2f}",
+            "village_dues": village_dues,
+        },
+        "operations": {
+            "running_jobs": Job.objects.filter(state="running").count(),
+            "machines_down": Machine.objects.filter(down=True).count(),
+            "service_due": Machine.objects.filter(due__isnull=False, meter__gte=F("due")).count(),
+            "open_custody": EquipmentCustody.objects.filter(returned_at__isnull=True).count(),
+            "open_tool_loans": Loan.objects.filter(returned__isnull=True).count(),
+            "pending_completions": CompletionConfirmation.objects.filter(status="pending_confirmation").count(),
+            "pending_registrations": FarmerRegistration.objects.filter(state__in=("pending", "review")).count(),
+            "open_issues": FarmerIssue.objects.filter(resolved__isnull=True).count(),
+            "attention_notices": Notice.objects.filter(state__in=("pending", "failed", "uncertain")).count(),
+        },
     }
