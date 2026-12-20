@@ -18,6 +18,7 @@ urlpatterns = [
     path("farmer/plots/<int:id>/edit/", portal.edit_plot),
     path("farmer/bookings/", portal.bookings),
     path("farmer/bookings/new/", portal.new_booking),
+    path("farmer/bookings/batch/", portal.batch_booking),
     path("farmer/bookings/<int:id>/", portal.bookings),
     path("farmer/jobs/", portal.jobs),
     path("farmer/tools/", portal.tools),

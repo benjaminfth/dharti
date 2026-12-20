@@ -165,6 +165,7 @@ class Deal(Record):
 
 
 class Request(Record):
+    booking_reference = models.UUIDField(null=True, blank=True, db_index=True)
     phone = models.CharField(max_length=255)
     channel = models.CharField(max_length=255)
     note = models.TextField(default="")

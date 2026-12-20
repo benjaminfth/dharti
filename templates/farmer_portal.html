@@ -4,7 +4,33 @@
 {% block panel %}
 <h1>{% portal_text title %}</h1>
 {% if section == "equipment" %}
-<div class="grid">{% for s in services %}<article class="card"><h2>{% portal_text s.name %}</h2><p>{% if s.rate %}₹{{ s.rate }} {% portal_text "per" %} {% portal_text s.unit %}{% else %}{% portal_text "Rate agreed with dispatch" %}{% endif %}</p><p>{% portal_text "Schedule confirmed by dispatch after review." %}</p><a href="/farmer/bookings/new/?service={{ s.key }}">{% portal_text "Request equipment →" %}</a></article>{% endfor %}</div>
+<form action="/farmer/bookings/batch/" method="get" id="equipment-selection">
+<div class="grid">{% for s in services %}<label class="card equipment-card"><input type="checkbox" name="service" value="{{ s.key }}" data-rate="{{ s.rate|default:0 }}" data-unit="{{ s.unit }}"><strong>{% portal_text s.name %}</strong><span>₹{{ s.rate }} / {% portal_text s.unit %}</span><small>{{ s.availability }}</small></label>{% endfor %}</div>
+<div class="toolbar"><span><strong id="selected-count">0</strong> selected</span><span id="selection-summary"></span><button type="reset" class="secondary">Clear selection</button><button type="submit">Continue</button></div></form>
+<script>document.querySelector('#equipment-selection').addEventListener('change',updateSelection);
+document.querySelector('#equipment-selection').addEventListener('reset',()=>setTimeout(updateSelection));
+function updateSelection(){const chosen=[...document.querySelectorAll('.equipment-card input:checked')];
+document.querySelector('#selected-count').textContent=chosen.length;
+document.querySelector('#selection-summary').textContent=chosen.map(item=>item.parentElement.querySelector('strong').textContent).join(', ');
+document.querySelectorAll('.equipment-card').forEach(card=>card.classList.toggle('selected',card.querySelector('input').checked));}
+document.querySelector('#equipment-selection').addEventListener('submit',event=>{if(!document.querySelector('.equipment-card input:checked')){event.preventDefault();alert('Choose equipment first.')}});</script>
+{% elif section == "batch" %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" id="batch-form">{% csrf_token %}<input type="hidden" name="token" value="{{ batch_token }}">
+{% for key, form in forms %}<fieldset class="card"><legend>{% portal_text key %}</legend><input type="hidden" name="service" value="{{ key }}">{{ form.as_p }}<p>Estimated charge <strong class="estimate">—</strong></p><button type="button" class="secondary remove-item">Remove item</button></fieldset>{% endfor %}
+<div class="toolbar"><strong id="batch-total">Estimated total ₹0.00</strong><button type="submit">Submit requests</button></div></form>
+<script>const batch=document.querySelector('#batch-form');
+batch.addEventListener('click',event=>{if(event.target.matches('.remove-item')){event.target.closest('fieldset').remove();if(!batch.querySelector('fieldset'))location.href='/farmer/equipment/';calculate();}});
+batch.addEventListener('input',calculate);
+function calculate(){let total=0;batch.querySelectorAll('fieldset').forEach(field=>{
+const service=field.querySelector('input[name="service"]').value;
+const rate=Number({rotavator:{{ office.rotavator }},drill:{{ office.drill }},combine:{{ office.combine }},tool:{{ office.tool }}}[service]||0);
+const minutes=Number(field.querySelector('[name$="-duration"]').value||0);
+const plot=field.querySelector('[name$="-plot"]');const area=Number(plot?.selectedOptions[0]?.text.match(/[\d.]+(?= ac)/)?.[0]||0);
+const quantity=service==='tool'?Math.ceil(minutes/1440):service==='rotavator'?minutes/60:area;
+const estimate=rate*quantity;total+=estimate;field.querySelector('.estimate').textContent=rate?'₹'+estimate.toFixed(2):'Rate confirmed by dispatch';
+});document.querySelector('#batch-total').textContent='Estimated total ₹'+total.toFixed(2);}
+calculate();batch.addEventListener('submit',event=>{if(!batch.querySelector('fieldset'))event.preventDefault();});</script>
 {% elif section == "plots" %}
 <a href="/farmer/plots/new/">{% portal_text "+ Add field" %}</a>
 <div class="grid">{% for p in plots %}<article class="card"><h2>{{ p.label }}</h2><p>{{ p.village.name }}, {{ p.village.district }}</p><p>{{ p.original|floatformat:"-6" }} {% portal_text p.unit %} · {{ p.acres|floatformat:"-6" }} {% portal_text "acres" %}</p><a href="/farmer/plots/{{ p.pk }}/edit/">{% portal_text "Edit field" %}</a></article>{% empty %}<p>{% portal_text "No saved fields. Add a field to book equipment." %}</p>{% endfor %}</div>
@@ -26,10 +52,17 @@
 <div class="table-scroll"><table><thead><tr><th>{% portal_text "Bill" %}</th><th>{% portal_text "Service / date" %}</th><th>{% portal_text "Quantity" %}</th><th>{% portal_text "Rate" %}</th><th>{% portal_text "Amount" %}</th><th>{% portal_text "Paid" %}</th><th>{% portal_text "Outstanding" %}</th></tr></thead><tbody>{% for c in charges %}<tr><td>#{{ c.pk }}</td><td>{% portal_text c.job.request.service|capfirst %}<br>{{ c.created_at|date:"j M Y" }}</td><td>{{ c.quantity|floatformat:"-6" }} {% portal_text c.display_unit %}</td><td>₹{{ c.rate }}</td><td>₹{{ c.amount }}</td><td>₹{{ c.paid|floatformat:2 }}</td><td>₹{{ c.due|floatformat:2 }}{% if c.due > 0 %}<br><a href="/farmer/bills/{{ c.pk }}/pay/">{% portal_text "Pay (Test)" %}</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="7">{% portal_text "No charges yet." %}</td></tr>{% endfor %}</tbody></table></div>
 <h2>{% portal_text "Payment history" %}</h2>{% for r in receipts %}<p>{% portal_text "Receipt" %} #{{ r.pk }} · {% portal_text "Bill" %} #{{ r.charge_id }} · ₹{{ r.amount }} · {% portal_text r.method %} · {{ r.created_at|date:"j M Y" }}</p>{% empty %}<p>{% portal_text "No payments recorded." %}</p>{% endfor %}
 {% elif section == "profile" %}
-<p>{{ farmer.name }} · {{ farmer.phone }}</p><p>{{ farmer.village.name }}, {{ farmer.village.district }}</p><p>{{ farmer.address }}</p><a href="/farmer/password/">{% portal_text "Change password" %}</a>
-<form method="post" class="portal-form">{% csrf_token %}<input type="hidden" name="token" value="{{ profile_token }}"><label>{% portal_text "Preferred language" %}<select name="language"><option value="en"{% if farmer.language == 'en' %} selected{% endif %}>English</option><option value="hi"{% if farmer.language == 'hi' %} selected{% endif %}>हिन्दी</option></select></label><button>{% portal_text "Save language" %}</button></form>
+<section class="card"><h2>Personal information</h2><dl><dt>Name</dt><dd>{{ farmer.name }}</dd><dt>Phone</dt><dd>{{ farmer.phone }}</dd><dt>Village</dt><dd>{{ farmer.village.name }}, {{ farmer.village.district }}</dd><dt>Address</dt><dd>{{ farmer.address }}</dd></dl></section>
+<section class="card"><h2>Language preferences</h2><form method="post" id="language-form" class="toolbar">{% csrf_token %}<input type="hidden" name="token" value="{{ profile_token }}"><label>{% portal_text "Preferred language" %}<select name="language"><option value="en"{% if farmer.language == 'en' %} selected{% endif %}>English</option><option value="hi"{% if farmer.language == 'hi' %} selected{% endif %}>हिन्दी</option></select></label><span id="language-feedback" role="status"></span></form></section>
+<section class="card"><h2>Account security</h2><a href="/farmer/password/">{% portal_text "Change password" %}</a></section>
+<section class="card"><h2>Help and support</h2><a href="/farmer/help/">{% portal_text "Help" %}</a></section>
+<script>document.querySelector('#language-form select').addEventListener('change',async event=>{
+const form=event.target.form,feedback=document.querySelector('#language-feedback'),previous=event.target.dataset.previous||'{{ farmer.language }}';
+feedback.textContent='Saving…';
+try{const response=await fetch(location.href,{method:'POST',body:new FormData(form),credentials:'same-origin'});
+if(!response.ok)throw Error();location.reload()}catch{event.target.value=previous;feedback.textContent='Could not save language. Try again.'}
+});</script>
 <p><a href="/farmer/issues/new/">{% portal_text "Report an issue" %}</a></p>
 {% for i in issues %}<p class="card">{% portal_text i.kind %} · {{ i.detail }} · {% if i.resolved %}{{ i.response }}{% else %}{% portal_text "Pending staff review" %}{% endif %}</p>{% endfor %}
-<form method="post" action="/logout/">{% csrf_token %}<button>{% portal_text "Sign out" %}</button></form>
 {% endif %}
 {% endblock %}

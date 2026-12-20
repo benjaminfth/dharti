@@ -2,13 +2,19 @@
 {% block head %}{% include "farmer_pwa.html" %}{% endblock %}
 {% block content %}
 <style>
-main{width:min(72rem,94%);margin:24px auto;padding:20px;min-width:0}
-.portal-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+main{width:min(72rem,96%);margin:16px auto;padding:16px;min-width:0}
+.portal-shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
 .portal-content{min-width:0}.portal-sidebar{position:sticky;top:20px;background:#f5f8f3;border:1px solid #e1e8dd;border-radius:8px;padding:12px}
 .portal-sidebar summary{font-weight:700;padding:10px;cursor:pointer;min-height:44px}
-.portal-nav{display:flex;flex-direction:column;gap:4px}
-.portal-nav a{padding:10px 12px;font-weight:600;min-height:44px;border-radius:6px}
-.portal-nav a[aria-current=page]{background:#21452e;color:white}
+.portal-nav{display:flex;flex-direction:column;gap:2px}
+.portal-nav a{padding:7px 10px;font-weight:600;min-height:38px;border-radius:6px}
+.portal-nav a[aria-current=page]{background:#e3efe4;color:#21452e}
+.portal-nav a::before{content:'◦';font-size:18px;line-height:1;margin-right:8px}
+.portal-content button,.portal-sidebar button{width:auto;min-height:38px;padding:7px 12px;font-size:14px}
+.portal-content .secondary,.portal-sidebar button{background:#f4f6f3;color:#21452e;border:1px solid #dce5d9}
+.portal-content .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.portal-content .toolbar select{width:auto;min-height:38px}
+.equipment-card{display:flex;flex-direction:column;gap:5px;cursor:pointer}.equipment-card input{width:auto;margin:0}.equipment-card.selected{border-color:#16a34a;background:#f5fbf5}
 .portal-nav a:hover{background:#e2ebdd;color:#21452e}
 .portal-sidebar button{margin-top:12px}
 .portal-form{max-width:36rem}.portal-form input,.portal-form select,.portal-form textarea{width:100%;padding:12px;border:1px solid #d4d4d4;border-radius:6px;font:inherit;min-height:44px}
@@ -25,8 +31,7 @@ small{color:#737373}a{display:inline-block;padding:4px 0}
 <summary>{% if request.portal_language == 'hi' %}किसान पोर्टल{% else %}Farmer portal{% endif %}</summary>
 {% include "farmer_nav.html" %}
 <button type="button" id="farmer-install" hidden>{% if request.portal_language == 'hi' %}ऐप इंस्टॉल करें{% else %}Install app{% endif %}</button>
-<p id="farmer-install-help" hidden>{% if request.portal_language == 'hi' %}ब्राउज़र मेन्यू में होम स्क्रीन पर जोड़ें चुनें।{% else %}Choose Add to Home Screen in your browser menu.{% endif %}</p>
-<form method="post" action="/logout/">{% csrf_token %}<button>{% if request.portal_language == 'hi' %}लॉग आउट{% else %}Sign out{% endif %}</button></form>
+<form method="post" action="/logout/">{% csrf_token %}<button class="secondary">↪ {% if request.portal_language == 'hi' %}लॉग आउट{% else %}Sign out{% endif %}</button></form>
 </details><section class="portal-content">
 {% endif %}
 {% block panel %}{% endblock %}

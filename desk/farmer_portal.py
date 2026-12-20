@@ -1,6 +1,7 @@
 """Operations exposed to the authenticated farmer only."""
 from datetime import timedelta
 from decimal import Decimal
+from uuid import uuid4
 from django import forms
 from django.core.paginator import Paginator
 from django.db.models import Sum
@@ -52,6 +53,8 @@ def equipment(request):
     services = [{"key":key, "name":label, "rate":getattr(rates,key,None),
                  "unit":{"rotavator":"hour","tool":"day"}.get(key,"acre")}
                 for key,label in LABELS.items()]
+    for service in services:
+        service["availability"] = "Subject to dispatcher confirmation"
     return page(request, "Book equipment", section="equipment", services=services)
 
 
@@ -159,6 +162,54 @@ class BookingForm(forms.Form):
         return data
 
 
+@require_http_methods(["GET", "POST"])
+def batch_booking(request):
+    farmer = farmer_required(request)
+    selected = list(dict.fromkeys(request.POST.getlist("service")))
+    if request.method == "GET":
+        selected = [key for key in request.GET.getlist("service") if key in LABELS]
+    selected = selected[:len(LABELS)]
+    if not selected or any(key not in LABELS for key in selected):
+        return redirect("/farmer/equipment/") if request.method == "GET" else page(
+            request, "Request equipment", section="batch", forms=[], error="Choose equipment first.")
+    forms_by_service = [(key, BookingForm(farmer, request.POST if request.method == "POST" else None,
+                                         prefix=key, initial={"service": key}))
+                        for key in selected]
+    for key, form in forms_by_service:
+        form.fields["service"].widget = forms.HiddenInput()
+    if request.method == "POST" and all(form.is_valid() for _, form in forms_by_service):
+        if any(form.cleaned_data["service"] != key for key, form in forms_by_service):
+            raise Problem(400, "malformed", "Equipment selection changed.")
+        payload = [{**form.cleaned_data, "plot": form.cleaned_data["plot"].pk
+                    if form.cleaned_data["plot"] else None,
+                    "desired": form.cleaned_data["desired"].isoformat(),
+                    "latest": form.cleaned_data["latest"].isoformat()}
+                   for _, form in forms_by_service]
+        reference = uuid4()
+        def apply(actor, target):
+            for item in payload:
+                if item["plot"] and not Plot.objects.filter(pk=item["plot"], farmer=target).exists():
+                    raise Problem(404, "not_found", "Field unavailable.")
+            ids = []
+            for (_, form), item in zip(forms_by_service, payload):
+                data = form.cleaned_data
+                row = Request.objects.create(farmer=target, phone=target.phone, channel="portal",
+                                             booking_reference=reference, plot_id=item["plot"],
+                                             **{key: value for key, value in data.items() if key != "plot"})
+                ids.append(row.pk)
+            return ids[0], "lead"
+        try:
+            result = execute(actor_id=request.user.pk, roles={"Farmer"}, token=token(request),
+                             action="portal_batch_booking", subject=f"farmer:{farmer.pk}",
+                             payload=payload, scope=portal_farmer, apply=apply)
+            return redirect(f"/farmer/bookings/?reference={Request.objects.get(pk=result['id']).booking_reference}")
+        except Problem as exc:
+            return page(request, "Request equipment", section="batch", forms=forms_by_service,
+                        error=exc.data["message"], batch_token=request.POST.get("token"))
+    return page(request, "Request equipment", section="batch", forms=forms_by_service,
+                batch_token=request.POST.get("token") or uuid4())
+
+
 @require_http_methods(["GET","POST"])
 def new_booking(request):
     farmer = farmer_required(request)
@@ -197,6 +248,13 @@ def bookings(request, id=None):
     state = request.GET.get("state")
     if state in {"lead","queued","reserved","held","running","out","done","cancelled"}:
         query = query.filter(state=state)
+    reference = request.GET.get("reference")
+    if reference:
+        from uuid import UUID
+        try:
+            query = query.filter(booking_reference=UUID(reference))
+        except ValueError:
+            raise Problem(400, "malformed", "Invalid booking reference.") from None
     return page(request,"My bookings",section="bookings",bookings=Paginator(query,25).get_page(request.GET.get("page")))
 
 
