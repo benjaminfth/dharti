@@ -71,11 +71,39 @@ export interface DispatchItem extends Intake, Plan {
   earlier?: string[]
 }
 
+export interface OwnerSummary {
+  day_stats: { day: string, queued: number, dispatched: number, done: number }
+  week_series: { day: string, queued: number, dispatched: number, done: number }[]
+  top_villages: { name: string, count: number }[]
+  finances: {
+    billed_today: string
+    collected_today: string
+    billed_7d: string
+    collected_7d: string
+    total_outstanding: string
+    unpaid_wages_count: number
+    unpaid_wages_total: string
+    village_dues: { name: string, due: string }[]
+  }
+  operations: {
+    running_jobs: number
+    machines_down: number
+    service_due: number
+    open_custody: number
+    open_tool_loans: number
+    pending_completions: number
+    pending_registrations: number
+    open_issues: number
+    attention_notices: number
+  }
+}
+
 interface Context {
   fleet?: import("./Fleet").FleetData
   serverPage?: boolean
   billing?: import("./Billing").BillingData
   owner_report?: import("./OwnerReport").OwnerData
+  owner_summary?: OwnerSummary
 
   attention:Followup[]
   deals:{id:number,name:string,village_id:number,service:string,rate:string}[]

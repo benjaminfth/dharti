@@ -15,6 +15,7 @@ import {Fleet} from './Fleet'
 import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
+import {OwnerOverview} from './OwnerOverview'
 import {Counter} from './Counter'
 
 const settings=location.pathname==='/settings/'
@@ -89,29 +90,12 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
   </section>
 }
 
-function Overview({data}:{data:Schedule}){
-  const services=data.equipment_types.filter(t=>t.active && t.bookable)
-  return <section className="panel">
-    <div className="panelHeading"><h2>Requests by service</h2><span>{data.queue.length} queued</span></div>
-    {(services.length ? services.map(t=>({key:t.code,title:t.name,behavior:t.behavior}))
-      : Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>({key,title,behavior:key}))
-    ).map(({key,title,behavior})=>{
-      const count=data.queue.filter(r=>r.service===key).length
-      const Icon=icons[behavior]??Tractor
-      return <div key={key} className="demand"><span className={'service '+behavior}><Icon size={17}/>{title}</span>
-        <progress max={data.queue.length || 1} value={count} aria-label={title}/><strong>{count}</strong></div>
-    })}
-    <a className="bottomLink" href={board}>Open dispatch board <ArrowRight size={16}/></a>
-    <a className="bottomLink" href={board+'#callbacks'}>{context.leads} open callbacks across all days <ArrowRight size={16}/></a>
-  </section>
-}
-
 function Board({page}:{page:string}){
   const {data,error,retry}=useRead<Schedule>('/api/board/?day='+day)
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data}/></div>}
+      {context.owner ? <OwnerOverview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data}/></div>}
       <Availability data={data} all={page==='resources'}/>
     </div>:<Feedback error={error} retry={retry}/>}
   </>
