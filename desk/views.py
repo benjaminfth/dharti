@@ -80,6 +80,8 @@ def dashboard(request, owner=False):
         "username": request.user.username, "owner": owner,
         "expires": request.session.get_expiry_date(),
     }
+    if owner:
+        context["owner_summary"] = queries.owner_summary(day)
     return render(request, "dashboard.html", {
         "title": "Owner overview" if owner else "Dispatch board",
         "dashboard": context, "assets": frontend_assets(),
