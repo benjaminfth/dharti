@@ -538,3 +538,61 @@ table{font-size:13px}th,td{border-color:#eaeaea;padding-top:8px;padding-bottom:8
   .chart-stack{width:18px}
 }
 @media(max-width:480px){.owner-kpis{grid-template-columns:1fr}}
+
+/* Dispatch Board full-width ERP redesign */
+.work.board{grid-template-columns:minmax(0,1fr)}
+.dispatchQueueCard{overflow:visible}
+.dispatchHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e6ea}
+.dispatchTitleGroup{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.dispatchTitleGroup h2{margin:0;font-size:15px;font-weight:650;color:#1f2937}
+.dispatchTitleGroup .count{margin-left:0}
+.outline.activeToggle{background:#eef5f1;border-color:#b7d7c3;color:#155c43}
+.groupWeatherDrawer{padding:12px 16px;border-bottom:1px solid #e2e6ea;background:#f9fafb}
+.groupWeatherHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:13px;color:#1f2937}
+.groupWeatherHolds{margin-top:10px;display:grid;gap:6px}
+.groupWeatherHolds details{padding:8px 10px;border:1px solid #e2e6ea;border-radius:6px;background:#fff}
+.groupWeatherHolds summary{cursor:pointer;font-size:13px;font-weight:550;color:#1f2937;min-height:0}
+.dispatchToolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid #e2e6ea;background:#f9fafb}
+.dispatchToolbar .search{flex:1 1 220px;min-width:180px;max-width:340px;min-height:36px;height:36px;background:#fff;border:1px solid #cbd2d9;border-radius:6px;padding:0 10px}
+.dispatchToolbar .search input{height:34px;font-size:13px}
+.dispatchToolbar .select{flex:0 0 auto;min-width:0}
+.dispatchToolbar .select select{width:auto;min-width:130px;height:36px;min-height:36px;padding:0 30px 0 10px;border:1px solid #cbd2d9;border-radius:6px;background:#fff;font-size:13px;color:#1f2937}
+.dispatchToolbar .select svg{top:10px;right:9px;color:#6b7280}
+.dispatchTableWrap{overflow-x:auto}
+table.dispatchTable{table-layout:auto;width:100%;min-width:860px;border-collapse:collapse;font-size:13px}
+table.dispatchTable th,table.dispatchTable td{width:auto !important;padding:9px 12px;border-top:0;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:middle;overflow-wrap:normal;word-break:normal}
+table.dispatchTable th:first-child,table.dispatchTable td:first-child{padding-left:16px}
+table.dispatchTable th:last-child,table.dispatchTable td:last-child{padding-right:16px}
+table.dispatchTable thead th{background:#f9fafb;color:#6b7280;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+table.dispatchTable tbody tr.dispatchRow{cursor:pointer}
+table.dispatchTable tbody tr.dispatchRow:hover{background:#f9fafb}
+.dispatchIdCell{white-space:nowrap;font-weight:600;color:#1f2937}
+.dispatchIdCell small{display:block;font-weight:400;font-size:11px;color:#6b7280;margin-left:0}
+.expandBtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-height:22px;margin-right:4px;border-radius:4px;color:#4b5563;vertical-align:middle}
+.expandBtn:hover{background:#e5e7eb;color:#111827}
+table.dispatchTable .name{display:inline;min-height:0;font-weight:600;color:#155c43;text-align:left;position:static}
+table.dispatchTable .name::after{content:none}
+table.dispatchTable .name:hover{text-decoration:underline}
+table.dispatchTable .service svg{width:22px;height:22px;padding:3px;border-radius:5px}
+table.dispatchTable .mono{white-space:nowrap}
+.dispatchActionCell{text-align:right;white-space:nowrap}
+.rowMenu{position:relative;display:inline-block}
+.rowMenu summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;border-radius:6px;color:#4b5563;cursor:pointer}
+.rowMenu summary::-webkit-details-marker{display:none}
+.rowMenu summary:hover,.rowMenu[open] summary{background:#eef1f4;color:#111827}
+.rowMenuList{position:absolute;right:0;top:34px;z-index:20;min-width:165px;background:#fff;border:1px solid #d1d5db;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:4px;display:grid;gap:2px}
+.rowMenuList button,.rowMenuList a{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:32px;padding:6px 10px;border-radius:4px;font-size:12.5px;font-weight:500;color:#1f2937;text-align:left;white-space:nowrap}
+.rowMenuList button:hover,.rowMenuList a:hover{background:#f3f4f6;text-decoration:none}
+tr.dispatchSubRow{background:#f9fafb;cursor:default !important}
+tr.dispatchSubRow>td{padding:10px 16px 12px 42px !important;border-bottom:1px solid #e5e7eb}
+.subItemsWrap{border:1px solid #e2e6ea;border-radius:6px;background:#fff;overflow:hidden}
+table.subItemsTable{table-layout:auto;width:100%;border-collapse:collapse;font-size:12.5px}
+table.subItemsTable th,table.subItemsTable td{width:auto !important;padding:7px 10px;border-top:0;border-bottom:1px solid #eef0f2;text-align:left;vertical-align:middle}
+table.subItemsTable thead th{background:#f9fafb;font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+table.subItemsTable tbody tr:last-child td{border-bottom:0}
+table.subItemsTable tbody tr{cursor:default}
+@media(max-width:680px){
+  .dispatchToolbar .search{max-width:none;flex-basis:100%}
+  .dispatchToolbar .select{flex:1 1 44%}
+  .dispatchToolbar .select select{width:100%}
+}

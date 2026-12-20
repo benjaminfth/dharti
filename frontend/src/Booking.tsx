@@ -103,29 +103,33 @@ export function Followups(){
   </section>
 }
 
-export function GroupAndWeather({data}:{data:Schedule}){
-  return <section className="panel assignments">
-    <details><summary>Group rates and weather holds</summary>
-      <Command path="/deals/" action="Create group deal">
-        <label>Group name<input name="name" required maxLength={255}/></label>
-        <label>Village<select name="village" required>{context.villages.map(v=>
-          <option key={v.id} value={v.id}>{v.name}, {v.district}</option>)}</select></label>
-        <label>Service<select name="service">{(data.equipment_types.filter(t=>t.active && t.bookable).length
-          ? data.equipment_types.filter(t=>t.active && t.bookable).map(t=><option key={t.code} value={t.code}>{t.name}</option>)
-          : Object.keys(data.bundles).map(s=><option key={s} value={s}>{s}</option>))}</select></label>
-        <label>Agreed rate<input name="rate" required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}"/></label>
-      </Command>
-      {context.held.length===0 && <small>No requests on hold.</small>}
+export function GroupAndWeather({data,close}:{data:Schedule,close?:()=>void}){
+  return <div className="groupWeatherDrawer">
+    <div className="groupWeatherHead">
+      <strong>Group rates &amp; weather holds</strong>
+      {close && <button type="button" className="outline erp-btn-sm" onClick={close}>Close</button>}
+    </div>
+    <Command path="/deals/" action="Create group deal">
+      <label>Group name<input name="name" required maxLength={255}/></label>
+      <label>Village<select name="village" required>{context.villages.map(v=>
+        <option key={v.id} value={v.id}>{v.name}, {v.district}</option>)}</select></label>
+      <label>Service<select name="service">{(data.equipment_types.filter(t=>t.active && t.bookable).length
+        ? data.equipment_types.filter(t=>t.active && t.bookable).map(t=><option key={t.code} value={t.code}>{t.name}</option>)
+        : Object.keys(data.bundles).map(s=><option key={s} value={s}>{s}</option>))}</select></label>
+      <label>Agreed rate<input name="rate" required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}"/></label>
+    </Command>
+    <div className="groupWeatherHolds">
+      {context.held.length===0 && <small>No requests currently on weather hold.</small>}
       {context.held.map(r=><details key={r.id}>
-        <summary>#{r.id} ? {r.service} ? {shortDate(r.desired)} ? Held</summary>
+        <summary>#{r.id} · {r.service} · {shortDate(r.desired)} · Held</summary>
         <Command path={'/requests/'+r.id+'/hold/'} action="Return to queue"
           values={{version:r.version,hold:false}}
           done={()=>{history.replaceState(null,'','/board/?day='+local(r.desired).slice(0,10)+'#board');location.reload()}}>
           <label>Reason<input required name="reason" maxLength={255}/></label>
         </Command>
       </details>)}
-    </details>
-  </section>
+    </div>
+  </div>
 }
 
 export function Reservations({data}:{data:Schedule}){
