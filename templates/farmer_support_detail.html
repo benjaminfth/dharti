@@ -1,0 +1,13 @@
+{% load portal_language %}
+<nav class="billing-crumbs" aria-label="{% portal_text 'Breadcrumb' %}"><a href="/farmer/profile/#support-requests">{% portal_text "Support requests" %}</a> / TKT-{{ support_detail.pk|stringformat:"06d" }}</nav>
+<article class="support-detail">
+  <header class="support-detail-heading"><div><p class="eyebrow">{% portal_text "Support ticket" %} · TKT-{{ support_detail.pk|stringformat:"06d" }}</p><h2>{% portal_text support_detail.kind|capfirst %}</h2><p class="table-help">{% portal_text "Submitted" %} {{ support_detail.created_at|date:"j M Y, H:i" }}</p></div><span class="status {% if support_detail.resolved %}status-paid{% else %}status-pending{% endif %}">{% portal_text support_status %}</span></header>
+  <section class="support-detail-section"><h3>{% portal_text "Description" %}</h3><p class="support-detail-description">{{ support_detail.detail }}</p></section>
+  <dl class="profile-information"><div><dt>{% portal_text "Last updated" %}</dt><dd>{% if support_detail.resolved %}{{ support_detail.resolved|date:"j M Y, H:i" }}{% else %}{{ support_detail.created_at|date:"j M Y, H:i" }}{% endif %}</dd></div>
+  {% if support_detail.request_id %}<div><dt>{% portal_text "Related booking" %}</dt><dd><a href="/farmer/bookings/{{ support_detail.request_id }}/">Booking #{{ support_detail.request_id }} · {{ support_detail.request.service|default:"Equipment request"|capfirst }}</a></dd></div>{% endif %}
+  {% if related_job %}<div><dt>{% portal_text "Related job" %}</dt><dd><a href="/farmer/jobs/{{ related_job.pk }}/">Job #{{ related_job.pk }}</a></dd></div>{% endif %}
+  {% if related_charge %}<div><dt>{% portal_text "Related invoice" %}</dt><dd><a href="/farmer/bills/{{ related_charge.pk }}/">BILL-{{ related_charge.pk|stringformat:"06d" }}</a></dd></div>{% endif %}</dl>
+  {% if support_detail.response %}<section class="support-response"><h3>{% portal_text "Staff response" %}</h3><p>{{ support_detail.response }}</p></section>{% elif not support_detail.resolved %}<p class="portal-feedback">{% portal_text "Your request is waiting for staff review. The office will update this ticket when it has a response." %}</p>{% endif %}
+  <p class="table-help">{% portal_text "Only the latest status is available; status history is not recorded yet." %}</p>
+  <div class="actions"><a class="secondary-action" href="/farmer/profile/#support-requests">{% portal_text "Back to support requests" %}</a><a class="primary-action" href="/farmer/issues/new/">{% portal_text "Report another issue" %}</a></div>
+</article>

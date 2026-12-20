@@ -1,5 +1,6 @@
 """Hindi labels for the farmer portal. Customer-entered values are rendered verbatim."""
 from django import forms, template
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import os
 import re
 from desk.catalog import business
@@ -78,6 +79,31 @@ HINDI = {
     "per": "प्रति",
     "+ Add field": "+ खेत जोड़ें",
     "Edit field": "खेत बदलें",
+    "fields": "खेत",
+    "Original area": "मूल क्षेत्रफल",
+    "Area": "क्षेत्रफल",
+    "Actions": "कार्रवाई",
+    "Edit": "बदलें",
+    "Area entered": "दर्ज क्षेत्रफल",
+    "Converted area": "रूपांतरित क्षेत्रफल",
+    "Request cancellation": "रद्द करने का अनुरोध",
+    "No jobs recorded.": "कोई काम दर्ज नहीं है।",
+    "No payments recorded.": "कोई भुगतान दर्ज नहीं है।",
+    "No fields saved. Add a field before requesting equipment.": "कोई खेत दर्ज नहीं है। उपकरण का अनुरोध करने से पहले खेत जोड़ें।",
+    "Account overview": "खाते का सारांश",
+    "View requests": "अनुरोध देखें",
+    "View bills & payments": "बिल और भुगतान देखें",
+    "Operations": "कामकाज",
+    "Your activity": "आपकी गतिविधि",
+    "Confirmed and scheduled": "पुष्टि और समय तय",
+    "Explore equipment": "उपकरण देखें",
+    "Work in progress": "काम जारी है",
+    "View jobs": "काम देखें",
+    "Workspace": "कार्य क्षेत्र",
+    "Quick access": "त्वरित पहुँच",
+    "Manage field details": "खेत का विवरण सँभालें",
+    "Review account history": "खाते का इतिहास देखें",
+    "Contact the rental office": "किराया कार्यालय से संपर्क करें",
     "acres": "एकड़",
     "No saved fields. Add a field to book equipment.": "कोई खेत दर्ज नहीं है। उपकरण बुक करने के लिए खेत जोड़ें।",
     "+ Book equipment": "+ उपकरण बुक करें",
@@ -105,7 +131,6 @@ HINDI = {
     "Final": "अंत",
     "Idle": "निष्क्रिय",
     "View completion photo": "काम पूरा होने की फ़ोटो देखें",
-    "No jobs recorded.": "कोई काम दर्ज नहीं है।",
     "Charges": "कुल शुल्क",
     "Paid": "भुगतान",
     "Print statement": "विवरण प्रिंट करें",
@@ -118,7 +143,6 @@ HINDI = {
     "No charges yet.": "अभी कोई शुल्क नहीं है।",
     "Payment history": "भुगतान इतिहास",
     "Receipt": "रसीद",
-    "No payments recorded.": "कोई भुगतान दर्ज नहीं है।",
     "Preferred language": "पसंदीदा भाषा",
     "Save language": "भाषा सहेजें",
     "Report an issue": "समस्या दर्ज करें",
@@ -193,14 +217,33 @@ HINDI = {
     "Please visit the rental office.": "कृपया किराया कार्यालय जाएँ।",
     "Sign in": "लॉगिन",
     "Farmer portal": "किसान पोर्टल",
+    "Choose a service to start a request. Dispatch confirms the schedule and final rate.": "अनुरोध शुरू करने के लिए सेवा चुनें। कार्यालय समय और अंतिम दर की पुष्टि करेगा।",
+    "Indicative rate": "अनुमानित दर",
+    "Billing unit": "बिलिंग इकाई",
+    "Availability": "उपलब्धता",
+    "Action": "कार्रवाई",
+    "Confirmed by dispatch": "कार्यालय पुष्टि करेगा",
+    "Field details": "खेत का विवरण",
+    "Job details": "काम का विवरण",
+    "Bill details": "बिल का विवरण",
+    "Update booking": "बुकिंग बदलें",
+    "Requested window": "अनुरोधित समय",
+    "Estimated duration": "अनुमानित अवधि",
+    "Version": "संस्करण",
+    "Edit request": "अनुरोध बदलें",
+    "Back to bookings": "बुकिंग पर लौटें",
+    "Back to fields": "खेतों पर लौटें",
+    "Back to jobs": "कामों पर लौटें",
+    "Account receivables": "खाता प्राप्य",
+    "No bills yet.": "अभी कोई बिल नहीं है।",
+    "Balance due": "बकाया राशि",
+    "Back to bills": "बिलों पर लौटें",
     "Razorpay Test payment": "रेज़रपे परीक्षण भुगतान",
     "Test money only. Payments are credited after provider verification.": "यह परीक्षण भुगतान है। भुगतान सुविधा से पुष्टि मिलने पर राशि दर्ज होगी।",
     "Create test checkout": "परीक्षण भुगतान शुरू करें",
     "Open Razorpay Test Checkout": "रेज़रपे परीक्षण भुगतान खोलें",
     "Payment recorded.": "भुगतान दर्ज हो गया।",
     "Contact dispatch to reconcile this payment before trying again.": "फिर प्रयास करने से पहले भुगतान की जाँच के लिए कार्यालय से संपर्क करें।",
-    "Back to bills": "बिलों पर लौटें",
-    "Request cancellation": "रद्द करने का अनुरोध",
     "Request rescheduling": "समय बदलने का अनुरोध",
     "Booking issue": "बुकिंग समस्या",
     "Billing issue": "बिल समस्या",
@@ -208,6 +251,83 @@ HINDI = {
     "pending": "लंबित",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",
+    "Customer profile": "ग्राहक प्रोफ़ाइल",
+    "Portal access active": "पोर्टल खाता सक्रिय",
+    "Portal access inactive": "पोर्टल खाता निष्क्रिय",
+    "Farmer ID": "किसान आईडी",
+    "Profile since": "प्रोफ़ाइल शुरू",
+    "Registered fields": "दर्ज खेत",
+    "acres total": "एकड़ कुल",
+    "Active bookings": "सक्रिय बुकिंग",
+    "Completed jobs": "पूरे हुए काम",
+    "Total billed": "कुल बिल",
+    "Outstanding balance": "बाकी राशि",
+    "Profile sections": "प्रोफ़ाइल के भाग",
+    "Personal information": "व्यक्तिगत जानकारी",
+    "Account preferences": "खाता प्राथमिकताएँ",
+    "Security": "सुरक्षा",
+    "Support requests": "सहायता अनुरोध",
+    "Edit profile": "प्रोफ़ाइल बदलें",
+    "Full name": "पूरा नाम",
+    "Read only": "केवल देखने के लिए",
+    "Registered mobile": "दर्ज मोबाइल नंबर",
+    "Village": "गाँव",
+    "District": "ज़िला",
+    "Address": "पता",
+    "Profile registered": "प्रोफ़ाइल दर्ज",
+    "Login contact cannot be changed here": "लॉगिन नंबर यहाँ नहीं बदला जा सकता",
+    "Edit name or address": "नाम या पता बदलें",
+    "Your registered mobile and village are managed by the rental office to protect account identity and service records.": "खाते की पहचान और सेवा रिकॉर्ड सुरक्षित रखने के लिए मोबाइल नंबर और गाँव कार्यालय द्वारा बदले जाते हैं।",
+    "Save changes": "बदलाव सहेजें",
+    "Cancel": "रद्द करें",
+    "Choose the language used across the farmer portal.": "किसान पोर्टल के लिए भाषा चुनें।",
+    "Preferred language": "पसंदीदा भाषा",
+    "Save preference": "प्राथमिकता सहेजें",
+    "Last successful login": "पिछला सफल लॉगिन",
+    "Not available": "उपलब्ध नहीं",
+    "Password": "पासवर्ड",
+    "Keep your password private and unique.": "पासवर्ड गोपनीय रखें और किसी अन्य खाते में इसका उपयोग न करें।",
+    "Change password": "पासवर्ड बदलें",
+    "Report an issue": "समस्या दर्ज करें",
+    "Ticket": "टिकट",
+    "Category": "श्रेणी",
+    "Description": "विवरण",
+    "Related booking": "संबंधित बुकिंग",
+    "Submitted": "जमा किया",
+    "Status": "स्थिति",
+    "Updated": "अपडेट",
+    "Action": "कार्रवाई",
+    "View": "देखें",
+    "No support requests yet. Report an issue if you need help.": "अभी कोई सहायता अनुरोध नहीं है। मदद चाहिए तो समस्या दर्ज करें।",
+    "Your Dharti records": "आपके धरती रिकॉर्ड",
+    "Related account records": "संबंधित खाता रिकॉर्ड",
+    "My fields": "मेरे खेत",
+    "My bookings": "मेरी बुकिंग",
+    "Job history": "काम का इतिहास",
+    "Tool rental history": "औज़ार किराये का इतिहास",
+    "Breadcrumb": "पेज स्थान",
+    "Support ticket": "सहायता टिकट",
+    "Last updated": "आखिरी अपडेट",
+    "Related job": "संबंधित काम",
+    "Related invoice": "संबंधित बिल",
+    "Staff response": "कार्यालय का जवाब",
+    "Your request is waiting for staff review. The office will update this ticket when it has a response.": "आपका अनुरोध कार्यालय की समीक्षा में है। जवाब मिलने पर टिकट अपडेट होगा।",
+    "Only the latest status is available; status history is not recorded yet.": "अभी केवल मौजूदा स्थिति उपलब्ध है; स्थिति का पुराना इतिहास दर्ज नहीं है।",
+    "Back to support requests": "सहायता अनुरोधों पर लौटें",
+    "Report another issue": "एक और समस्या दर्ज करें",
+    "Show passwords": "पासवर्ड दिखाएँ",
+    "Use your current password to set a new password. You will be signed out after saving.": "नया पासवर्ड रखने के लिए वर्तमान पासवर्ड दर्ज करें। सहेजने के बाद आप लॉग आउट हो जाएँगे।",
+    "Use a unique password with at least 12 characters. Password validation rules are checked before saving.": "कम से कम 12 अक्षरों वाला अलग पासवर्ड रखें। सहेजने से पहले पासवर्ड की जाँच होगी।",
+    "Save new password": "नया पासवर्ड सहेजें",
+    "Your password was changed. Sign in with your new password.": "आपका पासवर्ड बदल गया। नए पासवर्ड से लॉगिन करें।",
+    "Enter your full name.": "अपना पूरा नाम दर्ज करें।",
+    "Current password": "वर्तमान पासवर्ड",
+    "New password": "नया पासवर्ड",
+    "Confirm new password": "नए पासवर्ड की पुष्टि करें",
+    "booking": "बुकिंग",
+    "billing": "बिल",
+    "equipment": "उपकरण",
+    "reschedule": "समय बदलाव",
 }
 
 
@@ -224,6 +344,26 @@ def portal_field(context, bound):
     if isinstance(field, forms.ChoiceField) and not isinstance(field, forms.ModelChoiceField):
         field.choices = [(key, portal_text(context, label)) for key, label in field.choices]
     return bound.as_widget()
+
+
+@register.filter
+def inr(value):
+    """Format stored Decimal amounts with Indian digit grouping and paise."""
+    try:
+        amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, TypeError, ValueError):
+        amount = Decimal("0.00")
+    negative = amount < 0
+    whole, fraction = f"{abs(amount):.2f}".split(".")
+    if len(whole) > 3:
+        grouped = whole[-3:]
+        whole = whole[:-3]
+        while whole:
+            grouped = whole[-2:] + "," + grouped
+            whole = whole[:-2]
+    else:
+        grouped = whole
+    return f"{'−' if negative else ''}₹{grouped}.{fraction}"
 
 
 @register.simple_tag

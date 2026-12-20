@@ -1,6 +1,6 @@
 # Farmer self-service
 
-The portal uses a sidebar with the current section highlighted. On phones the menu collapses above the page content and opens using the Farmer portal control.
+The portal uses a fixed left navigation rail on desktop with the current section highlighted. On phones the menu collapses above the page content and opens using the Farmer portal control. Register pages use one row per booking, field, job or bill with a linked detail view. Booking details show the requested work, field, time window, status and permitted actions. A farmer may revise an unassigned request while it remains in lead, queued or held state; the update uses the current request version under the shared write gate. Cancellation and rescheduling remain requests to dispatch, and reserved or started work cannot be directly edited. Lists use horizontal scrolling on narrow screens so the column values remain legible.
 
 ## Install the farmer app
 
@@ -20,7 +20,19 @@ The authentication pages read the rental office name and telephone from Business
 
 Farmers can select English or हिन्दी on the public pages and save a preferred language under Profile. From the portal they can manage fields, request equipment, check bookings and jobs, view their own completion photos, report issues and view bills and payments. Dispatch reviews new requests before confirming a schedule.
 
-`/farmer/tools/` lists the signed-in farmer’s small-tool bookings with tool type, requested date, state and a link to details. Tool custody, deposit refunds and late charges need rental ledger records that are absent on this branch. Job bills and receipts come from the charge and receipt tables. Razorpay checkout uses test mode.
+`/farmer/tools/` lists the signed-in farmer’s small-tool bookings with tool type, requested date, state and a link to details. Farmers can cancel their own `lead`, `queued` or `held` booking only while it has no unreleased slot, job, charge or credit. The POST uses a current request version, a one-use UUID replay token, CSRF protection, ownership scoping and the shared write gate. The request row retains `cancelled_at`, `cancelled_by`, `cancellation_source` and an optional reason; the transaction also creates the standard audit event. Replays with the same key do not create another event. Assigned, started, financially committed, completed and previously cancelled requests stay in history and require staff review where applicable. The staff All requests register shows farmer cancellation source, actor, time and reason; active queues continue to select queued work only. No WhatsApp provider notification is triggered by this path. Tool custody, deposit refunds and late charges need rental ledger records that are absent on this branch. Job bills and receipts come from the charge and receipt tables. Razorpay checkout uses test mode.
+
+## Farmer invoices, receipts and statements
+
+The Bills & payments register derives invoice rows from existing `Charge` records and payment rows from individual `Receipt` records. Each page, print and PDF lookup is restricted to charges linked to the signed-in farmer. Invoice totals and quantities use the stored historical charge values; the page never recalculates a past charge from the current price list. Partial payments remain separate receipts and reduce the displayed balance. Due dates are sourced from the existing `Credit` record when one exists. If no due date is recorded, an unpaid amount is not labelled overdue. The account statement accepts a bounded reporting period and orders each invoice and payment to calculate opening, running and closing receivables. Rendering and exporting are GET-only and do not mutate financial data.
+
+The current ledger schema has no tax, discount, cancellation/void, business address, or business logo fields. Invoice documents show zero tax and discount and clearly use the amount captured on the ledger charge. The HTML uses a Dharti wordmark and configured business name/contact; the PDF uses the same business details. ReportLab's built-in fonts cannot represent all Indic glyphs, so PDF text outside cp1252 is replaced; HTML retains the entered Unicode values. This should be revisited when a licensed Indic-capable font is added to the repository.
+
+## Farmer profile
+
+The farmer profile shows the database farmer ID, profile creation date, linked mobile, village/district and active portal state. Field, area, active booking, signed-job, billed and outstanding metrics come from the existing plot, request, job and ledger queries. Farmers may update only name, address and their English/Hindi portal language; phone and village remain office-managed because they identify the account and service location. Updates use the shared write gate, record version and audit event. The security section uses the existing current-password checked flow, password validators and post-change sign-out; only the sidebar exposes logout. Last login uses Django's successful-login timestamp.
+
+Support requests are scoped by farmer and displayed as pending staff review or resolved, which are the only workflow states supported by `FarmerIssue`. Details can show a linked booking, job, invoice and staff response. The schema has no status history, alternative contact, email, communication preference, per-channel notification setting or explicit verified state. The profile does not invent these values or workflows.
 
 ## Installation and verification
 

@@ -451,12 +451,17 @@ interface Inbox {items:Intake[], farmers:{id:number,name:string}[], page:number,
 export function Requests({leads}:{leads:boolean}){
   const [page,go]=useState(1)
   const [term,search]=useState('')
+  const [stateFilter,setStateFilter]=useState('')
   const query = new URLSearchParams({page:String(page),sort:'-id'})
   if(leads) query.set('state','lead')
+  else if(stateFilter) query.set('state',stateFilter)
   if(term.trim()) query.set('q',term.trim())
   const {data,error,retry}=useRead<Inbox>('/api/desk/?'+query)
   return <section className="panel">
     <div className="panelHeading"><h2>{leads?'Open leads':'Request history'}</h2>
+      {!leads && <label className="select"><span className="sr-only">Filter by status</span><select aria-label="Filter requests by status" value={stateFilter} onChange={e=>{setStateFilter(e.target.value);go(1)}}>
+        <option value="">All statuses</option>{['lead','queued','reserved','held','running','out','done','cancelled'].map(state=><option key={state} value={state}>{state==='cancelled'?'Cancelled':state[0].toUpperCase()+state.slice(1)}</option>)}
+      </select></label>}
       <SearchField value={term} set={v=>{search(v);go(1)}} placeholder="Search name or phone"/></div>
     {leads && <Capture/>}
     {!data ? <Feedback error={error} retry={retry}/> : <>
@@ -465,6 +470,11 @@ export function Requests({leads}:{leads:boolean}){
         <span className="ref">#{r.id}</span>
         <div><strong>{data.farmers.find(f=>f.id===r.farmer)?.name ?? 'New contact'}</strong>
           <small>{r.channel} · {r.state}</small></div>
+        {r.cancellation_source==='farmer' && <div className="cancellation-meta">
+          <strong>Cancelled by Farmer</strong>
+          <small>{r.cancelled_by} · {r.cancelled_at ? when(r.cancelled_at,{dateStyle:'medium',timeStyle:'short'}) : 'Time unavailable'}</small>
+          {r.cancellation_reason && <small>Reason: {r.cancellation_reason}</small>}
+        </div>}
         <a href={'tel:'+r.phone}><Phone size={16}/>{r.phone}</a>
         {r.state==='lead' && <Complete row={r}/>}
         {r.desired && <a href={'/board/?day='+when(r.desired,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-')}>

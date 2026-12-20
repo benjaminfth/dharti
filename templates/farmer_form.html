@@ -7,10 +7,11 @@
 <form method="post" class="portal-form" autocomplete="off">
 {% csrf_token %}
 <input type="hidden" name="token" value="{{ registration_token|default:token }}">
+{% if version %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
 {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {{ form.non_field_errors }}
 {% for field in form.visible_fields %}<p>{% for message in field.errors %}<span role="alert">{% portal_text message %}</span>{% endfor %}<label for="{{ field.id_for_label }}">{% portal_text field.label %}</label>{% portal_field field %} {{ field.help_text }}</p>{% endfor %}
 <button type="submit">{% portal_text "Submit" %}</button>
 </form>
-<p><a href="{% if public %}/login/{% elif app %}/board/farmer-registrations/{% else %}/login/{% endif %}">{% portal_text "Back" %}</a></p>
+<p><a href="{% if back %}{{ back }}{% elif public %}/login/{% elif app %}/board/farmer-registrations/{% else %}/login/{% endif %}">{% portal_text "Back" %}</a></p>
 {% endblock %}
