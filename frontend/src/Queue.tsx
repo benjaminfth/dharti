@@ -16,7 +16,7 @@ export const label:Record<string,string> = {
 const stateLabel:Record<string,string> = {
   queued:'Queued', reserved:'Reserved', running:'Running', out:'Tool out', done:'Done', held:'Held'
 }
-const isDispatched = (state:string) => ['reserved','running','out','done'].includes(state)
+const isDispatched = (state:string) => ['reserved','running','out'].includes(state)
 
 function serviceMeta(code:string, types:Schedule['equipment_types']){
   const found = types.find(t=>t.code===code)
@@ -274,7 +274,7 @@ export function Queue({data}:{data:Schedule}){
   const [term,search] = useState('')
   const [deal,chooseDeal] = useState(0)
   const [kind,filter] = useState('')
-  const [statusFilter,setStatusFilter] = useState<'all'|'queued'|'dispatched'>('all')
+  const [statusFilter,setStatusFilter] = useState<'all'|'queued'|'dispatched'|'done'>('all')
   const [page,go] = useState(1)
   const [selected,selectFarmer] = useState<{key:string,requestId:number}|null>(null)
   const returnFocusId = useRef<number|null>(null)
@@ -305,8 +305,10 @@ export function Queue({data}:{data:Schedule}){
 
   const matching = dayItems.filter(item=>{
     if(!context.is_past){
+      if(statusFilter==='all' && item.state==='done') return false
       if(statusFilter==='queued' && item.state!=='queued') return false
       if(statusFilter==='dispatched' && !isDispatched(item.state)) return false
+      if(statusFilter==='done' && item.state!=='done') return false
     }
     if(deal && item.deal!==deal && context.deal_by_request[item.id]!==deal) return false
     if(kind && item.service!==kind) return false
@@ -345,10 +347,11 @@ export function Queue({data}:{data:Schedule}){
     <div className="filters">
       <SearchField value={term} set={v=>{search(v);reset()}} placeholder="Search farmer, village or ID"/>
       {!context.is_past && <label className="select"><select aria-label="Filter by status" value={statusFilter}
-        onChange={e=>{setStatusFilter(e.target.value as 'all'|'queued'|'dispatched');reset()}}>
-        <option value="all">Queued &amp; dispatched</option>
+        onChange={e=>{setStatusFilter(e.target.value as 'all'|'queued'|'dispatched'|'done');reset()}}>
+        <option value="all">Active (queued &amp; dispatched)</option>
         <option value="queued">Queued only</option>
         <option value="dispatched">Dispatched only</option>
+        <option value="done">Completed</option>
       </select><ChevronDown size={16}/></label>}
       <label className="select"><select aria-label="Filter by service" value={kind} onChange={e=>{filter(e.target.value);reset()}}>
         <option value="">All services</option>
@@ -384,20 +387,32 @@ interface Inbox {items:Intake[], farmers:{id:number,name:string}[], page:number,
 export function Requests({leads}:{leads:boolean}){
   const [page,go]=useState(1)
   const [term,search]=useState('')
+  const [tab,setTab]=useState<'active'|'done'|'cancelled'|'all'>('active')
   const query = new URLSearchParams({page:String(page),sort:'-id'})
   if(leads) query.set('state','lead')
+  else if(tab!=='all') query.set('state',tab)
   if(term.trim()) query.set('q',term.trim())
   const {data,error,retry}=useRead<Inbox>('/api/desk/?'+query)
+  const tabs:{key:'active'|'done'|'cancelled'|'all',label:string}[] = [
+    {key:'active',label:'Active / Pending'},
+    {key:'done',label:'Completed'},
+    {key:'cancelled',label:'Cancelled'},
+    {key:'all',label:'All'},
+  ]
   return <section className="panel">
-    <div className="panelHeading"><h2>{leads?'Open leads':'Request history'}</h2>
+    <div className="panelHeading"><h2>{leads?'Open leads':'Requests'}</h2>
       <SearchField value={term} set={v=>{search(v);go(1)}} placeholder="Search name or phone"/></div>
+    {!leads && <div className="statusTabs" role="tablist" aria-label="Filter requests by status">
+      {tabs.map(t=><button key={t.key} type="button" role="tab" aria-selected={tab===t.key}
+        className={tab===t.key?'statusTab active':'statusTab'} onClick={()=>{setTab(t.key);go(1)}}>{t.label}</button>)}
+    </div>}
     {leads && <Capture/>}
     {!data ? <Feedback error={error} retry={retry}/> : <>
-      {data.items.length===0 && <p className="empty">{term?'No matches. Try a different name or phone.':'There are no requests here.'}</p>}
+      {data.items.length===0 && <p className="empty">{term?'No matches. Try a different name or phone.':tab==='done'?'No completed requests yet.':tab==='cancelled'?'No cancelled requests.':'There are no active requests here.'}</p>}
       {data.items.map(r=><div key={r.id} className="contact">
         <span className="ref">#{r.id}</span>
         <div><strong>{data.farmers.find(f=>f.id===r.farmer)?.name ?? 'New contact'}</strong>
-          <small>{r.channel} · {r.state}</small></div>
+          <small>{r.channel} · <span className={'statePill '+r.state}>{stateLabel[r.state] ?? r.state}</span></small></div>
         <a href={'tel:'+r.phone}><Phone size={16}/>{r.phone}</a>
         {r.state==='lead' && <Complete row={r}/>}
         {r.desired && <a href={'/board/?day='+when(r.desired,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-')}>

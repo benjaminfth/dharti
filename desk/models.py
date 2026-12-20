@@ -54,6 +54,9 @@ class Village(Record):
     name = models.CharField(max_length=255)
     factor = quantity(null=True)
 
+    def __str__(self):
+        return f"{self.name}, {self.district}"
+
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["district", "name"], name="district_village"),
@@ -344,4 +347,52 @@ class Business(Record):
         constraints = [
             models.CheckConstraint(condition=Q(id=1, tractor__gt=0, rotavator__gt=0, drill__gt=0,
                                                combine__gt=0, tool__gt=0), name="single_business_rates")
+        ]
+
+
+CUSTODY_STATES = ("dispatched", "in_use", "returned")
+
+
+class EquipmentCustody(Record):
+    """Tracks physical dispatch and return of non-tool equipment from the facility."""
+    resource = foreign(Resource)
+    request = foreign(Request)
+    operator = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
+    status = models.CharField(max_length=16, default="dispatched")
+    dispatched_at = models.DateTimeField()
+    expected_return_at = models.DateTimeField()
+    returned_at = models.DateTimeField(null=True, blank=True)
+    dispatch_note = models.CharField(max_length=255, blank=True)
+    return_note = models.CharField(max_length=255, blank=True)
+    dispatched_by = foreign(settings.AUTH_USER_MODEL, related_name="+")
+    returned_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["resource", "returned_at"]),
+            models.Index(fields=["request", "resource"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["resource"],
+                condition=Q(returned_at__isnull=True),
+                name="one_open_equipment_custody",
+            ),
+            models.UniqueConstraint(
+                fields=["request", "resource"],
+                name="unique_request_resource_custody",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=CUSTODY_STATES, version__gt=0),
+                name="valid_custody_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="returned", returned_at__isnull=False, returned_by__isnull=False)
+                    | Q(status__in=("dispatched", "in_use"),
+                        returned_at__isnull=True, returned_by__isnull=True)
+                ),
+                name="consistent_equipment_custody",
+            ),
         ]

@@ -12,6 +12,7 @@ export const staffLinks = [
   ['/board/farmer-registrations/', 'Farmer registrations', ClipboardList],
   ['/messages/', 'Messages', PhoneIncoming],
   ['/collections/', 'Collections', ClipboardList],
+  ['/equipment/', 'Equipment tracking', Tractor],
 ] as const
 const path=location.pathname
 export const activeStaffLink=path.startsWith('/farmers/') ? '/bills/' :

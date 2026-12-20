@@ -2,11 +2,10 @@
 {% load static %}
 {% block extra_head %}
 {% for css in entry.css %}
-<style>@import url("{% static 'shared/dist/' %}{{ css }}") layer(messages);</style>
+<link rel="stylesheet" href="{% static 'shared/dist/' %}{{ css }}">
 {% endfor %}
 {% endblock %}
 {% block panel %}
-<p><a class="outline" href="/inbox/">WhatsApp inbox</a></p>
 <div id="messages">
   {% if entry %}
     <noscript>Enable JavaScript to review booking messages.</noscript>

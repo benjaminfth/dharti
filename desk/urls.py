@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from . import booking, intake, views
+from . import booking, equipment_views, intake, views
 from .commands import command
 
 
@@ -11,6 +11,10 @@ def route(pattern, handler, required, optional=""):
 
 urlpatterns = [
     path("", include("desk.settings_views")),
+    path("equipment/", equipment_views.tracking, name="equipment-tracking"),
+    path("equipment/dispatch/", equipment_views.dispatch, name="equipment-dispatch"),
+    path("equipment/<int:id>/return/", equipment_views.receive, name="equipment-return"),
+    path("equipment/<int:id>/status/", equipment_views.set_status, name="equipment-status"),
     path("desk/", views.dashboard),
     route("deals/", intake.deal, "name village service rate"),
     route("requests/<int:id>/hold/", booking.hold, "version hold reason"),

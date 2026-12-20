@@ -306,3 +306,50 @@ class BootstrapTests(TestCase):
         User.objects.create_user(username="existing")
         with self.assertRaises(CommandError):
             call_command("create_owner")
+
+
+class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.owner)
+
+    def test_delete_unused_employee_and_block_self_or_history(self):
+        created = self.post("/settings/employees/", {
+            "username": "temp_op", "name": "Temp Operator", "code": "OP99",
+            "phone": "+919800000099", "role": "F", "password": "StrongTempPassword!99",
+        })
+        self.assertEqual(created.status_code, 200)
+        emp_id = created.json()["id"]
+
+        # Self-delete blocked
+        self.assertEqual(self.post(f"/settings/employees/{self.owner.pk}/delete/", {"version": 1}).status_code, 409)
+
+        # Clean unused employee deletes safely
+        deleted = self.post(f"/settings/employees/{emp_id}/delete/", {"version": 1})
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(User.objects.filter(pk=emp_id).exists())
+
+        # Employee with audit Event history cannot be deleted (must disable instead)
+        Event.objects.create(actor=self.staff, token=uuid4(), digest="d", action="noop", subject="s:1", result={"id": 1})
+        blocked = self.post(f"/settings/employees/{self.staff.pk}/delete/", {"version": 1})
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(blocked.json()["code"], "has_history")
+        self.assertTrue(User.objects.filter(pk=self.staff.pk).exists())
+
+    def test_inbox_active_separates_completed_and_cancelled(self):
+        done_req = Request.objects.create(
+            farmer=self.row.farmer, plot=self.row.plot, phone=self.row.phone, crop=self.row.crop,
+            channel="call", service=self.row.service, rate=self.row.rate, desired=self.start,
+            latest=self.row.latest, duration=self.row.duration, travel=self.row.travel, state="done",
+        )
+        cancelled_req = Request.objects.create(
+            farmer=self.row.farmer, plot=self.row.plot, phone=self.row.phone, crop=self.row.crop,
+            channel="call", service=self.row.service, rate=self.row.rate, desired=self.start,
+            latest=self.row.latest, duration=self.row.duration, travel=self.row.travel, state="cancelled",
+        )
+        active_ids = [r["id"] for r in self.client.get("/api/desk/?state=active&q=Ram&sort=-id").json()["items"]]
+        done_ids = [r["id"] for r in self.client.get("/api/desk/?state=done&q=Ram&sort=-id").json()["items"]]
+        self.assertIn(self.row.pk, active_ids)
+        self.assertNotIn(done_req.pk, active_ids)
+        self.assertNotIn(cancelled_req.pk, active_ids)
+        self.assertEqual(done_ids, [done_req.pk])

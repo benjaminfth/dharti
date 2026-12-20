@@ -7,7 +7,7 @@ from django.utils import timezone
 from field.models import Job, Machine
 from shared.errors import Problem
 from shared.permissions import require_role
-from .models import EquipmentType, Resource, Slot
+from .models import EquipmentCustody, EquipmentType, Resource, Slot
 
 DEFAULT_BUNDLES = {
     "tractor": ("tractor",),
@@ -66,13 +66,17 @@ def interval(row, start):
     return left, right
 
 
-def unavailable(ids):
-    """Include overdue work even if its planned interval has already ended."""
+def unavailable(ids, *, exclude_request=None):
+    """Include overdue work and equipment still dispatched/in-use outside the facility."""
     busy = set(Machine.objects.filter(resource_id__in=ids, down=True)
                .values_list("resource_id", flat=True))
     busy.update(Slot.objects.filter(resource_id__in=ids, released=None,
                                    request__state__in=["running", "out"])
                 .values_list("resource_id", flat=True))
+    custody = EquipmentCustody.objects.filter(resource_id__in=ids, returned_at=None)
+    if exclude_request is not None:
+        custody = custody.exclude(request_id=exclude_request)
+    busy.update(custody.values_list("resource_id", flat=True))
     visits = Job.objects.filter(state="running").filter(
         Q(machine__resource_id__in=ids) | Q(attachment_id__in=ids)
         | Q(operator__resource__id__in=ids))
@@ -117,7 +121,7 @@ def validate(row, start, ids):
     inactive_types = EquipmentType.objects.filter(
         code__in=[u.type_code for u in units if u.type_code], active=False)
     if (any(not u.active for u in units) or inactive_types.exists()
-            or unavailable(ids) or overlaps(ids, left, right, row.pk)):
+            or unavailable(ids, exclude_request=row.pk) or overlaps(ids, left, right, row.pk)):
         raise Problem(409, "slot_taken", "Refresh availability.",
                       {"resources": "A selected unit is busy, inactive or on leave."})
     return left, right
