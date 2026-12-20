@@ -28,7 +28,8 @@ def quick_login_enabled():
 @require_http_methods(["GET", "POST"])
 def sign_in(request):
     if request.method == "GET":
-        return render(request, "login.html", {"quick_login": quick_login_enabled(), "quick_roles": QUICK_ROLES})
+        return render(request, "login.html", {"quick_login": quick_login_enabled(), "quick_roles": QUICK_ROLES,
+                                               "password_changed": request.GET.get("password_changed") == "1"})
     fields = request.POST
     quick_roles = {"owner": "demo_owner", "dispatcher": "demo_dispatcher", "field_operator": "demo_operator", "farmer": "demo_farmer"}
     if quick_login_enabled() and set(fields) == {"quick_role", "csrfmiddlewaretoken"}:

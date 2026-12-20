@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from field.models import Job, Machine
+from ledger.models import Charge, Credit
 from shared.commands import check_version, lock_gate
 from shared.errors import Problem
 from .bundles import validate, interval, overlaps
@@ -95,6 +96,38 @@ def cancel(row, data):
             "body": f"Request #{row.pk} ({row.service or 'farm work'}) was rejected.",
         })
     return result
+
+
+def farmer_cancellation_blocker(row):
+    """Return a user-safe reason when a farmer cannot cancel this request."""
+    if row.state not in ("lead", "queued", "held"):
+        return "This booking can no longer be cancelled online. Contact Dharti staff for assistance."
+    if Slot.objects.filter(request=row, released__isnull=True).exists():
+        return "This booking has an active assignment. Contact Dharti staff for assistance."
+    if Job.objects.filter(request=row).exists():
+        return "Work has started or has a recorded job. Contact Dharti staff for assistance."
+    if (Charge.objects.filter(Q(request=row) | Q(job__request=row)).exists()
+            or Credit.objects.filter(request=row).exists()):
+        return "This booking has a financial record and needs staff review."
+    return None
+
+
+def cancel_farmer(row, actor, version, reason):
+    """Transition only an unassigned, unsettled booking owned by its farmer."""
+    check_version(row, version)
+    blocker = farmer_cancellation_blocker(row)
+    if blocker:
+        raise Problem(409, "cancellation_unavailable", blocker)
+    now = timezone.now()
+    row.state = "cancelled"
+    row.version += 1
+    row.cancelled_at = now
+    row.cancelled_by = actor
+    row.cancellation_source = "farmer"
+    row.cancellation_reason = reason
+    row.save(update_fields=["state", "version", "cancelled_at", "cancelled_by",
+                            "cancellation_source", "cancellation_reason"])
+    return row.pk, "cancelled"
 
 
 def hold(row, data):

@@ -194,6 +194,11 @@ class Request(Record):
     rate = models.DecimalField(max_digits=16, decimal_places=2, null=True)
     state = models.CharField(max_length=255, default="lead")
     version = models.IntegerField(default=1)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                     on_delete=models.PROTECT, related_name="farmer_cancellations")
+    cancellation_source = models.CharField(max_length=16, blank=True)
+    cancellation_reason = models.CharField(max_length=255, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["state", "created_at", "id"]),

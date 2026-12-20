@@ -3,6 +3,7 @@
 {% block panel %}
 <h1>{% portal_text "Login" %}</h1>
 <p>{% portal_text "Staff and farmers can log in with their assigned username." %}</p>
+{% if password_changed %}<p class="portal-feedback success" role="status">Your password was changed. Sign in with your new password.</p>{% endif %}
 <p id="feedback" role="alert" {% if not failed %}hidden{% endif %}>{% portal_text feedback|default:"Sign-in failed. Check your username and password." %}</p>
 <form id="session-form" action="{% url 'login' %}" method="post">
   {% csrf_token %}

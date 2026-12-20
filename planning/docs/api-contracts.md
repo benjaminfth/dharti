@@ -57,6 +57,20 @@ Errors {code,message,fields} with fields mapping names to messages. 400 malforme
 
 POST /requests/41/reserve/ with {"version":2,"start":"2027-06-12T06:00:00+05:30","resources":[1,12,26]} → 200 {"id":41,"status":"reserved","event":92}. A competing slot returns 409 {"code":"slot_taken","message":"Refresh availability","fields":{"resources":"T01 busy"}}. IDs illustrative. Do not expose the other borrower's details.
 
+Farmer POST `/farmer/bookings/{id}/cancel/` requires session authentication, CSRF, current `version`, replay `token`, and optional `reason` (255 characters maximum). The shared write gate serializes this operation with dispatch booking commands. Ownership is scoped from the authenticated farmer. A request is eligible only in lead, queued or held state with no unreleased slot, job, charge or credit. Success redirects to the owned detail page, sets status to cancelled, retains cancellation metadata, and creates one normal audit Event. Replaying the identical token returns the recorded acknowledgement; a new cancellation attempt against an already-cancelled request receives 409. This HTML workflow does not make provider calls.
+
+Farmer GET `/farmer/profile/` renders profile information, query-derived account metrics, English/Hindi preference, security details and that farmer's support requests. POST has two explicit actions: `save_profile` accepts only `version`, `name`, and `address`; `save_language` accepts only `version` and `language` (`en` or `hi`). Both use session authentication, CSRF, UUID replay protection, current record version, owner scoping, the shared gate and an audit Event. Phone, village, farmer ID, account status and financial data cannot be changed by this form. `GET /farmer/issues/{id}/` shows one support ticket only if it belongs to the signed-in farmer. Its supported status is derived from `resolved`: pending staff review or resolved.
+
+| A | GET `/farmer/bills/` | F | `q:s? status:s? from:date? to:date? sort:s? page:int?` | Current farmer's invoice register and individual receipts; filters do not change ledger data |
+| A | GET `/farmer/bills/{id}/` | F | `-` | Current farmer's stored invoice snapshot and payment history |
+| A | GET `/farmer/bills/{id}/pdf/` | F | `-` | PDF invoice attachment, scoped to the invoice owner |
+| A | GET `/farmer/receipts/{id}/` | F | `-` | One payment's receipt, scoped through the farmer's invoice |
+| A | GET `/farmer/receipts/{id}/pdf/` | F | `-` | PDF receipt for one payment |
+| A | GET `/farmer/statement/` | F | `from:date? to:date?` | Farmer statement with opening, running and closing balances |
+| A | GET `/farmer/statement/pdf/` | F | `from:date? to:date?` | Download the same scoped statement as PDF |
+
+Farmer finance pages are read-only projections of `ledger.Charge`, `ledger.Receipt` and `ledger.Credit`, scoped through the signed-in farmer's request. `GET /farmer/bills/` lists invoice-like charges with search, status, date and sort filters. `GET /farmer/bills/{id}/` shows the stored charge snapshot and all separate receipts. Invoice PDF is `/farmer/bills/{id}/pdf/`. Receipt HTML/PDF are `/farmer/receipts/{id}/` and `/farmer/receipts/{id}/pdf/`. `/farmer/statement/` and `/farmer/statement/pdf/` accept optional ISO `from` and `to` dates and calculate opening, running and closing balances from the same scoped charge and receipt records. These views never create or change ledger entries. Charges do not store tax or discount fields, so documents show those as zero and use the stored charge amount as the invoice total. Business address and logo are not configured on this branch; the business name/contact and Dharti wordmark are used. PDF text currently replaces characters outside the built-in ReportLab font encoding.
+
 Master setup (verified villages, resource tags, service intervals, staff and season configuration) uses controlled seed/config in the sprint. No public master CRUD. See [domain rules](domain-model.md) for transitions and [UI](ui-ux.md) for page contents.
 
 ## A01 handoff
@@ -79,3 +93,6 @@ A reservation confirms approval. Cancelling an unreserved linked request rejects
 Both actions persist one versioned notice before dispatch.
 
 Farmer portal routes and account workflows are documented in [Farmer self-service](farmer-portal.md) and [OpenAPI](openapi.yaml).
+
+## Farmer portal records
+Farmer HTML reads remain session scoped. GET `/farmer/bookings/` returns one row per own request; GET `/farmer/bookings/{id}/` returns own request detail. GET and POST `/farmer/bookings/{id}/update/` allow the owner to revise service, field/tool, crop, requested window, duration and note only while the request is `lead`, `queued` or `held` and has no slot or job; POST requires the current positive version and saves through `execute` under the gate. It redirects to the detail page. POST `/farmer/bookings/{id}/issue/` creates a scoped, auditable change or cancellation request; it does not directly cancel a reservation. New field, booking and payment actions retain their existing validation. Field, job and bill detail reads scope before lookup. Lists are stable, scoped and show one record per row with linked detail. Desktop uses a fixed right navigation rail; mobile uses a collapsible top menu and horizontally scrollable registers.

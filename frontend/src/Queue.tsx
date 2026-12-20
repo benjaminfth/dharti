@@ -480,6 +480,11 @@ export function Requests({leads}:{leads:boolean}){
         <span className="ref">#{r.id}</span>
         <div><strong>{data.farmers.find(f=>f.id===r.farmer)?.name ?? 'New contact'}</strong>
           <small>{r.channel} · <span className={'statePill '+r.state}>{stateLabel[r.state] ?? r.state}</span></small></div>
+        {r.cancellation_source==='farmer' && <div className="cancellation-meta">
+          <strong>Cancelled by Farmer</strong>
+          <small>{r.cancelled_by} · {r.cancelled_at ? when(r.cancelled_at,{dateStyle:'medium',timeStyle:'short'}) : 'Time unavailable'}</small>
+          {r.cancellation_reason && <small>Reason: {r.cancellation_reason}</small>}
+        </div>}
         <a href={'tel:'+r.phone}><Phone size={16}/>{r.phone}</a>
         {r.state==='lead' && <Complete row={r}/>}
         {r.desired && <a href={'/board/?day='+when(r.desired,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-')}>
