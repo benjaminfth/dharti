@@ -98,6 +98,17 @@ paths:
         '200': {description: Rendered HTML page}
         '302': {description: Redirect after successful submission}
         '403': {description: Access denied}
+  /farmer/plots/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Owned field detail
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+        '404': {description: Field unavailable}
   /farmer/plots/{id}/edit/:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -150,6 +161,55 @@ paths:
       responses:
         '200': {description: Rendered HTML page}
         '403': {description: Access denied}
+        '404': {description: Booking unavailable}
+  /farmer/bookings/{id}/update/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Edit an owned booking before dispatch
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Versioned booking update form}
+        '403': {description: Access denied}
+        '404': {description: Booking unavailable}
+        '409': {description: Booking is no longer editable}
+    post:
+      summary: Update an owned booking before dispatch
+      description: Requires a positive current version; allowed only for lead, queued or held requests without slots or jobs. Writes under the shared gate and redirects to the booking detail.
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '302': {description: Updated booking detail}
+        '400': {description: Malformed or stale form token}
+        '403': {description: Access denied or CSRF}
+        '404': {description: Booking unavailable}
+        '409': {description: Booking changed or no longer editable}
+        '422': {description: Invalid booking fields}
+  /farmer/bookings/{id}/cancel/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    post:
+      summary: Cancel an eligible unassigned booking owned by the farmer
+      description: Requires the current request version, CSRF and an Idempotency-Key form token. The server rechecks live assignments, jobs and financial obligations under the shared write gate before recording cancellation metadata and an audit event.
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [version, token]
+              properties:
+                version: {type: integer, minimum: 1}
+                token: {type: string, format: uuid}
+                reason: {type: string, maxLength: 255}
+      responses:
+        '302': {description: Redirect to the owned booking detail with a success notice}
+        '403': {description: Access denied or CSRF}
+        '404': {description: Booking unavailable to this farmer}
+        '409': {description: 'Stale version, active assignment, job or financial obligation'}
   /farmer/jobs/:
     get:
       summary: Owned jobs
@@ -158,6 +218,17 @@ paths:
       responses:
         '200': {description: Rendered HTML page}
         '403': {description: Access denied}
+  /farmer/jobs/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Owned job details
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+        '404': {description: Job unavailable}
   /farmer/jobs/{id}/photo/:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -183,6 +254,74 @@ paths:
       security: [{session: []}]
       responses:
         '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+  /farmer/bills/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Owned bill details and receipts
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML page}
+        '403': {description: Access denied}
+        '404': {description: Bill unavailable}
+  /farmer/bills/{id}/pdf/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Download the authenticated farmer's invoice PDF
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: PDF invoice attachment, content: {application/pdf: {schema: {type: string, format: binary}}}}
+        '403': {description: Access denied}
+        '404': {description: Invoice unavailable}
+  /farmer/receipts/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: View one payment receipt belonging to the authenticated farmer
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered HTML receipt}
+        '403': {description: Access denied}
+        '404': {description: Receipt unavailable}
+  /farmer/receipts/{id}/pdf/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: Download one farmer payment receipt as PDF
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: PDF receipt attachment, content: {application/pdf: {schema: {type: string, format: binary}}}}
+        '403': {description: Access denied}
+        '404': {description: Receipt unavailable}
+  /farmer/statement/:
+    get:
+      summary: View the authenticated farmer's account statement
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Rendered statement with running balances}
+        '400': {description: Invalid reporting period}
+        '403': {description: Access denied}
+  /farmer/statement/pdf/:
+    get:
+      summary: Download the authenticated farmer's account statement as PDF
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+      responses:
+        '200': {description: PDF statement attachment, content: {application/pdf: {schema: {type: string, format: binary}}}}
+        '400': {description: Invalid reporting period}
         '403': {description: Access denied}
   /farmer/payments/:
     get:
@@ -230,14 +369,14 @@ paths:
         '403': {description: Access denied}
   /farmer/profile/:
     get:
-      summary: Farmer profile and preferred language
+      summary: Farmer account profile, metrics, preferences and support requests
       x-roles: 'Farmer'
       security: [{session: []}]
       responses:
         '200': {description: Rendered HTML page}
         '403': {description: Access denied}
     post:
-      summary: Farmer profile and preferred language submission
+      summary: Save farmer name/address or language preference with owner scope and a record version
       x-roles: 'Farmer'
       security: [{session: []}]
       responses:
@@ -267,6 +406,17 @@ paths:
         '200': {description: Rendered HTML page}
         '302': {description: Redirect after successful submission}
         '403': {description: Access denied}
+  /farmer/issues/{id}/:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      summary: View one support request belonging to the authenticated farmer
+      x-roles: 'Farmer'
+      security: [{session: []}]
+      responses:
+        '200': {description: Rendered support request and current staff response}
+        '403': {description: Access denied}
+        '404': {description: Support request unavailable}
   /farmer/bookings/{id}/issue/:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}

@@ -277,9 +277,20 @@ def review(request, id):
 
 
 class PasswordForm(forms.Form):
-    current = forms.CharField(widget=forms.PasswordInput, max_length=255, strip=False)
-    password = forms.CharField(widget=forms.PasswordInput, max_length=255)
-    confirmation = forms.CharField(widget=forms.PasswordInput, max_length=255)
+    current = forms.CharField(label="Current password",
+                              widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+                              max_length=255, strip=False)
+    password = forms.CharField(label="New password", widget=forms.PasswordInput(
+        attrs={"autocomplete": "new-password"}), min_length=12, max_length=255, strip=False)
+    confirmation = forms.CharField(label="Confirm new password", widget=forms.PasswordInput(
+        attrs={"autocomplete": "new-password"}), min_length=12, max_length=255, strip=False)
+
+
+def farmer_password_page(request, farmer, form, error=""):
+    return render(request, "farmer_password.html", {
+        "title": "Change password", "form": form, "error": error, "farmer": farmer,
+        "office": business(), "token": request.POST.get("token", uuid4()),
+    })
 
 
 @require_http_methods(["GET","POST"])
@@ -308,10 +319,10 @@ def password(request):
                     action="farmer_password", subject=f"farmer:{farmer.pk}", payload={},
                     scope=portal_farmer, apply=apply)
             logout(request)
-            return redirect("/login/")
+            return redirect("/login/?password_changed=1")
         except Problem as exc:
-            return form_page(request, "Change password", form, exc.data["message"])
-    return form_page(request, "Change password", form)
+            return farmer_password_page(request, farmer, form, exc.data["message"])
+    return farmer_password_page(request, farmer, form)
 
 
 @require_GET

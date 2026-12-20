@@ -13,6 +13,10 @@ export interface Intake {
   latest: string | null
   state: string
   crop: string | null
+  cancellation_source?: string
+  cancelled_at?: string | null
+  cancelled_by?: string
+  cancellation_reason?: string
 }
 
 export interface EquipmentType {

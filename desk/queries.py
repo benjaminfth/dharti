@@ -32,12 +32,20 @@ def day_queue(day):
 
 
 def intake(row):
-    return {
+    item = {
         "id": row.pk, "version": row.version, "state": row.state,
         "channel": row.channel, "phone": row.phone, "farmer": row.farmer_id,
         "plot": row.plot_id, "crop": row.crop, "service": row.service,
         "desired": row.desired, "latest": row.latest,
     }
+    if row.state == "cancelled" and row.cancellation_source == "farmer":
+        item.update({
+            "cancellation_source": "farmer", "cancelled_at": row.cancelled_at,
+            "cancelled_by": (row.cancelled_by.get_full_name() or row.cancelled_by.username)
+                if row.cancelled_by_id else "Farmer",
+            "cancellation_reason": row.cancellation_reason,
+        })
+    return item
 
 
 def board(day, kind, equipment_type=None):
@@ -146,7 +154,7 @@ def dashboard_context(day):
 
 
 def inbox(filters, page, sort):
-    rows = Request.objects.select_related("farmer", "plot")
+    rows = Request.objects.select_related("farmer", "plot", "cancelled_by")
     if term := filters.get("q"):
         rows = rows.filter(Q(phone__icontains=term) | Q(farmer__name__icontains=term)
                            | Q(plot__label__icontains=term))

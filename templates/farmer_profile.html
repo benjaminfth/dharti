@@ -1,0 +1,53 @@
+{% load portal_language %}
+<section class="farmer-profile-head">
+  <div class="farmer-avatar" aria-hidden="true">{{ initials }}</div>
+  <div class="farmer-profile-identity"><p class="eyebrow">{% portal_text "Customer profile" %}</p><h2>{{ farmer.name }}</h2><p>{{ farmer.village.name }}, {{ farmer.village.district }} · {{ farmer.phone }}</p></div>
+  <div class="farmer-profile-meta"><span class="status {% if account_active %}status-paid{% else %}status-cancelled{% endif %}">{% if account_active %}{% portal_text "Portal access active" %}{% else %}{% portal_text "Portal access inactive" %}{% endif %}</span><span class="farmer-id">{% portal_text "Farmer ID" %} · FAR-{{ farmer.pk|stringformat:"06d" }}</span><span class="farmer-id">{% portal_text "Profile since" %} {{ farmer.created_at|date:"j M Y" }}</span></div>
+</section>
+
+<section class="farmer-account-overview" aria-label="{% portal_text 'Account overview' %}">
+  <h2>{% portal_text "Account overview" %}</h2>
+  <div class="farmer-metrics">
+    <a href="/farmer/plots/"><span>{% portal_text "Registered fields" %}</span><strong>{{ metrics.fields }}</strong><small>{{ metrics.area|floatformat:"-2" }} {% portal_text "acres total" %}</small></a>
+    <a href="/farmer/bookings/"><span>{% portal_text "Active bookings" %}</span><strong>{{ metrics.active_bookings }}</strong></a>
+    <a href="/farmer/jobs/"><span>{% portal_text "Completed jobs" %}</span><strong>{{ metrics.completed_jobs }}</strong></a>
+    <a href="/farmer/bills/"><span>{% portal_text "Total billed" %}</span><strong>{{ metrics.billed|inr }}</strong></a>
+    <a href="/farmer/bills/?status=Unpaid"><span>{% portal_text "Outstanding balance" %}</span><strong>{{ metrics.outstanding|inr }}</strong></a>
+  </div>
+</section>
+
+<nav class="profile-sections" aria-label="{% portal_text 'Profile sections' %}">
+  <a href="#personal-information">{% portal_text "Personal information" %}</a><a href="#account-preferences">{% portal_text "Account preferences" %}</a><a href="#security">{% portal_text "Security" %}</a><a href="#support-requests">{% portal_text "Support requests" %}</a>
+</nav>
+
+<section class="profile-section" id="personal-information">
+  <div class="profile-section-heading"><div><p class="eyebrow">01</p><h2>{% portal_text "Personal information" %}</h2></div><a class="secondary-action" href="?edit=1#profile-editor">{% portal_text "Edit profile" %}</a></div>
+  <dl class="profile-information"><div><dt>{% portal_text "Full name" %}</dt><dd>{{ farmer.name }}</dd></div><div><dt>{% portal_text "Farmer ID" %}</dt><dd>FAR-{{ farmer.pk|stringformat:"06d" }} · {% portal_text "Read only" %}</dd></div><div><dt>{% portal_text "Registered mobile" %}</dt><dd>{{ farmer.phone }} · {% portal_text "Login contact cannot be changed here" %}</dd></div><div><dt>{% portal_text "Village" %}</dt><dd>{{ farmer.village.name }}</dd></div><div><dt>{% portal_text "District" %}</dt><dd>{{ farmer.village.district }}</dd></div><div><dt>{% portal_text "Address" %}</dt><dd>{{ farmer.address|default:"—" }}</dd></div><div><dt>{% portal_text "Profile registered" %}</dt><dd>{{ farmer.created_at|date:"j M Y, H:i" }}</dd></div></dl>
+  <details class="profile-editor" id="profile-editor"{% if edit_open %} open{% endif %}><summary>{% portal_text "Edit name or address" %}</summary>
+    <form method="post" class="profile-edit-form" autocomplete="on">{% csrf_token %}<input type="hidden" name="token" value="{{ profile_token }}"><input type="hidden" name="action" value="save_profile">{{ profile_form.version }}
+      <div class="profile-edit-grid"><p><label for="{{ profile_form.name.id_for_label }}">{% portal_text "Full name" %}</label>{{ profile_form.name }}{% for e in profile_form.name.errors %}<small class="field-error" role="alert">{% portal_text e %}</small>{% endfor %}</p><p><label for="{{ profile_form.address.id_for_label }}">{% portal_text "Address" %}</label>{{ profile_form.address }}{% for e in profile_form.address.errors %}<small class="field-error" role="alert">{% portal_text e %}</small>{% endfor %}</p></div>
+      <p class="table-help">{% portal_text "Your registered mobile and village are managed by the rental office to protect account identity and service records." %}</p><div class="actions"><button type="submit">{% portal_text "Save changes" %}</button><a class="secondary-action" href="/farmer/profile/">{% portal_text "Cancel" %}</a></div>
+    </form>
+  </details>
+</section>
+
+<section class="profile-section" id="account-preferences">
+  <div class="profile-section-heading"><div><p class="eyebrow">02</p><h2>{% portal_text "Account preferences" %}</h2></div></div>
+  <p class="table-help">{% portal_text "Choose the language used across the farmer portal." %}</p>
+  <form method="post" class="preference-form">{% csrf_token %}<input type="hidden" name="token" value="{{ profile_token }}"><input type="hidden" name="action" value="save_language">{{ preference_form.version }}<label for="{{ preference_form.language.id_for_label }}">{% portal_text "Preferred language" %}</label>{% portal_field preference_form.language %}{% for e in preference_form.language.errors %}<small class="field-error" role="alert">{% portal_text e %}</small>{% endfor %}<button type="submit">{% portal_text "Save preference" %}</button></form>
+</section>
+
+<section class="profile-section" id="security">
+  <div class="profile-section-heading"><div><p class="eyebrow">03</p><h2>{% portal_text "Security" %}</h2></div></div>
+  <dl class="profile-information profile-security"><div><dt>{% portal_text "Last successful login" %}</dt><dd>{% if last_login %}{{ last_login|date:"j M Y, H:i" }}{% else %}{% portal_text "Not available" %}{% endif %}</dd></div><div><dt>{% portal_text "Password" %}</dt><dd>{% portal_text "Keep your password private and unique." %}</dd></div></dl>
+  <a class="secondary-action" href="/farmer/password/">{% portal_text "Change password" %}</a>
+</section>
+
+<section class="profile-section" id="support-requests">
+  <div class="profile-section-heading"><div><p class="eyebrow">04</p><h2>{% portal_text "Support requests" %}</h2></div><a class="primary-action" href="/farmer/issues/new/">{% portal_text "Report an issue" %}</a></div>
+  <div class="data-table profile-support-table"><table><thead><tr><th>{% portal_text "Ticket" %}</th><th>{% portal_text "Category" %}</th><th>{% portal_text "Description" %}</th><th>{% portal_text "Related booking" %}</th><th>{% portal_text "Submitted" %}</th><th>{% portal_text "Status" %}</th><th>{% portal_text "Updated" %}</th><th>{% portal_text "Action" %}</th></tr></thead><tbody>
+  {% for item in issues %}<tr class="profile-clickable-row" tabindex="0" data-href="/farmer/issues/{{ item.pk }}/"><td><a href="/farmer/issues/{{ item.pk }}/">TKT-{{ item.pk|stringformat:"06d" }}</a></td><td>{% portal_text item.kind|capfirst %}</td><td>{{ item.detail|truncatechars:48 }}</td><td>{% if item.request_id %}<a href="/farmer/bookings/{{ item.request_id }}/">BK-{{ item.request_id }}</a>{% else %}—{% endif %}</td><td>{{ item.created_at|date:"j M Y" }}</td><td><span class="status {% if item.resolved %}status-paid{% else %}status-pending{% endif %}">{% portal_text item.display_status %}</span></td><td>{{ item.updated_at|date:"j M Y" }}</td><td><a href="/farmer/issues/{{ item.pk }}/">{% portal_text "View" %}</a></td></tr>{% empty %}<tr><td colspan="8" class="empty-row">{% portal_text "No support requests yet. Report an issue if you need help." %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="profile-section related-records"><h2>{% portal_text "Your Dharti records" %}</h2><nav aria-label="{% portal_text 'Related account records' %}"><a href="/farmer/plots/">{% portal_text "My fields" %} →</a><a href="/farmer/bookings/">{% portal_text "My bookings" %} →</a><a href="/farmer/jobs/">{% portal_text "Job history" %} →</a><a href="/farmer/bills/">{% portal_text "Bills & payments" %} →</a><a href="/farmer/tools/">{% portal_text "Tool rental history" %} →</a></nav></section>
