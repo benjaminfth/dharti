@@ -20,6 +20,8 @@ urlpatterns = [
     route("requests/<int:id>/hold/", booking.hold, "version hold reason"),
     route("leads/", intake.capture, "phone channel", "note"),
     route("farmers/", intake.farmer, "name phone village"),
+    route("farmer-requests/", intake.add_request,
+          "farmer service desired latest duration travel", "plot crop tool_type rate deal"),
     route("plots/", intake.plot, "farmer village label original unit"),
     route("requests/<int:id>/queue/", intake.queue,
           "version farmer service desired latest duration travel", "plot crop tool_type rate deal"),

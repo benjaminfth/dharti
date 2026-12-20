@@ -81,21 +81,16 @@ def deal(_, data):
                                service=data["service"], rate=Decimal(rate)).pk, "created"
 
 
-def queue(row, data):
-    check_version(row, data["version"])
-    followup = row.state == "queued" and row.parent_id and not row.rate
-    if row.state != "lead" and not followup:
-        raise Problem(409, "already_closed", "This request is no longer open for intake.")
-    if row.channel == "portal" and row.farmer_id != data["farmer"]:
-        raise Problem(422, "invalid_measurement", "Keep the verified portal farmer.")
+def populate_queued_request(row, data, *, followup=False):
     row.service = data["service"]
     et, behavior = resolve_service(row.service)
     if followup and (row.service != "reaper" or data["farmer"] != row.farmer_id
                      or data.get("plot") != row.plot_id or data.get("crop") != row.crop):
         invalid("plot")
     row.farmer = find(Farmer, data["farmer"])
-    if row.phone != row.farmer.phone:
+    if row.phone and row.phone != row.farmer.phone:
         raise Problem(422, "invalid_measurement", "Select a farmer with the same contact.")
+    row.phone = row.farmer.phone
     if row.service == "tool":
         if "plot" in data or "crop" in data or data.get("tool_type") not in ("SPR", "PMP"):
             invalid("tool_type")
@@ -129,6 +124,24 @@ def queue(row, data):
     row.travel, row.duration = data["travel"], data["duration"]
     interval(row, row.desired)
     row.state = "queued"
+    return row
+
+
+def queue(row, data):
+    check_version(row, data["version"])
+    followup = row.state == "queued" and row.parent_id and not row.rate
+    if row.state != "lead" and not followup:
+        raise Problem(409, "already_closed", "This request is no longer open for intake.")
+    if row.channel == "portal" and row.farmer_id != data["farmer"]:
+        raise Problem(422, "invalid_measurement", "Keep the verified portal farmer.")
+    populate_queued_request(row, data, followup=followup)
     row.version += 1
+    row.save()
+    return row.pk, row.state
+
+
+def add_request(_, data):
+    row = Request(channel="call", version=1)
+    populate_queued_request(row, data)
     row.save()
     return row.pk, row.state

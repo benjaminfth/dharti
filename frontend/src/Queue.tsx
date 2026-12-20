@@ -1,7 +1,7 @@
 import {Booking} from './Booking'
 import {Capture,Command,Complete} from './Intake'
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
-import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowLeft, ArrowRight, X,
+import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, Plus, Minus, ArrowLeft, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
 import {clock, context, day, shortDate, when, useRead, type Assignment, type DispatchItem, type Intake, type Schedule} from './data'
 
@@ -125,22 +125,62 @@ function RequestDaySchedule({targetDay,fallback,children}:{
   return <RemoteDaySchedule targetDay={targetDay}>{children}</RemoteDaySchedule>
 }
 
+interface FarmerDirectory {
+  farmers:{id:number,name:string,phone:string,village:number}[]
+  plots:{id:number,farmer:number,label:string,acres:string,village:number}[]
+}
+
+function AddEquipmentPanel({group,data,close}:{group:FarmerGroup,data:Schedule,close:()=>void}){
+  const serviceOptions = data.equipment_types.filter(t=>t.active && t.bookable)
+  const [service,setService] = useState(serviceOptions[0]?.code ?? 'rotavator')
+  const [plot,setPlot] = useState(0)
+  const {data:dir,error,retry} = useRead<FarmerDirectory>('/api/desk/?q='+encodeURIComponent(group.phone))
+  if(!dir) return <div className="addEquipmentBox"><Feedback error={error} retry={retry}/></div>
+  const plots = dir.plots.filter(p=>p.farmer===group.farmerId)
+  const farmerRec = dir.farmers.find(f=>f.id===group.farmerId)
+  const activePlot = plot || plots[0]?.id || 0
+  const behavior = serviceOptions.find(s=>s.code===service)?.behavior ?? service
+  const villageId = service==='tool' ? farmerRec?.village : plots.find(p=>p.id===activePlot)?.village
+  const villageName = (id:number) => context.villages.find(v=>v.id===id)?.name ?? ''
+  return <div className="addEquipmentBox">
+    <div className="addEquipmentHead">
+      <strong>Add equipment for {group.name}</strong>
+      <button type="button" className="outline" onClick={close}>Close</button>
+    </div>
+    <Command path="/farmer-requests/" values={{farmer:group.farmerId!}} action="Add to dispatch">
+      <label>Service<select name="service" value={service} onChange={e=>setService(e.target.value)}>
+        {serviceOptions.map(opt=><option key={opt.code} value={opt.code}>{opt.name}</option>)}
+      </select></label>
+      {service==='tool' ? <label>Tool<select name="tool_type"><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label> : <>
+        <label>Field<select name="plot" required value={activePlot||''} onChange={e=>setPlot(+e.target.value)}>
+          <option value="">Choose field</option>
+          {plots.map(p=><option key={p.id} value={p.id}>{p.label} · {villageName(p.village)} · {Number(p.acres)} ac</option>)}
+        </select></label>
+        <label>Crop<input name="crop" required maxLength={255} defaultValue={group.allRequests.find(r=>r.crop)?.crop ?? ''}/></label>
+      </>}
+      <label key={service+':'+activePlot}>Group deal (optional)<select name="deal" defaultValue="">
+        <option value="">No group deal</option>
+        {context.deals.filter(d=>d.service===service && d.village_id===villageId)
+          .map(d=><option key={d.id} value={d.id}>{d.name} · ₹{d.rate}</option>)}
+      </select></label>
+      {behavior==='reaper' && <label>Agreed ₹ per acre<input name="rate" required placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
+      <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={day+'T06:00'}/></label>
+      <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={day+'T18:00'}/></label>
+      <label>Duration (min)<input required name="duration" type="number" min="1" defaultValue="120"/></label>
+      <label key={service}>Travel (min)<input required name="travel" type="number" min={behavior==='tool'?0:30}
+        readOnly={behavior==='tool'} defaultValue={behavior==='tool'?0:30}/></label>
+    </Command>
+  </div>
+}
+
 function RequestFormPanel({item,data}:{item:DispatchItem,data:Schedule}){
-  const service = item.service!
-  const {name:serviceName, behavior, Icon} = serviceMeta(service, data.equipment_types)
   const isSlotBased = isDispatched(item.state)
   const startIso = isSlotBased && item.start ? item.start : item.desired!
-  const endIso = isSlotBased && item.end ? item.end : item.latest!
   const targetDay = isSlotBased ? (item.slot_day ?? item.day) : item.day
-  const nextDay = when(endIso,{dateStyle:'short'}) !== when(startIso,{dateStyle:'short'})
   const otherDay = targetDay && targetDay !== day
 
   return <>
     <div className="farmerFormMeta">
-      <span className="ref">#{item.id}</span>
-      <span className={'statePill '+item.state}>{stateLabel[item.state] ?? item.state}</span>
-      <span className={'service '+behavior}><Icon size={17}/>{serviceName}</span>
-      <span>{shortDate(startIso)} · {clock(startIso)} – {clock(endIso)}{nextDay ? ` (Ends ${shortDate(endIso)})` : ''}</span>
       {item.plot_label && <span>Plot · {item.plot_label}</span>}
       {item.crop && <span>Crop · {item.crop}</span>}
       <span>Source · {item.channel}</span>
@@ -221,6 +261,8 @@ function FarmerFormView({group,data,activeId,selectRequest,back}:{
 }){
   const requests = group.allRequests
   const active = requests.find(r=>r.id===activeId) ?? group.dayRequests[0] ?? requests[0]
+  const [adding,setAdding] = useState(false)
+  const [removing,setRemoving] = useState<DispatchItem|null>(null)
   const backRef = useRef<HTMLButtonElement>(null)
 
   useEffect(()=>{
@@ -235,6 +277,8 @@ function FarmerFormView({group,data,activeId,selectRequest,back}:{
     return ()=>window.removeEventListener('keydown',onKey)
   },[back])
 
+  const canModify = !context.is_past && group.farmerId != null
+
   return <section className="panel queue farmerForm" aria-label={`Booking form for ${group.name}`}>
     <div className="farmerFormHeader">
       <button ref={backRef} type="button" className="outline backBtn" onClick={back}>
@@ -247,7 +291,13 @@ function FarmerFormView({group,data,activeId,selectRequest,back}:{
           <a href={'tel:'+group.phone}><Phone size={15}/>{group.phone}</a>
         </div>
       </div>
+      {canModify && <button type="button" className="outline addEquipmentBtn" aria-expanded={adding}
+        onClick={()=>{setAdding(a=>!a); setRemoving(null)}}>
+        <Plus size={16}/>{adding?'Close add':'Add equipment'}
+      </button>}
     </div>
+
+    {adding && canModify && <AddEquipmentPanel group={group} data={data} close={()=>setAdding(false)}/>}
 
     <div className="requestTabs" role="tablist" aria-label="Farmer requests">
       {requests.map(r=>{
@@ -255,16 +305,33 @@ function FarmerFormView({group,data,activeId,selectRequest,back}:{
         const selected = r.id===active.id
         const startIso = isDispatched(r.state) && r.start ? r.start : r.desired!
         const endIso = isDispatched(r.state) && r.end ? r.end : r.latest!
-        return <button key={r.id} type="button" role="tab" aria-selected={selected}
-          className={selected?'requestTab active':'requestTab'} onClick={()=>selectRequest(r.id)}>
-          <span className="ref">#{r.id}</span>
-          <span className={'statePill '+r.state}>{stateLabel[r.state] ?? r.state}</span>
-          <span className={'service '+behavior}><SvcIcon size={15}/>{serviceName}</span>
-          <span className="tabTime">{shortDate(startIso)} · {clock(startIso)} – {clock(endIso)}</span>
-          {r.followup && <small className="followup">{r.followup.status}</small>}
-        </button>
+        const canRemove = !context.is_past && requests.length > 1 && ['queued','reserved','held'].includes(r.state)
+        return <div className={selected?'requestTabWrap active':'requestTabWrap'} key={r.id}>
+          <button type="button" role="tab" aria-selected={selected}
+            className={selected?'requestTab active':'requestTab'} onClick={()=>{selectRequest(r.id); setRemoving(null)}}>
+            <span className="ref">#{r.id}</span>
+            <span className={'statePill '+r.state}>{stateLabel[r.state] ?? r.state}</span>
+            <span className={'service '+behavior}><SvcIcon size={15}/>{serviceName}</span>
+            <span className="tabTime">{shortDate(startIso)} · {clock(startIso)} – {clock(endIso)}</span>
+            {r.followup && <small className="followup">{r.followup.status}</small>}
+          </button>
+          {canRemove && <button type="button" className="removeTabBtn" aria-label={`Remove request #${r.id}`}
+            title={`Remove #${r.id}`} onClick={()=>setRemoving(r)}>
+            <Minus size={14}/>
+          </button>}
+        </div>
       })}
     </div>
+
+    {removing && <div className="removeConfirm" role="region" aria-label={`Confirm removing #${removing.id}`}>
+      <div className="addEquipmentHead">
+        <strong>Remove #{removing.id} ({serviceMeta(removing.service!, data.equipment_types).name})?</strong>
+        <button type="button" className="outline" onClick={()=>setRemoving(null)}>Keep</button>
+      </div>
+      <Command path={'/requests/'+removing.id+'/cancel/'} values={{version:removing.version}} action="Confirm remove">
+        <label>Reason<input required name="reason" maxLength={255} defaultValue="Removed by dispatcher"/></label>
+      </Command>
+    </div>}
 
     <RequestFormPanel key={active.id} item={active} data={data}/>
   </section>
