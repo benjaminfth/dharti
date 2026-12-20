@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from desk.booking import transition
-from desk.bundles import KINDS, interval, overlaps, unavailable, validate
+from desk.bundles import bundle_for, interval, overlaps, unavailable, validate
 from desk.catalog import business as get_business
 from desk.models import (
     Deal, EquipmentType, Event, Farmer, Notice, Plot, Request, Resource, Slot, Village,
@@ -75,12 +75,12 @@ def _rate_unit(service: str) -> str:
 
 def _candidate_resources(service: str, tool_subtype: str | None, left: datetime, right: datetime):
     """Return a free resource bundle ID list for [left, right), or None if unavailable."""
-    if service not in KINDS:
+    needed_kinds = bundle_for(service)
+    if not needed_kinds:
         return None
     if not EquipmentType.objects.filter(code=service, active=True).exists():
         return None
 
-    needed_kinds = KINDS[service]
     all_candidates = list(
         Resource.objects.filter(kind__in=set(needed_kinds), active=True)
         .select_related("operator")

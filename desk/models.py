@@ -32,8 +32,8 @@ class Event(Record):
         ]
 
 
-SERVICES = ("rotavator", "drill", "combine", "reaper", "tool")
-EQUIPMENT_BEHAVIORS = ("tractor", *SERVICES)
+SERVICES = ("tractor", "rotavator", "drill", "combine", "reaper", "tool")
+EQUIPMENT_BEHAVIORS = SERVICES
 NOTICE_STATES = (
     "pending", "sending", "queued", "sent", "delivered", "read", "failed",
     "uncertain", "suppressed",
@@ -120,13 +120,21 @@ class EquipmentType(Record):
     behavior = models.CharField(max_length=16)
     position = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
+    bookable = models.BooleanField(default=True)
+    requires_tractor = models.BooleanField(default=False)
+    requires_operator = models.BooleanField(default=True)
+    rate = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
 
     class Meta:
         ordering = ("position", "code")
         constraints = [
-            models.CheckConstraint(condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0),
-                                   name="equipment_type_rules"),
+            models.CheckConstraint(
+                condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0)
+                & (Q(requires_tractor=False) | Q(behavior__in=("rotavator", "drill")))
+                & (Q(rate__isnull=True) | Q(rate__gt=0)),
+                name="equipment_type_rules",
+            ),
         ]
 
 
@@ -160,7 +168,7 @@ class Deal(Record):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(rate__gt=0, service__in=SERVICES), name="deal_terms")
+            models.CheckConstraint(condition=Q(rate__gt=0) & ~Q(service=""), name="deal_terms")
         ]
 
 
@@ -195,7 +203,7 @@ class Request(Record):
                 name="request_state",
             ),
             models.CheckConstraint(
-                condition=Q(duration__gt=0, travel__gte=0, rate__gt=0, service__in=SERVICES),
+                condition=Q(duration__gt=0, travel__gte=0, rate__gt=0) & ~Q(service=""),
                 name="request_values",
             ),
             models.CheckConstraint(
@@ -326,6 +334,7 @@ class Business(Record):
     name = models.CharField(max_length=150, default="Dharti Agri Rentals")
     phone = models.CharField(max_length=13, blank=True)
     version = models.PositiveIntegerField(default=1)
+    tractor = models.DecimalField(max_digits=16, decimal_places=2, default="800.00")
     rotavator = models.DecimalField(max_digits=16, decimal_places=2, default="1000.00")
     drill = models.DecimalField(max_digits=16, decimal_places=2, default="900.00")
     combine = models.DecimalField(max_digits=16, decimal_places=2, default="2000.00")
@@ -333,6 +342,6 @@ class Business(Record):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(id=1, rotavator__gt=0, drill__gt=0,
+            models.CheckConstraint(condition=Q(id=1, tractor__gt=0, rotavator__gt=0, drill__gt=0,
                                                combine__gt=0, tool__gt=0), name="single_business_rates")
         ]

@@ -86,7 +86,16 @@ class VoiceToBookingFlowTests(TransactionTestCase):
 
         for idx, code in enumerate(("tractor", "rotavator", "drill", "combine", "reaper", "tool"), 1):
             EquipmentType.objects.get_or_create(
-                code=code, defaults={"name": code.title(), "behavior": code, "position": idx, "active": True}
+                code=code,
+                defaults={
+                    "name": code.title(),
+                    "behavior": code,
+                    "position": idx,
+                    "active": True,
+                    "bookable": code != "tractor",
+                    "requires_tractor": code in ("rotavator", "drill"),
+                    "requires_operator": code not in ("tractor", "tool"),
+                },
             )
         self.tractor = Resource.objects.create(code="T01", kind="tractor", equipment_type_id="tractor")
         self.rotavator = Resource.objects.create(code="R01", kind="rotavator", equipment_type_id="rotavator")

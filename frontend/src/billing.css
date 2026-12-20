@@ -286,4 +286,6 @@
   .erp-brand-sub, .erp-role-prefix { display: none }
   .erp-btn, .erp-primary, .erp-shell :is(input, select) { min-height: 42px }
 }
+.erp-embedded { min-height: auto; background: transparent }
+.erp-embedded > main.erp-main { padding: 0; max-width: 60rem }
 @media print { .erp-topbar, .erp-bottom-nav { display: none !important } }

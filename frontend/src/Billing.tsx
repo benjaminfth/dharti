@@ -79,13 +79,13 @@ function Pagination({page, more}: {page: number, more: boolean}) {
   </div>
 }
 
-export function Billing({data}: {data: BillingData}) {
+export function Billing({data, embedded=false}: {data: BillingData, embedded?: boolean}) {
   const operator = context.role === 'F'
   const totalDue = data.kind === 'collections'
     ? data.items.reduce((sum, row) => sum + Math.round(Number(row.due) * 100), 0) / 100
     : 0
-  return <div className="erp-shell billing">
-    <header className="erp-topbar">
+  return <div className={embedded ? 'erp-shell billing erp-embedded' : 'erp-shell billing'}>
+    {!embedded && <header className="erp-topbar">
       <div className="erp-topbar-inner">
         <div className="erp-brand-wrap">
           <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'} className="erp-brand">Dharti</a>
@@ -104,9 +104,9 @@ export function Billing({data}: {data: BillingData}) {
           </form>
         </div>
       </div>
-    </header>
+    </header>}
 
-    <main className="erp-main">
+    <main className="erp-main billing-content">
       {data.kind === 'statement' ? <Statement data={data.statement}/> : <>
         <div className="erp-page-head">
           <h1>{data.kind === 'bills' ? 'Farmer bills' : 'Collections'}</h1>
@@ -180,13 +180,13 @@ export function Billing({data}: {data: BillingData}) {
       </>}
     </main>
 
-    <nav className="erp-bottom-nav" aria-label="Mobile navigation">
+    {!embedded && <nav className="erp-bottom-nav" aria-label="Mobile navigation">
       <div className="erp-nav-row">
         <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Board'}</a>
         <a href="/bills/">{operator ? 'History' : 'Bills'}</a>
         <a href="/collections/" aria-current="page">Collections</a>
       </div>
-    </nav>
+    </nav>}
   </div>
 }
 

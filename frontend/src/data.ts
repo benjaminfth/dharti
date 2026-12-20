@@ -22,6 +22,10 @@ export interface EquipmentType {
   behavior: string
   position: number
   active: boolean
+  bookable: boolean
+  requires_tractor: boolean
+  requires_operator: boolean
+  rate: string
   version: number
 }
 
@@ -45,9 +49,27 @@ export interface Schedule {
 export type Plan = {duration:number,travel:number,tool_type:string|null}
 export type Assignment = Intake & Plan & {earlier:string[],codes:Record<string,number>,start:string,name:string}
 
-type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
+export type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignment'|'Awaiting rate'|'Awaiting slot'}
+export interface DispatchItem extends Intake, Plan {
+  name: string
+  village: string
+  plot_label: string | null
+  arrival: string
+  rank: number | null
+  followup: Followup | null
+  deal: number | null
+  day: string | null
+  start?: string
+  end?: string
+  slot_day?: string
+  codes?: Record<string, number>
+  resources?: string[]
+  earlier?: string[]
+}
+
 interface Context {
   fleet?: import("./Fleet").FleetData
+  serverPage?: boolean
   billing?: import("./Billing").BillingData
   owner_report?: import("./OwnerReport").OwnerData
 
@@ -57,6 +79,10 @@ interface Context {
   held:{id:number,version:number,desired:string,service:string}[]
   overruns:number[]
   assignments:Assignment[]
+  dispatched:DispatchItem[]
+  farmer_requests:Record<string,DispatchItem[]>
+  is_past:boolean
+  services:EquipmentType[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
   counter?: import('./Counter').CounterData
   username:string
