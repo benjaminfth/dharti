@@ -1,72 +1,141 @@
 <style>
-  #record { border:1px solid #eaeaea }
-  #record fieldset { border:none; padding:0; margin:0; min-width:0 }
-  #record legend { font-weight:700; margin-top:16px }
-  #record .measure { display:flex; flex-wrap:wrap; gap:0 12px }
-  #record .measure label { flex:1 1 7rem; min-width:0 }
-  #record input[aria-invalid=true] { border:2px solid #a12323 }
-  #record .capture { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 }
-  #record .capture button { flex:1 1 7rem }
-  #record img { display:block; width:100%; max-height:180px; object-fit:contain; border-radius:8px }
-  #record hr { border:none; border-top:1px solid #d6e1d8; margin:18px 0 }
-  #record .help { font-size:.88rem }
-  #record dialog { width:min(94%,26rem); border:1px solid #eaeaea; border-radius:8px; color:#171717; padding:16px;
-    max-height:95dvh; overflow:auto; overflow-wrap:anywhere }
-  #record dialog::backdrop { background:rgba(23,23,23,.55) }
-  #record dialog h2 { margin-top:0 }
-  #review [lang="hi"] { display:block; line-height:1.55; font-size:1.05rem }
-  #record dl { margin:8px 0 }
-  #record dl div { display:flex; justify-content:space-between; flex-wrap:wrap;
-    gap:6px; padding:8px 0; border-bottom:1px solid #d6e1d8 }
-  #record dd { margin:0; font-weight:700 }
-  #record .amount { font-size:1.25rem; color:#155c43 }
-  #record #edit, #record #remove, #record #revise { width:100%; margin-top:10px }
-  #record button:disabled { opacity:.7 }
+  #record fieldset { border: none; padding: 0; margin: 14px 0 0; min-width: 0 }
+  #record .measure-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 560px) { #record .measure-grid { grid-template-columns: 1fr } }
+  #record input[aria-invalid=true] { border-color: var(--danger); background: var(--danger-bg) }
+  #record .photo-box {
+    margin-top: 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--subtle);
+    padding: 12px;
+  }
+  #record .photo-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px }
+  #record .photo-head strong { font-size: 13px; color: var(--ink) }
+  #record .capture { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px }
+  #record .capture button { flex: 1 1 8rem }
+  #record img {
+    display: block;
+    width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    border-radius: var(--radius);
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  #record .help { font-size: 12px; color: var(--muted); margin-top: 6px }
+  #record .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+  #record .action-row button, #record .action-row a { flex: 1 1 10rem }
+  #record dialog {
+    width: min(94%, 28rem);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    color: var(--ink);
+    padding: 20px;
+    max-height: 92dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  #record dialog::backdrop { background: rgba(17,24,39,.45) }
+  #record dialog h2 { margin: 0 0 4px; font-size: 16px }
+  #review [lang="hi"] { display: block; line-height: 1.4; font-size: 12px; color: var(--muted); font-weight: 400 }
+  #record dl { margin: 12px 0 }
+  #record dl div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  #record dd { margin: 0; font-weight: 600 }
+  #record .amount {
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--subtle);
+    margin: 8px -6px 0;
+    padding: 10px 8px;
+    border-radius: var(--radius);
+    border-bottom: none;
+  }
+  #record #edit, #record #remove, #record #revise { width: 100% }
+  #record #accept { width: 100%; margin-top: 12px }
+  #record #edit { margin-top: 8px }
+  #record .btn-open-bill {
+    background: var(--green);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    margin-top: 12px;
+    width: 100%;
+    text-decoration: none;
+  }
 </style>
 <template id="record-template">
   <section id="record">
-    <div class="row"><strong id="job-id"></strong><span class="badge">Running</span></div>
-    <h2 id="job-label"></h2>
-    <p id="initial"></p>
+    <div class="row">
+      <strong id="job-id" class="ref-code"></strong>
+      <span class="badge">Running</span>
+    </div>
+    <h2 id="job-label" style="margin-top:6px"></h2>
+    <p id="initial" class="card-sub"></p>
+
     <form autocomplete="off" novalidate>
       <fieldset>
-        <label>Final meter (hours)
-          <input name="final" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
-        </label>
-        <div class="measure">
+        <div class="measure-grid">
+          <label>End meter reading (h) *
+            <input name="final" required maxlength="17" inputmode="decimal" placeholder="e.g. 104.00" aria-describedby="measurement-error">
+          </label>
           <label>Idle hours
-            <input name="idle" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
+            <input name="idle" required maxlength="17" inputmode="decimal" placeholder="0" aria-describedby="measurement-error">
           </label>
-          <label>Acres worked
-            <input name="acres" required maxlength="17" inputmode="decimal" aria-describedby="measurement-error">
+          <label>Acres worked *
+            <input name="acres" required maxlength="17" inputmode="decimal" placeholder="e.g. 3.0" aria-describedby="measurement-error">
           </label>
         </div>
-        <p class="help">Include only excluded time in idle hours. Enter 0 if none.</p>
+        <p class="help">Both the end meter reading and a work completion photo are required. Enter 0 for idle hours if none.</p>
         <p id="measurement-error" class="issue" role="alert"></p>
-        <hr>
-        <strong>Completed field photo</strong>
-        <p class="help">JPEG or PNG · Up to 5 MiB and 12 megapixels. Stays on this device during review.</p>
-        <div class="capture">
-          <input id="camera" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
-          <input id="picker" type="file" accept="image/jpeg,image/png" hidden>
-          <button type="button" id="take">Take photo</button>
-          <button type="button" id="choose">Choose file</button>
+
+        <div class="photo-box">
+          <div class="photo-head">
+            <strong>Work completion photo *</strong>
+            <span class="help" style="margin:0">JPEG or PNG · max 5 MiB · 12 MP</span>
+          </div>
+          <p class="help">Stored securely in PostgreSQL against this request as proof of completed work.</p>
+          <div class="capture">
+            <input id="camera" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+            <input id="picker" type="file" accept="image/jpeg,image/png" hidden>
+            <button type="button" id="take">Take photo</button>
+            <button type="button" id="choose">Choose file</button>
+          </div>
+          <p id="photo-status" role="status" class="form-status"></p>
+          <img hidden alt="Selected field photo" id="photo">
+          <button hidden type="button" id="remove" style="margin-top:8px">Remove photo</button>
         </div>
-        <p id="photo-status" role="status"></p>
-        <img hidden alt="Selected field photo" id="photo">
-        <button hidden type="button" id="remove">Remove photo</button>
       </fieldset>
-      <p id="quote-status" role="status"></p>
-      <button type="submit" id="preview" class="primary">Review estimate</button>
-      <button type="button" id="finish" class="primary" hidden>Finish work</button>
-      <button type="button" id="revise" hidden>Edit and review again</button>
+
+      <p id="quote-status" role="status" class="form-status"></p>
+      <div class="action-row">
+        <button type="submit" id="preview" class="primary">Complete</button>
+        <button type="button" id="finish" class="primary" hidden>Complete</button>
+        <button type="button" id="revise" hidden>Edit and review again</button>
+      </div>
     </form>
-    <a hidden id="open-cash" href="{% url 'collections' %}">Open Cash</a>
+
+    <a hidden id="open-cash" class="btn-open-bill" href="{% url 'collections' %}">Open Cash</a>
+
     <dialog aria-labelledby="review-heading" id="review">
       <h2 id="review-heading">Farmer review <span lang="hi">काम का विवरण जाँचें</span></h2>
-      <p id="review-reference"></p>
-      <p>{{ visit.request.farmer.name }} · {{ visit.request.plot.label }} · {{ visit.machine.resource.code }}</p>
-      <img id="review-photo" alt="Field completion" style="width:100%;max-height:10rem;object-fit:contain">
+      <p id="review-reference" class="card-sub"></p>
+      <p class="card-sub">{{ visit.request.farmer.name }} · {{ visit.request.plot.label }} · {{ visit.machine.resource.code }}</p>
+      <img id="review-photo" alt="Field completion" style="width:100%;max-height:10rem;object-fit:contain;margin-top:10px;border-radius:6px;border:1px solid var(--line)">
       <dl>
         <div><dt>Meter (hours) <span lang="hi">मीटर (घंटे)</span></dt><dd id="readings"></dd></div>
         <div><dt>Excluded idle time <span lang="hi">घटाया गया समय (घंटे)</span></dt><dd id="excluded"></dd></div>
@@ -75,9 +144,9 @@
         <div><dt>Rate <span lang="hi" id="rate-unit"></span></dt><dd id="rate"></dd></div>
         <div class="amount"><dt>Estimate <span lang="hi">अनुमानित राशि</span></dt><dd id="amount"></dd></div>
       </dl>
-      <p>This is an estimate. No bill has been posted. <span lang="hi">यह अनुमान है। अभी बिल नहीं बना है।</span></p>
-      <button type="button" id="accept" class="primary">I agree to these readings <span lang="hi">मुझे ये माप मंज़ूर हैं</span></button>
-      <button type="button" id="edit">Edit measurements <span lang="hi">माप बदलें</span></button>
+      <p class="help">This is an estimate. No bill has been posted yet. <span lang="hi">यह अनुमान है। अभी बिल नहीं बना है।</span></p>
+      <button type="button" id="accept" class="primary">I agree to these readings</button>
+      <button type="button" id="edit">Edit measurements</button>
     </dialog>
   </section>
 </template>

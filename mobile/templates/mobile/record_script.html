@@ -11,6 +11,8 @@ function mountRecord(job) {
   $('job-id').textContent = 'Job #' + job.job;
   $('job-label').textContent = [job.village,job.code || job.machine].filter(Boolean).join(' · ') || 'Request #' + job.request;
   $('initial').textContent = 'Initial meter · ' + number(job.initial) + ' h';
+  if (!form.elements.idle.value) form.elements.idle.value = '0';
+  if (!form.elements.acres.value && job.acres && valid(job.acres)) form.elements.acres.value = number(job.acres);
   let revision = 0, fileRevision = 0, evidence, estimate, agreed;
   let closed = false;
   let submission = null;
@@ -27,7 +29,7 @@ function mountRecord(job) {
     fields.disabled = closed;
     preview.hidden = false;
     preview.disabled = closed;
-    preview.textContent = 'Review estimate';
+    preview.textContent = 'Complete';
     if (!closed) message.textContent = '';
   }
   function clearPhoto() {
@@ -104,9 +106,9 @@ function mountRecord(job) {
     if (!review.open || !estimate || !evidence || estimate.revision !== revision) return;
     agreed = estimate;
     review.close();
-    message.textContent = 'Readings agreed for ₹' + agreed.quote.amount + '. Job not submitted.';
+    message.textContent = 'Readings agreed for ₹' + agreed.quote.amount + '. Click Complete below to save and finish this request.';
     $('revise').hidden = false;
-    finish.textContent = 'Finish work';
+    finish.textContent = 'Complete';
     finish.hidden = finish.disabled = false;
     finish.focus();
   };
@@ -124,7 +126,7 @@ function mountRecord(job) {
     if (units(values.idle) >= elapsed) return invalid('idle','Idle time must be less than elapsed hours.');
     if (!units(values.acres)) return invalid('acres','Enter a positive area.');
     if (!evidence) {
-      message.textContent = 'Select a valid field photo before review.';
+      message.textContent = 'Upload a work completion photo before completing this task.';
       $('take').focus();
       return;
     }

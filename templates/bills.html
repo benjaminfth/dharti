@@ -1,47 +1,373 @@
-{% extends "base.html" %}
-{% block content %}
-<style>
-main{width:min(1200px,94%);margin:24px auto;background:transparent;border:0;padding:0}
-.back{display:inline-block;margin-bottom:16px;color:#737373}
-.bill-table{overflow-x:auto;border:1px solid #eaeaea;border-radius:8px;background:#fff}
-table{width:100%;border-collapse:collapse;min-width:850px;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #eaeaea;vertical-align:top}
-th{color:#737373;background:#fafafa;font-size:12px;font-weight:500}
-tbody tr:hover{background:#fafafa}.number{text-align:right;white-space:nowrap}
-small{display:block;color:#737373}.status{color:#15803d}.detail-row td{padding-top:0}
-details summary{cursor:pointer;color:#15803d;font-weight:600;padding:8px 0}
-details p{margin:6px 0}.pagination{display:flex;gap:20px;padding:16px}.empty{padding:24px;color:#737373}
-</style>
-<a class="back" href="{% if operator %}/work/{% else %}/board/{% endif %}">← Back to assignments</a>
-<h1>Completed jobs &amp; bills</h1>
-<div class="bill-table">
-{% if page.object_list %}
-<table>
-<thead><tr><th>Farmer / field</th><th>Job</th><th>Machine / operator</th><th>Confirmed</th><th>Bill</th><th class="number">Amount</th></tr></thead>
-<tbody>
-{% for job in page %}
-<tr>
-  <td><strong>{{ job.request.farmer.name }}</strong><small>{{ job.request.plot.label }}, {{ job.request.plot.village.name }}</small></td>
-  <td>#{{ job.pk }} · {{ job.request.service|capfirst }}<small>Request #{{ job.request_id }}</small></td>
-  <td>{{ job.machine.resource.code }} {{ job.attachment.code }}<small>{{ job.operator.username }}</small></td>
-  <td>{{ job.assent|date:"j M Y" }}<small>{{ job.assent|date:"H:i" }} IST</small></td>
-  <td>{% if job.charge %}#{{ job.charge.id }} <span class="status">Issued</span>{% else %}Needs review{% endif %}</td>
-  <td class="number">{% if job.charge %}₹{{ job.charge.amount }}{% else %}—{% endif %}</td>
-</tr>
-<tr class="detail-row"><td colspan="6"><details><summary>Work details and diesel refills</summary>
-  <p>Meter {{ job.initial|floatformat:"-6" }} → {{ job.final|floatformat:"-6" }} h · Idle {{ job.idle|floatformat:"-6" }} h · {{ job.acres|floatformat:"-6" }} acres</p>
-  {% if job.charge %}<p>{{ job.charge.quantity|floatformat:"-6" }} {{ job.charge.unit }} × ₹{{ job.charge.rate }} = ₹{{ job.charge.amount }}</p>{% endif %}
-  <p><a href="/jobs/{{ job.pk }}/proof/">View field photo</a></p>
-  <strong>Diesel refills ({{ job.fill_set.count }})</strong>
-  {% for fill in job.fill_set.all %}<p>{{ fill.created_at|date:"j M Y, H:i" }} IST · {{ fill.litres|floatformat:"-6" }} L · ₹{{ fill.cost }}</p>{% empty %}<p>No refills recorded.</p>{% endfor %}
-</details></td></tr>
-{% endfor %}
-</tbody></table>
-{% else %}<p class="empty">No completed jobs yet.</p>{% endif %}
-<nav class="pagination" aria-label="Bill pages">
-{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
-<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
-</nav>
-</div>
-{% endblock %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>History &amp; bills · Dharti</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --canvas: #f6f7f8;
+      --paper: #ffffff;
+      --subtle: #f9fafb;
+      --line: #e2e6ea;
+      --line-strong: #cbd2d9;
+      --green: #155c43;
+      --tint: #eef5f1;
+      --warn: #854d0e;
+      --warn-bg: #fefce8;
+      --warn-line: #fde68a;
+      --radius: 6px;
+      --radius-lg: 8px;
+      --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", sans-serif;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.5 var(--font);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    body:not([hidden]) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh }
+    a { color: var(--green); text-decoration: none }
+    a:hover { text-decoration: underline }
+    button, nav a {
+      min-height: 36px;
+      font: inherit;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius);
+    }
+    button {
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 5px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--subtle); border-color: #9aa5b1 }
+    :focus-visible { outline: 2px solid #b45309; outline-offset: 2px }
+
+    /* Unified ERP Top Bar */
+    .topbar {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: calc(10px + env(safe-area-inset-top)) clamp(16px, 3vw, 32px) 10px;
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px }
+    .brand { font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; text-decoration: none }
+    .brand:hover { text-decoration: none }
+    .brand-sub { color: var(--muted); font-size: 12px; font-weight: 500; border-left: 1px solid var(--line); padding-left: 10px }
+    .desk-nav { display: none; align-items: center; gap: 4px }
+    .desk-nav a { padding: 6px 12px; font-size: 13px; color: var(--muted); border: 1px solid transparent; text-decoration: none }
+    .desk-nav a:hover { color: var(--ink); background: var(--subtle); text-decoration: none }
+    .desk-nav a[aria-current="page"] { color: var(--green); background: var(--tint); border-color: #d2e4d9; font-weight: 600 }
+    .top-actions { display: flex; align-items: center; gap: 10px }
+    .user-label { font-size: 13px; color: var(--muted) }
+    .user-label strong { color: var(--ink); font-weight: 600 }
+
+    /* Main */
+    main {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px clamp(14px, 3vw, 32px) 32px;
+      flex: 1;
+    }
+    .page-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .page-head h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.015em }
+    .page-meta { font-size: 13px; color: var(--muted) }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) { .summary-strip { grid-template-columns: 1fr } }
+    .metric {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+    }
+    .metric-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+    .metric-val { font-size: 18px; font-weight: 650; color: var(--ink); margin-top: 2px }
+
+    /* Table */
+    .table-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .table-scroll { overflow-x: auto }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 13px }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top }
+    th {
+      color: var(--muted);
+      background: var(--subtle);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    tbody tr.main-row:hover { background: var(--subtle) }
+    .number { text-align: right; white-space: nowrap }
+    small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--ink);
+    }
+    .badge.issued { color: var(--green); background: var(--tint); border-color: #d2e4d9 }
+    .badge.review { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line) }
+    .detail-row td { padding: 0 14px 12px; background: var(--paper) }
+    details summary {
+      cursor: pointer;
+      color: var(--green);
+      font-weight: 500;
+      font-size: 12px;
+      padding: 6px 0 4px;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      padding: 10px 12px;
+      margin-top: 4px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      font-size: 12px;
+    }
+    .detail-grid strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 4px }
+    .detail-grid p { margin: 2px 0; color: var(--muted) }
+    .photo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted) }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--subtle);
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .page-links { display: flex; gap: 8px }
+    .page-links a {
+      padding: 5px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .page-links a:hover { background: var(--subtle) }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: sticky;
+      bottom: 0;
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav .nav-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 520px; margin: 0 auto }
+    .bottom-nav a { min-height: 44px; font-size: 12px; color: var(--muted); text-decoration: none }
+    .bottom-nav a[aria-current="page"] { color: var(--green); background: var(--tint); font-weight: 600 }
+
+    @media (min-width: 780px) { .desk-nav { display: flex } .bottom-nav { display: none } }
+    @media (max-width: 640px) { .brand-sub, .user-label .role-prefix { display: none } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <a href="{% if operator %}/work/{% else %}/board/{% endif %}" class="brand">Dharti</a>
+        <span class="brand-sub">{% if operator %}Operator{% else %}Operations{% endif %}</span>
+      </div>
+
+      <nav class="desk-nav" aria-label="Navigation">
+        <a href="{% if operator %}/work/{% else %}/board/{% endif %}">{% if operator %}Work{% else %}Dispatch board{% endif %}</a>
+        <a href="/bills/" aria-current="page">History &amp; bills</a>
+        <a href="/collections/">Collections</a>
+      </nav>
+
+      <div class="top-actions">
+        <span class="user-label"><span class="role-prefix">{% if operator %}Operator · {% endif %}</span><strong>{{ user.username }}</strong></span>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>History &amp; bills</h1>
+      <div class="page-meta">{{ page.paginator.count }} completed job{{ page.paginator.count|pluralize }}</div>
+    </div>
+
+    <div class="summary-strip" aria-label="Summary">
+      <div class="metric">
+        <div class="metric-label">Total completed</div>
+        <div class="metric-val">{{ page.paginator.count }}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Showing page</div>
+        <div class="metric-val">{{ page.number }} / {{ page.paginator.num_pages }}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Jobs on page</div>
+        <div class="metric-val">{{ page.object_list|length }}</div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      {% if page.object_list %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Farmer / Field</th>
+              <th>Job</th>
+              <th>Equipment / Operator</th>
+              <th>Completed</th>
+              <th>Bill status</th>
+              <th class="number">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in page %}
+            <tr class="main-row">
+              <td>
+                <strong>{{ job.request.farmer.name }}</strong>
+                <small>{% if job.request.plot %}{{ job.request.plot.label }}, {{ job.request.plot.village.name }}{% else %}{{ job.request.farmer.village.name }}{% endif %}</small>
+              </td>
+              <td>
+                <strong>#{{ job.pk }}</strong> · {{ job.request.service|capfirst }}
+                <small>Request #{{ job.request_id }}</small>
+              </td>
+              <td>
+                {{ job.machine.resource.code }}{% if job.attachment %} + {{ job.attachment.code }}{% endif %}
+                <small>{{ job.operator.username }}</small>
+              </td>
+              <td>
+                {{ job.assent|date:"j M Y" }}
+                <small>{{ job.assent|date:"H:i" }} IST</small>
+              </td>
+              <td>
+                {% if job.charge %}
+                  <span class="badge issued">Issued</span>
+                  <small>Bill #{{ job.charge.id }}</small>
+                {% else %}
+                  <span class="badge review">Needs review</span>
+                {% endif %}
+              </td>
+              <td class="number">
+                {% if job.charge %}<strong>₹{{ job.charge.amount }}</strong>{% else %}—{% endif %}
+              </td>
+            </tr>
+            <tr class="detail-row">
+              <td colspan="6">
+                <details>
+                  <summary>View meter readings, proof photo &amp; diesel refills ({{ job.fill_set.count }})</summary>
+                  <div class="detail-grid">
+                    <div>
+                      <strong>Work summary</strong>
+                      <p>Meter: {{ job.initial|floatformat:"-6" }} → {{ job.final|floatformat:"-6" }} h</p>
+                      <p>Idle: {{ job.idle|floatformat:"-6" }} h · Area: {{ job.acres|floatformat:"-6" }} ac</p>
+                      <a class="photo-link" href="/jobs/{{ job.pk }}/proof/">View completion photo</a>
+                    </div>
+                    <div>
+                      <strong>Billing breakdown</strong>
+                      {% if job.charge %}
+                        <p>{{ job.charge.quantity|floatformat:"-6" }} {{ job.charge.unit }} × ₹{{ job.charge.rate }}</p>
+                        <p>Total: ₹{{ job.charge.amount }}</p>
+                      {% else %}
+                        <p>Bill not yet posted.</p>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <strong>Diesel refills ({{ job.fill_set.count }})</strong>
+                      {% for fill in job.fill_set.all %}
+                        <p>{{ fill.created_at|date:"j M Y, H:i" }} IST · {{ fill.litres|floatformat:"-6" }} L · ₹{{ fill.cost }}</p>
+                      {% empty %}
+                        <p>No refills recorded.</p>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">No completed jobs recorded yet.</p>
+      {% endif %}
+
+      <div class="pagination" aria-label="Bill pages">
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <div class="page-links">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <div class="nav-row">
+      <a href="{% if operator %}/work/{% else %}/board/{% endif %}">{% if operator %}Work{% else %}Board{% endif %}</a>
+      <a href="/bills/" aria-current="page">History</a>
+      <a href="/collections/">Collections</a>
+    </div>
+  </nav>
+</body>
+</html>

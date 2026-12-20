@@ -280,6 +280,38 @@ class WhatsAppEvent(models.Model):
     class Meta:
         unique_together = (("account", "message_id", "kind"),)
 
+
+class WhatsAppConversation(Record):
+    account = models.CharField(max_length=32)
+    phone = models.CharField(max_length=20, db_index=True)
+    session = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=1)
+    processing_token = models.UUIDField(null=True, blank=True)
+    processing_started_at = models.DateTimeField(null=True, blank=True)
+    last_message_id = models.CharField(max_length=512, blank=True)
+    last_reply = models.TextField(blank=True)
+    last_error = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["account", "phone"], name="unique_wa_conversation"),
+        ]
+
+
+class WhatsAppProcessedMessage(Record):
+    account = models.CharField(max_length=32)
+    message_id = models.CharField(max_length=512)
+    phone = models.CharField(max_length=20, db_index=True)
+    status = models.CharField(max_length=32, default="claimed")
+    reply = models.TextField(blank=True)
+    error = models.CharField(max_length=64, blank=True)
+    notice = foreign(Notice, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["account", "message_id"], name="unique_wa_processed_msg"),
+        ]
+
 class Employee(Record):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     code = models.CharField(max_length=32, unique=True)

@@ -17,9 +17,14 @@ document.querySelector('#equipment-selection').addEventListener('submit',event=>
 {% elif section == "batch" %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <form method="post" id="batch-form">{% csrf_token %}<input type="hidden" name="token" value="{{ batch_token }}">
+<div id="equipment-rows"></div><button type="button" class="secondary" id="add-equipment">+ Add Equipment</button>
 {% for key, form in forms %}<fieldset class="card"><legend>{% portal_text key %}</legend><input type="hidden" name="service" value="{{ key }}">{{ form.as_p }}<p>Estimated charge <strong class="estimate">—</strong></p><button type="button" class="secondary remove-item">Remove item</button></fieldset>{% endfor %}
 <div class="toolbar"><strong id="batch-total">Estimated total ₹0.00</strong><button type="submit">Submit requests</button></div></form>
-<script>const batch=document.querySelector('#batch-form');
+{{ services|json_script:"equipment-options" }}<script>const catalog=JSON.parse(document.querySelector('#equipment-options').textContent);
+const batch=document.querySelector('#batch-form'),rows=document.querySelector('#equipment-rows');let rowIndex=0;
+function addEquipment(){const row=document.createElement('fieldset');row.className='card';row.innerHTML='<legend>Equipment requirement</legend><label>Equipment<select class="equipment-choice" required><option value="">Select equipment</option>'+catalog.map(o=>'<option value="'+o.key+'">'+o.name+'</option>').join('')+'</select></label><div class="dynamic-fields"></div><p>Estimated charge <strong class="estimate">—</strong></p><button type="button" class="secondary remove-item">Remove item</button>';rows.append(row);row.querySelector('.equipment-choice').addEventListener('change',()=>fillFields(row));}
+function fillFields(row){const item=catalog.find(o=>o.key===row.querySelector('.equipment-choice').value);if(!item)return;row.querySelector('.dynamic-fields').innerHTML='<input type="hidden" name="service" value="'+item.service+'"><input type="hidden" name="'+item.key+'-service" value="'+item.service+'"><input type="hidden" name="'+item.key+'-tool_type" value="'+(item.tool_type||'')+'"><label>Rental date<input required type="datetime-local" name="'+item.key+'-desired"></label><label>End date<input required type="datetime-local" name="'+item.key+'-latest"></label><label>Duration (minutes)<input required min="1" type="number" name="'+item.key+'-duration"></label>';calculate();}
+document.querySelector('#add-equipment').addEventListener('click',addEquipment);if(!rows.children.length)addEquipment();
 batch.addEventListener('click',event=>{if(event.target.matches('.remove-item')){event.target.closest('fieldset').remove();if(!batch.querySelector('fieldset'))location.href='/farmer/equipment/';calculate();}});
 batch.addEventListener('input',calculate);
 function calculate(){let total=0;batch.querySelectorAll('fieldset').forEach(field=>{

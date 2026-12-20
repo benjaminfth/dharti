@@ -154,7 +154,7 @@ class FarmerPortalTests(TestCase):
             Request.objects.create(farmer=owner, phone=owner.phone, channel="portal",
                                    tool_type=tool, service="tool")
         self.client.force_login(user)
-        self.assertContains(self.client.get("/farmer/equipment/"), "equipment-selection")
+        self.assertRedirects(self.client.get("/farmer/equipment/"), "/farmer/bookings/batch/")
         self.assertContains(self.client.get("/farmer/bookings/batch/?service=rotavator&service=tool"), "batch-form")
         page = self.client.get("/farmer/tools/")
         self.assertContains(page, "छिड़काव यंत्र")

@@ -1,55 +1,251 @@
 <style>
-  [hidden] { display:none !important }
-  #schedule { min-width:0; font-variant-numeric:tabular-nums }
-  #schedule section { margin-bottom:16px; padding:16px }
-  #schedule .row { gap:8px }
-  #schedule button { color:#155c43; background:white; min-width:44px; max-width:100%; padding:10px }
-  #schedule .primary { background:#155c43; color:white; border:none; width:100%; margin-top:12px }
-  #schedule input { font:inherit; min-height:46px; width:100%; min-width:0; border-radius:8px; padding:8px;
-    border:1px solid #75877f; color:inherit; background:white; scroll-margin-block:100px }
-  #schedule label { font-weight:600; display:block; margin:12px 0 4px }
-  #schedule button:disabled { opacity:.6; cursor:default }
-  #schedule .badge { color:#155c43; font-weight:650; font-size:.875rem; background:#e1f0e6; border-radius:16px; padding:4px 10px }
-  #schedule .issue { color:#842719; margin-top:8px }
-  #schedule p:empty { display:none }
-  #schedule h2 { font-size:1.3rem; margin-bottom:4px }
-  #schedule .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px }
-  #schedule .tools input { flex:2 1 10rem }
-  #schedule .tools button { flex:1 0 6rem }
-  #schedule button { scroll-margin-block:100px }
-  #list-status { margin-bottom:12px }
-  #schedule button { color:#171717; border-color:#eaeaea; border-radius:6px }
-  #schedule .primary { background:#16a34a; color:#fff }
-  #schedule input { border-color:#d4d4d4; border-radius:6px }
-  #schedule .badge { color:#15803d; background:#f0fdf4; border-radius:4px; font-weight:600 }
-  #schedule h2 { font-size:16px }
+  [hidden] { display: none !important }
+  #schedule { min-width: 0; font-variant-numeric: tabular-nums }
+
+  /* Minimal Summary Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  .kpi {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+  .kpi-val { font-size: 18px; font-weight: 650; color: var(--ink); margin-top: 2px }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px }
+
+  /* Active Job Layout */
+  .active-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 860px) { .active-layout { grid-template-columns: 1fr } }
+  .side-stack { display: flex; flex-direction: column; gap: 14px }
+
+  /* Forms */
+  #schedule input {
+    display: block;
+    font: inherit;
+    min-height: 38px;
+    width: 100%;
+    min-width: 0;
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    margin-top: 4px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    background: var(--paper);
+    scroll-margin-block: 80px;
+  }
+  @media (max-width: 640px) { #schedule input { min-height: 44px } }
+  #schedule input:focus { border-color: var(--green); outline: 2px solid rgba(21,92,67,.18); outline-offset: 0 }
+  #schedule label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 10px;
+  }
+  #schedule .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  @media (max-width: 480px) { #schedule .two-col { grid-template-columns: 1fr } }
+  #schedule .form-grid { display: flex; flex-direction: column; gap: 6px }
+  #schedule .primary {
+    background: var(--green);
+    color: #fff;
+    border: 1px solid var(--green);
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 14px;
+  }
+  #schedule .primary:hover:not(:disabled) { background: var(--green-hover); border-color: var(--green-hover) }
+  .danger-btn {
+    background: var(--paper);
+    color: var(--danger);
+    border: 1px solid var(--danger-line);
+    width: 100%;
+    margin-top: 8px;
+  }
+  .danger-btn:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger) }
+  .fault-card { border-color: var(--line) }
+  .fault-summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--danger); padding: 2px 0 }
+  #diesel summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink); padding: 8px 0 4px; margin-top: 8px; border-top: 1px solid var(--line) }
+  .fill-list { list-style: none; padding: 0; margin: 6px 0 10px; border-top: 1px solid var(--line) }
+  .fill-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .fill-list .empty-li { color: var(--muted); justify-content: flex-start }
+
+  /* Toolbar */
+  .toolbar-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .toolbar-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .date-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px }
+  .date-group label { margin-top: 0 !important; min-width: 170px }
+  .quick-dates { display: flex; gap: 6px; flex-wrap: wrap }
+  .quick-dates button { font-size: 13px; padding: 6px 12px }
+  .quick-dates button.active { background: var(--tint); border-color: #b7d7c3; color: var(--green); font-weight: 600 }
+
+  /* Assignments */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 10px;
+  }
+  .section-head h2 { margin: 0; font-size: 14px; font-weight: 650 }
+  #assignments {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 14px;
+  }
+  .job-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .clock-pill { font-weight: 600; font-size: 13px; color: var(--ink) }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: var(--ink);
+    background: var(--subtle);
+    border: 1px solid var(--line);
+  }
+  .badge.badge-running { color: var(--green); background: var(--tint); border-color: #d2e4d9 }
+  .badge.badge-reserved { color: #1e40af; background: #eff6ff; border-color: #dbeafe }
+  .card-sub { font-size: 13px; color: var(--muted); margin-top: 2px }
+  .ref-code { font-size: 12px; color: var(--muted); font-weight: 600 }
+  .meta-line { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.45 }
+  .start-box { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line) }
+  .issue { color: var(--danger); font-size: 13px; font-weight: 500; margin-top: 6px }
+  .form-status { color: var(--green); font-size: 13px; font-weight: 500; margin-top: 6px }
+  .help { font-size: 12px; color: var(--muted) }
+  #schedule p:empty { display: none }
+
+  .empty-state {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px 16px;
+    text-align: center;
+  }
+  .empty-state strong { display: block; font-size: 14px; color: var(--ink); margin-bottom: 4px }
+  #paging { margin-top: 16px; justify-content: center; gap: 12px }
+  #list-status { font-size: 12px; color: var(--muted) }
 </style>
+
 <div id="schedule">
-  {% if visit %}{% include "mobile/diesel.html" %}{% endif %}
+  <div class="kpi-grid" aria-label="Work summary">
+    <div class="kpi">
+      <div class="kpi-label">Status</div>
+      <div class="kpi-val">{% if active_job %}Running{% else %}Ready{% endif %}</div>
+      <div class="kpi-sub">{% if active_job %}Job #{{ active_job.job }} · {{ active_job.code }}{% else %}No active job{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Assignments</div>
+      <div class="kpi-val" id="kpi-count">—</div>
+      <div class="kpi-sub" id="kpi-date-label">Selected IST date</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Next Start</div>
+      <div class="kpi-val" id="kpi-next">—</div>
+      <div class="kpi-sub">Earliest scheduled</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Machine Meter</div>
+      <div class="kpi-val" id="kpi-meter">{% if active_job %}{{ active_job.initial|floatformat:"-2" }} h{% else %}—{% endif %}</div>
+      <div class="kpi-sub">{% if active_job %}{{ active_job.code }} start reading{% else %}Current unit reading{% endif %}</div>
+    </div>
+  </div>
+
+  {% if visit %}
+  <div class="active-layout">
+    <div id="active"></div>
+    {% include "mobile/diesel.html" %}
+  </div>
+  {% else %}
   <div id="active"></div>
-  <form id="day-filter" action="{% url 'work' %}" method="get">
-    <label for="day">Assignment date · IST</label>
-    <div class="tools">
-      <input type="date" name="day" id="day" value="{% now 'Y-m-d' %}" required>
-      <button>Refresh</button>
+  {% endif %}
+
+  <form id="day-filter" class="toolbar-card" action="{% url 'work' %}" method="get">
+    <div class="toolbar-row">
+      <div class="date-group">
+        <label for="day">Assignment date (IST)
+          <input type="date" name="day" id="day" value="{% now 'Y-m-d' %}" required>
+        </label>
+        <button type="submit">Load</button>
+      </div>
+      <div class="quick-dates">
+        <button type="button" id="btn-today">Today</button>
+        <button type="button" id="btn-tomorrow">Tomorrow</button>
+      </div>
     </div>
   </form>
-  <p id="list-status" role="status"></p>
+
+  <div class="section-head">
+    <h2>Scheduled assignments</h2>
+    <p id="list-status" role="status"></p>
+  </div>
   <div id="assignments"></div>
+  <div class="empty-state" id="empty-box" hidden>
+    <strong>No assignments scheduled for this date</strong>
+    <p>Select another date or check with dispatch.</p>
+  </div>
+
   <div class="row" id="paging" hidden>
     <button type="button" id="prev">Previous</button>
-    <span id="page"></span>
+    <span id="page" class="ref-code"></span>
     <button type="button" id="next">Next</button>
   </div>
-  <noscript>Enable JavaScript to load your schedule.</noscript>
+
+  <noscript>Enable JavaScript to load your schedule and field forms.</noscript>
 </div>
+
 <template id="assignment">
-  <section>
-    <div class="row"><strong class="clock"></strong><span class="badge"></span></div>
-    <h2></h2>
-    <p class="details"></p>
-    <p class="reference"></p>
-    <form autocomplete="off">
+  <section class="job-card">
+    <div>
+      <div class="row">
+        <strong class="clock clock-pill"></strong>
+        <span class="badge"></span>
+      </div>
+      <h2 style="margin-top:8px"></h2>
+      <p class="reference ref-code"></p>
+      <p class="meta-line"></p>
+    </div>
+    <form class="start-box" autocomplete="off">
       <label>Initial meter (hours)
         <input inputmode="decimal" maxlength="17" required>
       </label>
@@ -58,6 +254,7 @@
     </form>
   </section>
 </template>
+
 {{ active_job|json_script:"active-job" }}
 {% include "mobile/record.html" %}
 <script>
@@ -68,9 +265,18 @@
     const [whole, fraction=''] = s.split('.');
     return BigInt(whole + fraction.padEnd(6,'0'));
   };
+  const fmtDate = d => {
+    const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kolkata', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(d);
+    const get = t => parts.find(p => p.type === t).value;
+    return get('year') + '-' + get('month') + '-' + get('day');
+  };
+  const todayIso = fmtDate(new Date());
+  const tomorrowIso = fmtDate(new Date(Date.now() + 86400000));
+
   const active = JSON.parse($('active-job').textContent);
   const status = $('list-status');
   const list = $('assignments');
+  const emptyBox = $('empty-box');
   const day = $('day');
   const query = new URLSearchParams(location.search);
   if (query.has('day')) day.value = query.get('day');
@@ -79,12 +285,22 @@
     hour:'numeric', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata'
   });
 
+  function syncQuickDates() {
+    $('btn-today').classList.toggle('active', day.value === todayIso);
+    $('btn-tomorrow').classList.toggle('active', day.value === tomorrowIso);
+    $('kpi-date-label').textContent = day.value || 'IST';
+  }
+  syncQuickDates();
+
   function go(number) {
     location.assign('?'+new URLSearchParams({day:day.value,page:number}));
   }
   $('prev').onclick = () => go(page-1);
   $('next').onclick = () => go(page+1);
+  $('btn-today').onclick = () => { day.value = todayIso; $('day-filter').requestSubmit(); };
+  $('btn-tomorrow').onclick = () => { day.value = tomorrowIso; $('day-filter').requestSubmit(); };
   day.onchange = () => $('day-filter').requestSubmit();
+
   let locked = false;
   function lock(value) {
     locked = value;
@@ -96,16 +312,20 @@
   function renderCard(item, canStart) {
     const card = $('assignment').content.firstElementChild.cloneNode(true);
     card.querySelector('.clock').textContent = clock.format(new Date(item.start)) + ' IST';
-    card.querySelector('.badge').textContent = item.state;
+    const badge = card.querySelector('.badge');
+    badge.textContent = item.state;
+    badge.classList.add(item.state === 'running' ? 'badge-running' : 'badge-reserved');
     card.querySelector('h2').textContent = item.village + ' · ' + item.code;
-    card.querySelector('.details').textContent = [item.farmer,item.service,item.plot,item.crop,item.acres && Number(item.acres)+' ac'].filter(Boolean).join(' · ');
     card.querySelector('.reference').textContent = 'Request #' + item.request + ' · Meter ' + item.meter + ' h';
+    card.querySelector('.meta-line').textContent = [item.farmer, item.service, item.plot, item.crop, item.acres && Number(item.acres) + ' ac'].filter(Boolean).join(' · ');
+
     const form = card.querySelector('form');
     if (!canStart || item.state !== 'reserved') {
       form.remove();
       return card;
     }
     const field = form.querySelector('input');
+    field.placeholder = '≥ ' + item.meter;
     const button = form.querySelector('button');
     const issue = form.querySelector('.issue');
     issue.id = 'error-' + item.request;
@@ -129,29 +349,29 @@
       button.textContent = 'Starting…';
       issue.textContent = '';
       try {
-        const {code,data} = await request('/requests/'+item.request+'/start/',intent.body,intent.key);
+        const {code,data,message:serverMsg} = await request('/requests/'+item.request+'/start/',intent.body,intent.key);
         if (code === 200 && acknowledged(data)) {
-          button.textContent = 'Start acknowledged';
+          button.textContent = 'Started';
           location.reload();
           return;
         }
         if ([404,409].includes(code)) {
           intent = null;
-          button.textContent = 'Start unavailable';
-          issue.textContent = 'Assignment changed or unavailable. Refresh and check with dispatch.';
-          day.disabled = false;
-          $('day-filter').querySelector('button').disabled = false;
+          issue.textContent = serverMsg || 'Assignment changed or unavailable. Refresh and check with dispatch.';
+          lock(false);
+          button.disabled = false;
+          button.textContent = 'Start work';
           return;
         }
         if ([400,413,415,422].includes(code)) {
           intent = null;
           lock(false);
           button.textContent = 'Start work';
-          issue.textContent = 'Check the meter reading and start time with dispatch.';
+          issue.textContent = serverMsg || 'Check the meter reading and start time with dispatch.';
           field.focus();
           return;
         }
-      } catch { /* No acknowledgement. Keep the exact intent in this tab. */ }
+      } catch {}
       finally { sending = false; }
       issue.textContent = 'Start unconfirmed. Retry the same reading here or check with dispatch before starting again.';
       button.textContent = 'Retry same start';
@@ -167,7 +387,7 @@
       status.textContent = 'Choose a valid date and refresh.';
       return;
     }
-    status.textContent = 'Loading assignments…';
+    status.textContent = 'Loading…';
     try {
       const {code,data} = await request('/api/work/?'+new URLSearchParams({day:day.value,page,sort:'id'}));
       if (version !== loadVersion) return;
@@ -181,7 +401,16 @@
       items.sort((a,b) => Number(b.state === 'running') - Number(a.state === 'running'));
       list.replaceChildren(...items.map(item => renderCard(item,!active && !running)));
       if (locked) lock(true);
-      status.textContent = items.length || active ? '' : 'No assignments. Check date or contact dispatch.';
+      $('kpi-count').textContent = String(items.length + (active ? 1 : 0));
+      if (items.length) {
+        const earliest = items.reduce((a, b) => Date.parse(a.start) < Date.parse(b.start) ? a : b);
+        $('kpi-next').textContent = clock.format(new Date(earliest.start));
+        if (!active) $('kpi-meter').textContent = Number(earliest.meter).toFixed(2) + ' h';
+      } else {
+        $('kpi-next').textContent = active ? 'Now' : '—';
+      }
+      emptyBox.hidden = items.length > 0 || !!active;
+      status.textContent = items.length ? items.length + ' shown' : '';
       $('paging').hidden = page === 1 && !data.has_more;
       $('page').textContent = 'Page '+page;
       $('prev').hidden = page === 1;
@@ -190,6 +419,7 @@
       if (version === loadVersion) status.textContent = 'Schedule unavailable. Refresh or contact dispatch.';
     }
   }
+
   {% include "mobile/record_script.html" %}
   if (active) {
     if (positiveId(active.job) && positiveId(active.request) && valid(active.initial)) {
@@ -198,12 +428,12 @@
       let pending;
       if (refill) refill.onsubmit = async event => {
         event.preventDefault();
-        const button = refill.querySelector('button'), status = refill.querySelector('p');
+        const button = refill.querySelector('button'), msg = refill.querySelector('p');
         if (button.disabled) return;
         const litres = refill.elements.litres.value;
         const cost = refill.elements.cost.value;
         if (!pending && !/^\d+(\.\d{1,2})?$/.test(cost)) {
-          status.textContent = 'Enter rupees with up to two decimal places.';
+          msg.textContent = 'Enter rupees with up to two decimal places.';
           return;
         }
         const [whole, fraction=''] = cost.split('.');
@@ -212,22 +442,65 @@
         try {
           const result = await request('/jobs/'+active.job+'/fuel/',pending.body,pending.key);
           if (result.code===200 && acknowledged(result.data)) {
+            $('fills-empty')?.remove();
             const li = document.createElement('li');
-            li.textContent = 'Refill #'+result.data.id+' · '+litres+' L · ₹'+cost;
+            const left = document.createElement('span');
+            left.textContent = 'Refill #' + result.data.id;
+            const right = document.createElement('strong');
+            right.textContent = litres + ' L · ₹' + whole + '.' + fraction.padEnd(2,'0');
+            li.append(left, right);
             $('fills').append(li);
-            $('diesel').querySelector('summary').textContent = 'Diesel refills ('+$('fills').children.length+')';
+            const fc = $('fill-count');
+            if (fc) fc.textContent = String($('fills').querySelectorAll('li:not(.empty-li)').length);
             refill.reset();
-            status.textContent = 'Refill saved.';
+            msg.textContent = 'Refill saved.';
           } else if (result.code>=500) throw Error();
-          else status.textContent = 'Check quantities and that this job is still running.';
+          else msg.textContent = result.message || 'Check quantities and that this job is still running.';
           pending = null;
         } catch {
-          status.textContent = 'Save unconfirmed. Retry this refill.';
+          msg.textContent = 'Save unconfirmed. Retry this refill.';
         } finally {
           for (const input of refill.querySelectorAll('input')) input.readOnly = !!pending;
           button.disabled = false;
         }
       };
+
+      const faultForm = $('fault-form');
+      if (faultForm && positiveId(active.machine_id)) {
+        let faultIntent;
+        faultForm.onsubmit = async event => {
+          event.preventDefault();
+          const btn = faultForm.querySelector('button'), msg = $('fault-status');
+          if (btn.disabled) return;
+          const detail = faultForm.elements.detail.value.trim();
+          const reading = faultForm.elements.reading.value.trim();
+          const idle = faultForm.elements.idle.value.trim();
+          if (!faultIntent) {
+            if (!detail || !valid(reading) || !valid(idle)) {
+              msg.textContent = 'Enter fault details and valid decimal meter readings.';
+              return;
+            }
+            faultIntent = {key:crypto.randomUUID(), body:JSON.stringify({detail, reading, idle})};
+          }
+          btn.disabled = true;
+          btn.textContent = 'Reporting…';
+          msg.textContent = '';
+          try {
+            const res = await request('/machines/'+active.machine_id+'/fault/', faultIntent.body, faultIntent.key);
+            if (res.code === 200 && acknowledged(res.data)) {
+              location.reload();
+              return;
+            }
+            faultIntent = null;
+            msg.textContent = res.message || 'Could not report fault. Check readings and try again.';
+          } catch {
+            msg.textContent = 'Fault report unconfirmed. Retry or contact dispatch.';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Submit fault report';
+          }
+        };
+      }
     } else {
       $('active').textContent = 'Running job details unavailable. Contact dispatch.';
     }

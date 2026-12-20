@@ -24,6 +24,15 @@ LABELS = {"rotavator":"Tractor + Rotavator", "drill":"Seed Drill", "combine":"Co
           "reaper":"Straw Reaper", "tool":"Small Tools"}
 
 
+def equipment_options():
+    rates = business()
+    return [{"key": key, "name": label, "rate": getattr(rates, key, None),
+             "unit": {"rotavator": "hour", "tool": "day"}.get(key, "acre"),
+             "availability": "Rate to be confirmed" if getattr(rates, key, None) is None
+             else "Available subject to dispatch confirmation"}
+            for key, label in LABELS.items()]
+
+
 def bookings_for(farmer):
     return Request.objects.filter(farmer=farmer).select_related("plot").order_by("-pk")
 
@@ -49,13 +58,7 @@ def page(request, title, **context):
 
 @require_GET
 def equipment(request):
-    rates = business()
-    services = [{"key":key, "name":label, "rate":getattr(rates,key,None),
-                 "unit":{"rotavator":"hour","tool":"day"}.get(key,"acre")}
-                for key,label in LABELS.items()]
-    for service in services:
-        service["availability"] = "Subject to dispatcher confirmation"
-    return page(request, "Book equipment", section="equipment", services=services)
+    return redirect("/farmer/bookings/batch/")
 
 
 class PlotForm(forms.Form):
@@ -169,9 +172,9 @@ def batch_booking(request):
     if request.method == "GET":
         selected = [key for key in request.GET.getlist("service") if key in LABELS]
     selected = selected[:len(LABELS)]
-    if not selected or any(key not in LABELS for key in selected):
-        return redirect("/farmer/equipment/") if request.method == "GET" else page(
-            request, "Request equipment", section="batch", forms=[], error="Choose equipment first.")
+    if any(key not in LABELS for key in selected):
+        return page(request, "Request equipment", section="batch", forms=[], services=equipment_options(),
+                    error="Choose equipment first.")
     forms_by_service = [(key, BookingForm(farmer, request.POST if request.method == "POST" else None,
                                          prefix=key, initial={"service": key}))
                         for key in selected]
@@ -207,6 +210,7 @@ def batch_booking(request):
             return page(request, "Request equipment", section="batch", forms=forms_by_service,
                         error=exc.data["message"], batch_token=request.POST.get("token"))
     return page(request, "Request equipment", section="batch", forms=forms_by_service,
+                services=equipment_options(),
                 batch_token=request.POST.get("token") or uuid4())
 
 
