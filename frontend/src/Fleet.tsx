@@ -1,8 +1,9 @@
 import {useRef,useState,type FormEvent,type ReactNode} from 'react'
-import {Boxes,ClipboardList,RotateCw,Tractor,TriangleAlert} from 'lucide-react'
-import {Brand} from './Brand'
+import {Boxes,ClipboardList,Menu,RotateCw,Tractor,TriangleAlert} from 'lucide-react'
+import {Sidebar} from './Navigation'
+import {useDrawer} from './useDrawer'
 import {context,when} from './data'
-import {csrf,jsonCommand,RequestError} from './api'
+import {jsonCommand,RequestError} from './api'
 import {inr} from './Statement'
 import './fleet.css'
 
@@ -100,6 +101,7 @@ function MachineActions({unit,canService}:{unit:Machine,canService:boolean}){
 }
 
 export function Fleet({data}:{data:FleetData}){
+  const drawer=useDrawer()
   const initial=location.hash.slice(1)
   const [section,setSection]=useState<Section>(Object.hasOwn(sections,initial)?initial as Section:'machines')
   const [prefs,setPrefs]=useState(preferences)
@@ -124,16 +126,16 @@ export function Fleet({data}:{data:FleetData}){
     query.set('page',String(target))
     return '?'+query.toString()+'#machines'
   }
-  return <div className={'workspace fleet'+(prefs.dense?' fleet-compact':'')}>
+  return <div className={drawer.open?'shell showing':'shell'}>
+    <div className="shade" onClick={drawer.close}/>
+    <Sidebar page="" drawer={drawer}/>
+    <div className={'workspace fleet'+(prefs.dense?' fleet-compact':'')} inert={drawer.open}>
     <header className="fleet-header">
-      <Brand/>
+      <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation" aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
       <div className="heading"><h1>Fleet</h1><div className="metadata">{context.username} ? {context.role==='M'?'Mechanic':context.role==='O'?'Owner':'Dispatcher'}</div></div>
       <div className="actions">
         {context.role==='O' && <a className="outline" href="/settings/#equipment">Equipment settings</a>}
-        {context.role!=='M' && <a className="outline" href={context.role==='O'?'/owner/':'/board/'}>Workspace</a>}
         <button className="icon" aria-label="Refresh fleet" onClick={()=>location.reload()}><RotateCw size={17}/></button>
-        <form action="/logout/" method="post"><input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
-          <button className="outline">Sign out</button></form>
       </div>
     </header>
     <main>
@@ -236,5 +238,6 @@ export function Fleet({data}:{data:FleetData}){
         </section>
       </div>}
     </main>
+    </div>
   </div>
 }

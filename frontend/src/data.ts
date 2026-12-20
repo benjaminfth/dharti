@@ -69,6 +69,7 @@ export interface DispatchItem extends Intake, Plan {
 
 interface Context {
   fleet?: import("./Fleet").FleetData
+  serverPage?: boolean
   billing?: import("./Billing").BillingData
   owner_report?: import("./OwnerReport").OwnerData
 

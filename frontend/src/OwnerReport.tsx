@@ -1,5 +1,8 @@
 import {useState} from 'react'
-import {csrf, jsonCommand, RequestError} from './api'
+import {jsonCommand, RequestError} from './api'
+import {Menu} from 'lucide-react'
+import {Sidebar} from './Navigation'
+import {useDrawer} from './useDrawer'
 import {inr} from './Statement'
 import './billing.css'
 import './owner-report.css'
@@ -31,28 +34,16 @@ function WagePay({id}:{id:number}) {
 }
 
 export function OwnerReport({data}:{data:OwnerData}) {
+  const drawer=useDrawer()
   const season = data.season || String(new Date().getFullYear())
   const query = '?period='+data.period+(data.period==='season'?'&season='+season:'')
   const localTime = (value:string)=>new Date(value).toLocaleString('en-GB',
     {timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
-  return <div className="shell owner-shell"><aside className="owner-sidebar">
-      <div className="logo"><a className="brand" href="/owner/">Dharti</a></div>
-      <nav aria-label="Workspace">
-        <a href="/owner/">Overview</a>
-        <a href="/owner/finances/" aria-current="page">Owner finances</a>
-        <a href="/owner/dispatch/">Dispatch overview</a>
-        <a href="/bills/">Farmer bills</a>
-        <a href="/board/farmers/">Farmers</a>
-        <a href="/board/farmer-registrations/">Farmer registrations</a>
-        <a href="/messages/">Messages</a>
-        <a href="/collections/">Collections</a>
-        <a href="/tools/">Tool counter</a>
-        <a href="/fleet/">Fleet</a>
-        <a href="/settings/">Settings</a>
-      </nav>
-      <div className="owner-sidebar-footer"><span>Owner workspace</span><form method="post" action="/logout/"><input type="hidden" name="csrfmiddlewaretoken" value={csrf}/><button className="outline">Sign out</button></form></div>
-    </aside><div className="workspace billing owner-report">
-    <header className="owner-header"><span className="muted">Overview / Finances</span><a className="outline" href="/owner/dispatch/">Open dispatch</a></header>
+  return <div className={drawer.open?'shell owner-shell showing':'shell owner-shell'}>
+    <div className="shade" onClick={drawer.close}/>
+    <Sidebar page="" drawer={drawer}/>
+    <div className="workspace billing owner-report" inert={drawer.open}>
+    <header className="owner-header"><button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation" aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button><span className="muted">Overview / Finances</span><a className="outline" href="/owner/dispatch/">Open dispatch</a></header>
     <main>
       <div className="owner-heading"><div><h1>Owner finances</h1>
       <p className="muted">Test money · INR · {localTime(data.from)} to {localTime(data.to)} IST</p></div></div>
