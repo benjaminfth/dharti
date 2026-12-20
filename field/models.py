@@ -101,7 +101,7 @@ class Fill(Record):
 
 
 class Loan(Record):
-    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    request = foreign(Request)
     machine = foreign(Machine)
     issued = models.DateField()
     due = models.DateField()

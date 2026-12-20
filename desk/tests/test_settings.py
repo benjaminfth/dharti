@@ -1,3 +1,5 @@
+from datetime import timedelta
+from decimal import Decimal
 from secrets import token_urlsafe
 from uuid import uuid4
 
@@ -399,7 +401,7 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
             request=booking, operator=op_user, machine=machine,
             start=window_start, end=window_start + timedelta(hours=2),
             initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"), acres=Decimal("2"),
-            state="signed",
+            assent=window_start + timedelta(hours=2), photo=b"x", state="signed",
         )
         with transaction.atomic():
             post_work(job)
@@ -410,8 +412,8 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.assertEqual((inv["description"], inv["unit"], inv["total"]), ("Just Tractor", "hour", Decimal("3000.00")))
 
         self.client.force_login(self.owner)
-        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/statement/").json()["items"]
+        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/bill/").json()["items"]
         self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
-        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
+        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/bill/")
         self.assertContains(html_stmt, "Just Tractor")
         self.assertContains(html_stmt, "3000.00")

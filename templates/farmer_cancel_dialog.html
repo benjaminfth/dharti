@@ -1,15 +1,16 @@
-<button type="button" class="danger-action" onclick="document.getElementById('cancel-booking-{{ booking.pk }}').showModal()">Cancel booking</button>
+{% load portal_language %}
+<button type="button" class="danger-action" onclick="document.getElementById('cancel-booking-{{ booking.pk }}').showModal()">{% portal_text "Cancel booking" %}</button>
 <dialog id="cancel-booking-{{ booking.pk }}">
-  <h2>Cancel booking #{{ booking.pk }}?</h2>
+  <h2>{% portal_text "Cancel booking" %} #{{ booking.pk }}?</h2>
   <p>{{ booking.service|default:"Equipment request"|capfirst }} · {% if booking.plot %}{{ booking.plot.label }}{% else %}Field to be confirmed{% endif %} · {{ booking.desired|date:"j M Y" }}</p>
   <form method="post" action="/farmer/bookings/{{ booking.pk }}/cancel/" class="portal-form cancel-form">
     {% csrf_token %}
     <input type="hidden" name="version" value="{{ booking.version }}">
     <input type="hidden" name="token" value="{{ booking.cancel_token }}">
-    <label>Reason (optional)<input name="reason" maxlength="255"></label>
+    <label>{% portal_text "Reason (optional)" %}<input name="reason" maxlength="255"></label>
     <div class="actions">
-      <button type="submit" class="danger-action">Confirm cancellation</button>
-      <button type="button" class="secondary-action" onclick="this.closest('dialog').close()">Keep booking</button>
+      <button type="submit" class="danger-action">{% portal_text "Confirm cancellation" %}</button>
+      <button type="button" class="secondary-action" onclick="this.closest('dialog').close()">{% portal_text "Keep booking" %}</button>
     </div>
   </form>
 </dialog>

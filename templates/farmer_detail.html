@@ -21,6 +21,8 @@
       </p>
     </div>
     <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/finance/farmers/{{ farmer.pk }}/">Digital Khata</a>
+      <a class="erp-btn-outline" href="/finance/farmers/{{ farmer.pk }}/statement/">Statement</a>
       {% if not farmer.user %}
         <a class="erp-btn-primary" href="/board/farmers/{{ farmer.pk }}/enable/">Enable portal access</a>
       {% else %}

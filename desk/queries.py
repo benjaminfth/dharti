@@ -7,11 +7,12 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from .booking import earlier_requests
+from .booking_orders import summarize_order
 from .catalog import equipment_types
 from .notices import key as notice_key
-from .bundles import bundles_map, unavailable
+from .bundles import KINDS, bundles_map, unavailable
 from .models import (
-    CompletionConfirmation, Deal, EquipmentCustody, EquipmentType, Farmer,
+    BookingOrder, CompletionConfirmation, Deal, EquipmentCustody, EquipmentType, Farmer,
     FarmerIssue, FarmerRegistration, Notice, Plot, Request, Resource, Slot, Village,
 )
 
@@ -41,7 +42,12 @@ def intake(row):
         "id": row.pk, "version": row.version, "state": row.state,
         "channel": row.channel, "phone": row.phone, "farmer": row.farmer_id,
         "plot": row.plot_id, "crop": row.crop, "service": row.service,
+        "tool_type": row.tool_type, "duration": row.duration,
         "desired": row.desired, "latest": row.latest,
+        "order": row.order_id,
+        "order_ref": f"ORD-{row.order_id:06d}" if row.order_id else None,
+        "requested_quantity": f"{row.requested_quantity:g}" if row.requested_quantity is not None else None,
+        "estimated_amount": f"{row.estimated_amount:.2f}" if row.estimated_amount is not None else None,
     }
     if row.state == "cancelled" and row.cancellation_source == "farmer":
         item.update({
@@ -242,6 +248,51 @@ def dashboard_context(day):
 
     overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
                                   end__lte=timezone.now()).order_by("request_id")
+
+    order_ids = {row.order_id for row in names if row.order_id}
+    siblings_by_order = {}
+    if order_ids:
+        for sib in Request.objects.filter(order_id__in=order_ids).order_by("pk"):
+            siblings_by_order.setdefault(sib.order_id, []).append({
+                "id": sib.pk, "service": sib.service, "state": sib.state,
+                "desired": sib.desired.isoformat() if sib.desired else None,
+            })
+
+    from decimal import Decimal
+    from django.db.models import Prefetch
+    all_orders = list(
+        BookingOrder.objects.select_related("farmer").prefetch_related(
+            Prefetch("request_set", queryset=Request.objects.order_by("pk"))
+        ).order_by("-created_at", "-pk")[:200]
+    )
+    pending_orders = []
+    for o in all_orders:
+        ol = list(o.request_set.all())
+        if any(l.state in ("lead", "queued", "held") for l in ol):
+            s = summarize_order(o, ol)
+            pending_orders.append({
+                "id": o.pk, "ref": s["order_ref"], "farmer": o.farmer.name,
+                "line_count": s["line_count"], "status": s["status"],
+                "known_subtotal": f"{s['known_subtotal']:.2f}",
+            })
+    all_reqs = Request.objects.all()
+    pipeline = sum(
+        (r.estimated_amount or Decimal("0.00")
+         for r in all_reqs.filter(state__in=("lead", "queued", "held", "reserved", "running", "out"))
+         if r.estimated_amount is not None),
+        Decimal("0.00"),
+    )
+    owner_orders = {
+        "total_orders": BookingOrder.objects.count(),
+        "total_requests": all_reqs.count(),
+        "pending_requests": all_reqs.filter(state__in=("lead", "queued", "held")).count(),
+        "scheduled_requests": all_reqs.filter(state="reserved").count(),
+        "completed_requests": all_reqs.filter(state="done").count(),
+        "cancelled_requests": all_reqs.filter(state="cancelled").count(),
+        "estimated_pipeline": f"{pipeline:.2f}",
+        "pending_orders": pending_orders[:12],
+    }
+
     return {
         "deals": list(Deal.objects.order_by("name", "pk").values("id", "name", "village_id", "service", "rate")),
         "deal_by_request": dict(queue().exclude(deal=None).values_list("id", "deal_id")),
@@ -258,14 +309,56 @@ def dashboard_context(day):
         "day": day,
         "week": {row["day"].isoformat(): row["total"] for row in counts},
         "leads": Request.objects.filter(state="lead").count(),
+        "owner_orders": owner_orders,
         "labels": {row.pk: {
             "followup": attention.get(row.pk),
             "rank": ranks.get(row.pk), "arrival": row.created_at, "duration": row.duration,
             "travel": row.travel, "tool_type": row.tool_type,
+            "requested_quantity": f"{row.requested_quantity:g}" if row.requested_quantity is not None else None,
+            "estimated_amount": f"{row.estimated_amount:.2f}" if row.estimated_amount is not None else None,
+            "order_id": row.order_id,
+            "order_ref": f"ORD-{row.order_id:06d}" if row.order_id else None,
+            "siblings": siblings_by_order.get(row.order_id, []),
             "name": row.farmer.name,
             "village": (row.plot or row.farmer).village.name,
             "plot": row.plot.label if row.plot else None,
         } for row in names},
+    }
+
+
+def staff_order_detail(order_id):
+    order = BookingOrder.objects.select_related("farmer__village").filter(pk=order_id).first()
+    if not order:
+        return None
+    lines = list(Request.objects.filter(order=order).select_related("plot", "prerequisite").order_by("pk"))
+    summary = summarize_order(order, lines)
+    return {
+        "id": order.pk,
+        "ref": summary["order_ref"],
+        "status": summary["status"],
+        "farmer": {"id": order.farmer_id, "name": order.farmer.name, "phone": order.phone,
+                   "village": order.farmer.village.name},
+        "created_at": order.created_at.isoformat(),
+        "note": order.note,
+        "known_subtotal": f"{summary['known_subtotal']:.2f}",
+        "has_unknown": summary["has_unknown"],
+        "deposit_estimate": f"{summary['deposit_estimate']:.2f}",
+        "lines": [
+            {
+                "id": l.pk,
+                "service": l.service,
+                "plot": l.plot.label if l.plot else None,
+                "crop": l.crop,
+                "tool_type": l.tool_type,
+                "quantity": f"{l.requested_quantity:g}" if l.requested_quantity is not None else None,
+                "desired": l.desired.isoformat() if l.desired else None,
+                "latest": l.latest.isoformat() if l.latest else None,
+                "rate": f"{l.rate:.2f}" if l.rate is not None else None,
+                "estimated_amount": f"{l.estimated_amount:.2f}" if l.estimated_amount is not None else None,
+                "state": l.state,
+            }
+            for l in lines
+        ],
     }
 
 

@@ -1,4 +1,4 @@
-import {CalendarDays, ClipboardList, LayoutGrid, LogOut, PhoneIncoming, Tractor, X} from 'lucide-react'
+import {BookOpen, CalendarDays, ClipboardList, LayoutGrid, LogOut, PhoneIncoming, Tractor, Wallet, X} from 'lucide-react'
 import {Settings as SettingsIcon} from 'lucide-react'
 import {Brand,Furrows} from './Brand'
 import {csrf} from './api'
@@ -35,7 +35,8 @@ export function Sidebar({page,drawer}:{page:string,drawer:ReturnType<typeof useD
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href="/owner/" aria-current={path==='/owner/'?'page':undefined} onClick={close}><LayoutGrid/>Overview</a>}
-      {context.role==='O' && <a href="/owner/finances/" aria-current={path==='/owner/finances/'?'page':undefined} onClick={close}>Owner finances</a>}
+      {context.role==='O' && <a href="/owner/finances/" aria-current={path==='/owner/finances/'?'page':undefined} onClick={close}><Wallet/>Finance Overview</a>}
+      {context.role!=='M' && <a href="/finance/" aria-current={path.startsWith('/finance/')?'page':undefined} onClick={close}><BookOpen/>Finance &amp; Khata</a>}
       {context.role!=='M' && pages.map(([key,title,Icon])=><a key={key} href={context.owner || context.counter || settings || context.billing || context.serverPage || context.owner_report || context.fleet ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}><Icon/>{title}{key==='callbacks' && !context.counter && context.leads!==undefined && <span>{context.leads}</span>}</a>)}
       {context.role!=='M' && staffLinks.map(([href,label,Icon])=><a key={href} href={href} aria-current={activeStaffLink===href?'page':undefined} onClick={close}><Icon/>{label}</a>)}

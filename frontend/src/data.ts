@@ -117,6 +117,8 @@ interface Context {
   services:EquipmentType[]
   villages:{id:number,name:string,district:string,factor:string|null}[]
   counter?: import('./Counter').CounterData
+  khata?: any
+  owner_orders?: any
   username:string
   role: 'O' | 'D' | 'F' | 'M'
   owner:boolean

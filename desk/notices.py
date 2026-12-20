@@ -17,6 +17,34 @@ def enqueue_reminder(row, day, body):
         defaults={"request": row, "recipient": row.phone, "kind": "reminder", "body": body},
     )
 
+
+def enqueue_order_ack(order, lines):
+    """Queue one consolidated order acknowledgement in the farmer's preferred language."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Enqueue inside the order command")
+    farmer = order.farmer
+    count = len(lines)
+    refs = ", ".join(f"#{r.pk}" for r in lines)
+    if farmer.language == "hi":
+        body = (
+            f"नमस्ते {farmer.name} जी, धरती एग्री रेंटल्स में आपका बुकिंग ऑर्डर ORD-{order.pk:06d} "
+            f"({count} सेवाएँ: {refs}) प्राप्त हो गया है। कार्यालय समय और दर की पुष्टि करेगा। धन्यवाद।"
+        )
+    else:
+        body = (
+            f"Hello {farmer.name}, your booking order ORD-{order.pk:06d} ({count} service(s): {refs}) "
+            f"has been received by Dharti Agri Rentals. Dispatch will confirm schedule and final rates."
+        )
+    return Notice.objects.get_or_create(
+        key=f"order_ack:{order.pk}",
+        defaults={
+            "request": None,
+            "recipient": order.phone,
+            "kind": "order_ack",
+            "body": body,
+        },
+    )
+
 SERVICES = {
     "tractor": ("ट्रैक्टर", "घंटा"),
     "rotavator": ("ट्रैक्टर और रोटावेटर", "घंटा"),

@@ -1,0 +1,291 @@
+/* Digital Khata & Accounts Receivable — reuses Dharti design tokens */
+.khata-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.khata-tabs a {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 560;
+  color: var(--muted);
+  background: white;
+  border: 1px solid var(--line);
+}
+.khata-tabs a:hover { background: var(--tint); color: var(--green); text-decoration: none; }
+.khata-tabs a[aria-current="page"] {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+
+.khata-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.khata-kpi {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 6px #172d2408;
+}
+.khata-kpi dt { color: var(--muted); font-size: 0.8125rem; font-weight: 550; }
+.khata-kpi dd {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.khata-kpi.is-danger dd { color: var(--danger); }
+.khata-kpi.is-warn dd { color: var(--warn); }
+.khata-kpi.is-good dd { color: var(--green); }
+.khata-kpi small { margin-top: 4px; display: block; color: var(--muted); font-size: 0.75rem; }
+
+.khata-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.khata-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 6px #172d2406;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.khata-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.khata-card-head h2, .khata-card-head h3 { margin: 0; font-size: 1.0625rem; }
+
+.khata-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.khata-toolbar a, .khata-toolbar button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  border-radius: 10px;
+}
+
+.khata-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.khata-filters label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 550;
+}
+.khata-filters input, .khata-filters select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font-size: 0.875rem;
+  color: var(--ink);
+  width: auto;
+}
+.khata-filters button, .khata-filters a {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+
+.khata-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.khata-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.84rem;
+}
+.khata-table th, .khata-table td {
+  padding: 9px 12px;
+  border-block-start: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.khata-table thead th {
+  border-block-start: 0;
+  background: #f5f8f6;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.khata-table th.num, .khata-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.khata-table th:first-child, .khata-table td:first-child { width: auto; padding-left: 14px; }
+.khata-table th:nth-child(2), .khata-table th:nth-child(3), .khata-table th:nth-child(4), .khata-table th:last-child { width: auto; }
+.khata-table td:last-child:not([colspan]) { width: auto; }
+.khata-table tbody tr.clickable { cursor: pointer; }
+.khata-table tbody tr.clickable:hover { background: #eef6f1; }
+.khata-table td.wrap { white-space: normal; max-width: 280px; }
+.khata-table tfoot td, .khata-table tfoot th {
+  font-weight: 700;
+  background: #f5f8f6;
+  border-block-start: 2px solid var(--line);
+}
+
+.khata-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.5;
+  background: #eef3f0;
+  color: var(--muted);
+}
+.khata-badge.paid, .khata-badge.delivered, .khata-badge.approved, .khata-badge.within_limit { background: #e0f5e8; color: #125a3c; }
+.khata-badge.partial, .khata-badge.partially-paid, .khata-badge.submitted, .khata-badge.sent, .khata-badge.approaching { background: #fff0cd; color: var(--warn); }
+.khata-badge.unpaid, .khata-badge.overdue, .khata-badge.failed, .khata-badge.exceeded, .khata-badge.at_limit, .khata-badge.rejected { background: #fde8e8; color: var(--danger); }
+.khata-badge.written-off, .khata-badge.reversed, .khata-badge.cancelled, .khata-badge.skipped { background: #eceff1; color: #455a64; }
+.khata-badge.pending { background: #e8f1ff; color: #245299; }
+
+.khata-bars { display: grid; gap: 10px; }
+.khata-bar-row { display: grid; grid-template-columns: 150px 1fr 100px; align-items: center; gap: 10px; font-size: 0.8125rem; }
+.khata-bar-track { height: 12px; background: #edf2ef; border-radius: 999px; overflow: hidden; }
+.khata-bar-fill { height: 100%; background: var(--green); border-radius: 999px; min-width: 2px; }
+.khata-bar-fill.overdue { background: var(--danger); }
+.khata-bar-fill.warn { background: #c27803; }
+.khata-bar-fill.muted { background: #8fa399; }
+
+.khata-alert {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  margin-bottom: 14px;
+  border: 1px solid transparent;
+}
+.khata-alert.error { background: #fde8e8; border-color: #f5c2c2; color: var(--danger); }
+.khata-alert.ok { background: #e0f5e8; border-color: #b7e4c7; color: #125a3c; }
+.khata-alert.warn { background: #fff3cd; border-color: #f5d88b; color: var(--warn); }
+
+.khata-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+.khata-form label { display: grid; gap: 4px; font-size: 0.78rem; color: var(--muted); font-weight: 560; }
+.khata-form input, .khata-form select, .khata-form textarea {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.khata-form button { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 0.875rem; }
+
+.khata-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.khata-subtabs a {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 560;
+}
+.khata-subtabs a[aria-current="page"] {
+  color: var(--green);
+  border-bottom: 2px solid var(--green);
+  font-weight: 680;
+}
+
+.khata-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 0.875rem; }
+.khata-crumbs { font-size: 0.8125rem; color: var(--muted); margin-bottom: 8px; }
+.khata-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 0.8125rem; color: var(--muted); }
+.khata-pager a { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.khata-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.khata-detail-grid dt { color: var(--muted); font-size: 0.75rem; }
+.khata-detail-grid dd { margin: 2px 0 0; font-weight: 600; font-size: 0.92rem; }
+
+.khata-statement-sheet {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(18px, 3.5vw, 38px);
+}
+.khata-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--green);
+  margin-bottom: 16px;
+}
+
+@media (max-width: 720px) {
+  .khata-bar-row { grid-template-columns: 110px 1fr 82px; }
+  .khata-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body:has(.khata-statement-sheet),
+  body:has(.khata-printable) {
+    background: white !important;
+    color: #000 !important;
+  }
+  .shell { display: block !important; }
+  aside, header, .shade, .khata-tabs, .khata-no-print, .khata-crumbs, .khata-filters, .khata-toolbar {
+    display: none !important;
+  }
+  .workspace, main { padding: 0 !important; margin: 0 !important; max-width: none !important; background: white !important; }
+  .khata-statement-sheet, .khata-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .khata-table-wrap { border: 1px solid #bbb !important; overflow: visible !important; }
+  .khata-table { font-size: 9pt !important; }
+  .khata-table tr { break-inside: avoid; }
+}

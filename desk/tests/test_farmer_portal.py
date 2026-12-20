@@ -191,24 +191,81 @@ class FarmerPortalTests(TestCase):
         start = timezone.now() + timedelta(days=2)
         row = Request.objects.create(farmer=farmer, phone=farmer.phone, channel="portal", plot=plot,
                     crop="wheat", service="rotavator", desired=start,
-                    latest=start+timedelta(hours=5), duration=120, travel=0, note="Initial note")
+                    latest=start+timedelta(hours=5), duration=120, travel=0, note="Initial note",
+                    requested_quantity=Decimal("2.00"), estimated_amount=Decimal("2000.00"))
         self.client.force_login(user)
         listing = self.client.get("/farmer/bookings/")
         self.assertContains(listing, f"href=\"/farmer/bookings/{row.pk}/\"")
         self.assertContains(listing, "Requested window")
         self.assertContains(listing, "Farmer portal")
+
+        # 1. Read-only view mode: no listing filters, no visible Version, structured header & disabled fieldset
         detail = self.client.get(f"/farmer/bookings/{row.pk}/")
-        self.assertContains(detail, "Edit request")
-        edit = self.client.get(f"/farmer/bookings/{row.pk}/update/")
-        self.assertEqual(edit.status_code, 200)
-        form = dict(service="rotavator", plot=plot.pk, crop="wheat", tool_type="",
-                    desired=(start+timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
-                    latest=(start+timedelta(days=1,hours=5)).strftime("%Y-%m-%dT%H:%M"),
-                    duration=180, note="Updated note", version=row.version, token=uuid4())
-        response = self.client.post(f"/farmer/bookings/{row.pk}/update/", form)
+        self.assertContains(detail, f"#{row.pk}")
+        self.assertContains(detail, "Tractor + Rotavator")
+        self.assertContains(detail, 'id="edit-booking-btn"')
+        self.assertContains(detail, 'id="save-booking-btn"')
+        self.assertContains(detail, 'id="discard-booking-btn"')
+        self.assertContains(detail, '<fieldset id="booking-fieldset" class="bd-fieldset" disabled>')
+        self.assertContains(detail, 'data-editing="false"')
+        self.assertNotContains(detail, 'id="booking-state"')
+        self.assertNotContains(detail, "<dt>Version</dt>")
+
+        # 2. Validation error on inline POST stays in edit mode and preserves entered values
+        invalid_form = dict(
+            service="rotavator", plot=plot.pk, crop="mustard", tool_type="",
+            requested_quantity="3.00",
+            desired=(start + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
+            latest=(start - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            duration=180, note="Preserved draft note", version=row.version, token=uuid4(),
+        )
+        bad_resp = self.client.post(f"/farmer/bookings/{row.pk}/", invalid_form)
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, 'data-editing="true"')
+        self.assertContains(bad_resp, "Preserved draft note")
+        self.assertContains(bad_resp, "mustard")
+        self.assertContains(bad_resp, "Choose an end after the start.")
+
+        # 3. Valid inline POST updates booking & recalculates estimate
+        valid_form = {**invalid_form, "latest": (start + timedelta(days=1, hours=5)).strftime("%Y-%m-%dT%H:%M"), "token": uuid4()}
+        response = self.client.post(f"/farmer/bookings/{row.pk}/", valid_form)
         self.assertRedirects(response, f"/farmer/bookings/{row.pk}/")
         row.refresh_from_db()
-        self.assertEqual((row.duration, row.note, row.version), (180, "Updated note", 2))
+        self.assertEqual((row.duration, row.crop, row.note, row.version), (180, "mustard", "Preserved draft note", 2))
+        self.assertEqual(row.estimated_amount, Decimal("3000.00"))
+
+        # 4. Stale version rejected cleanly
+        stale = self.client.post(f"/farmer/bookings/{row.pk}/", {**valid_form, "version": 1, "token": uuid4()})
+        self.assertEqual(stale.status_code, 200)
+        self.assertContains(stale, "Refresh the record.")
+
+        # 5. Legacy /update/ endpoint remains compatible
+        edit = self.client.get(f"/farmer/bookings/{row.pk}/update/")
+        self.assertEqual(edit.status_code, 200)
+        self.assertContains(edit, 'data-editing="true"')
+
+        # 6. Non-editable state hides Edit button and rejects POST with 409
+        row.rate = Decimal("1000.00")
+        row.state = "reserved"
+        row.save(update_fields=["rate", "state"])
+        ro_detail = self.client.get(f"/farmer/bookings/{row.pk}/")
+        self.assertNotContains(ro_detail, 'id="edit-booking-btn"')
+        self.assertEqual(self.client.post(f"/farmer/bookings/{row.pk}/", {**valid_form, "version": row.version, "token": uuid4()}).status_code, 409)
+
+        # 7. Hindi localization on Booking Details + Download invoice link when completed & billed
+        Charge.objects.create(request=row, village=self.village, quantity=Decimal("3"), rate=Decimal("1000.00"), amount=Decimal("3000.00"))
+        row.state = "done"
+        row.save(update_fields=["state"])
+        done_detail = self.client.get(f"/farmer/bookings/{row.pk}/")
+        self.assertContains(done_detail, "Download invoice")
+        self.assertContains(done_detail, "/pdf/")
+        farmer.language = "hi"
+        farmer.save(update_fields=["language"])
+        hi_detail = self.client.get(f"/farmer/bookings/{row.pk}/")
+        self.assertContains(hi_detail, "मेरी बुकिंग")
+        self.assertContains(hi_detail, "ट्रैक्टर और रोटावेटर")
+        self.assertContains(hi_detail, "बिल डाउनलोड करें")
+
         self.assertEqual(self.client.get("/farmer/plots/").status_code, 200)
         self.assertContains(self.client.get(f"/farmer/plots/{plot.pk}/"), "North field")
 

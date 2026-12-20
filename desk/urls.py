@@ -21,6 +21,7 @@ urlpatterns = [
     path("equipment/<int:id>/return/", equipment_views.receive, name="equipment-return"),
     path("equipment/<int:id>/status/", equipment_views.set_status, name="equipment-status"),
     path("desk/", views.dashboard),
+    path("board/orders/<int:id>/", views.staff_order, name="staff-order"),
     route("deals/", intake.deal, "name village service rate"),
     route("requests/<int:id>/hold/", booking.hold, "version hold reason"),
     route("leads/", intake.capture, "phone channel", "note"),

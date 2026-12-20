@@ -204,6 +204,17 @@ def enqueue_reaper(parent):
     parent = Request.objects.get(pk=parent.pk)
     if parent.service != "combine" or parent.state != "done":
         raise Problem(409, "already_closed", "Reaping follows a completed combine job.")
+    existing = Request.objects.filter(
+        Q(parent=parent) | Q(prerequisite=parent, service="reaper")
+    ).exclude(state="cancelled").first()
+    if existing:
+        return existing.pk
+    if parent.order_id and parent.plot_id:
+        order_reaper = Request.objects.filter(
+            order_id=parent.order_id, plot_id=parent.plot_id, service="reaper"
+        ).exclude(state="cancelled").first()
+        if order_reaper:
+            return order_reaper.pk
     tomorrow = timezone.localdate() + timedelta(days=1)
     start = timezone.make_aware(datetime.combine(tomorrow, time(6)))
     child, _ = Request.objects.get_or_create(parent=parent, defaults={

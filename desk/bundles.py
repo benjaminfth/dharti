@@ -106,11 +106,19 @@ def validate(row, start, ids):
         et is not None and et.code != et.behavior
         and not any(u.kind == et.behavior and u.type_code == et.code for u in units)
     )
-    tool_mismatch = behavior == "tool" and row.tool_type and not any(
-        u.kind == "tool" and u.code.startswith(row.tool_type) for u in units
-    )
-    if (len(ids) != len(units) or len(ids) != len(kinds) or {u.kind for u in units} != set(kinds)
-            or custom_type_mismatch or tool_mismatch):
+    if behavior == "tool":
+        expected_count = int(row.requested_quantity or 1)
+        valid_bundle = (
+            len(ids) == len(set(ids)) == expected_count == len(units)
+            and all(u.kind == "tool" and (not row.tool_type or u.code.startswith(row.tool_type)) for u in units)
+        )
+    else:
+        valid_bundle = (
+            len(ids) == len(units) == len(kinds)
+            and {u.kind for u in units} == set(kinds)
+            and not custom_type_mismatch
+        )
+    if not valid_bundle:
         raise Problem(422, "invalid_measurement", "Choose the exact resource bundle.")
     for unit in units:
         if unit.operator_id:

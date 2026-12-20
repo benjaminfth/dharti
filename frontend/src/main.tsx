@@ -19,6 +19,7 @@ import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
 import {OwnerOverview} from './OwnerOverview'
 import {Counter} from './Counter'
+import {Khata} from './Khata'
 
 const settings=location.pathname==='/settings/'
 const board = day ? '/board/?day='+day : '/board/'
@@ -244,4 +245,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.serverPage || (context.billing && context.role!=='F') ? <StaffWorkspace/> : context.billing ? <Billing data={context.billing}/> : <App/>)
+createRoot(document.getElementById('root')!).render(context.khata ? <Khata data={context.khata} role={context.role==='M'?'F':context.role} username={context.username}/> : context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.serverPage || (context.billing && context.role!=='F') ? <StaffWorkspace/> : context.billing ? <Billing data={context.billing}/> : <App/>)
