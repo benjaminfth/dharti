@@ -355,6 +355,8 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.assertEqual(done_ids, [done_req.pk])
 
     def test_custom_equipment_type_quote_posting_and_billing(self):
+        from datetime import timedelta
+        from decimal import Decimal
         from django.db import transaction
         from desk.farmer_billing import invoice_data
         from field.models import Job, Machine
@@ -393,14 +395,30 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         tractor = Resource.objects.filter(kind="tractor").first()
         machine, _ = Machine.objects.get_or_create(resource=tractor)
         op_user = User.objects.create_user("custom-op")
-        booking.state = "done"
+        from django.contrib.auth.models import Group
+        op_user.groups.add(Group.objects.get_or_create(name="F")[0])
+        booking.state = "running"
         booking.save(update_fields=["state"])
         job = Job.objects.create(
             request=booking, operator=op_user, machine=machine,
-            start=window_start, end=window_start + timedelta(hours=2),
-            initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"), acres=Decimal("2"),
-            state="signed",
+            start=window_start, initial=Decimal("10"), state="running",
         )
+        self.client.force_login(op_user)
+        http_quote = self.post(f"/jobs/{job.pk}/quote/", {"final": "13", "idle": "1", "acres": "2"})
+        self.assertEqual(http_quote.status_code, 200)
+        self.assertEqual(http_quote.json(), {"job": job.pk, **quote})
+
+        booking.state = "done"
+        booking.save(update_fields=["state"])
+        end_at = window_start + timedelta(hours=2)
+        job.end = end_at
+        job.final = Decimal("13")
+        job.idle = Decimal("1")
+        job.acres = Decimal("2")
+        job.assent = end_at
+        job.photo = b"jpeg"
+        job.state = "signed"
+        job.save()
         with transaction.atomic():
             post_work(job)
         charge = Charge.objects.get(request=booking)
@@ -410,8 +428,8 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.assertEqual((inv["description"], inv["unit"], inv["total"]), ("Just Tractor", "hour", Decimal("3000.00")))
 
         self.client.force_login(self.owner)
-        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/statement/").json()["items"]
+        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/bill/").json()["items"]
         self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
-        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
+        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/bill/")
         self.assertContains(html_stmt, "Just Tractor")
         self.assertContains(html_stmt, "3000.00")
