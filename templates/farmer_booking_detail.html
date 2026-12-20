@@ -1,0 +1,286 @@
+{% load portal_language %}
+<style>
+.bd-shell [hidden]{display:none!important}
+.bd-shell{display:grid;gap:16px}
+.bd-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px 18px;padding-bottom:14px;border-bottom:1px solid #e2e9e3}
+.bd-title-group{display:grid;gap:4px}
+.bd-ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bd-ref{margin:0;color:#58685f;font-size:.74rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.bd-order-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#eaf3ed;color:#17633e;font-size:.72rem;font-weight:700}
+.bd-head h2{margin:0;font-size:1.35rem;color:#18382c;line-height:1.25}
+.bd-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bd-toolbar .primary-action,.bd-toolbar .secondary-action,.bd-toolbar .danger-action,.bd-toolbar button{width:auto;min-height:38px;padding:7px 14px;font-size:.84rem;font-weight:650;border-radius:6px;line-height:1.2}
+.bd-fieldset{border:0;padding:0;margin:0;min-width:0}
+.bd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px}
+.bd-field{display:grid;gap:5px;align-content:start;min-width:0}
+.bd-field.span-2{grid-column:span 2}
+.bd-field.span-all{grid-column:1/-1}
+.bd-field label{font-size:.75rem;font-weight:700;color:#4f6157}
+.bd-field input,.bd-field select,.bd-field textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid #c9d5cd;border-radius:6px;background:#fff;color:#17251d;font:inherit;font-size:.86rem}
+.bd-field textarea{min-height:68px;resize:vertical}
+.bd-fieldset[disabled] input,.bd-fieldset[disabled] select,.bd-fieldset[disabled] textarea{background:#f7faf8;border-color:#e2e8e3;color:#1b3024;opacity:1;cursor:default;-webkit-text-fill-color:#1b3024}
+.bd-field.has-error input,.bd-field.has-error select,.bd-field.has-error textarea{border-color:#b42318;background:#fff8f8}
+.bd-field-error{color:#9b2c22;font-size:.76rem;font-weight:600}
+.bd-meta-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px 14px;border:1px solid #e1e8e2;border-radius:8px;background:#f7faf8}
+.bd-meta-strip dt{font-size:.7rem;font-weight:700;color:#62736a;text-transform:uppercase;letter-spacing:.04em}
+.bd-meta-strip dd{margin:3px 0 0;font-size:.9rem;font-weight:650;color:#18382c}
+.bd-subpanel{padding-top:14px;border-top:1px solid #e6ece7;display:grid;gap:8px}
+.bd-subpanel h3{margin:0;font-size:.96rem;color:#18382c}
+.bd-pill-list{display:flex;flex-wrap:wrap;gap:8px}
+.bd-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #dce5de;border-radius:6px;background:#fbfdfb;font-size:.82rem}
+.bd-mode-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;background:#fff3d6;color:#845600}
+@media(max-width:920px){.bd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+  .bd-grid{grid-template-columns:1fr}
+  .bd-field.span-2{grid-column:span 1}
+  .bd-head{gap:10px}
+}
+</style>
+
+<nav class="billing-crumbs" aria-label="Breadcrumb">
+  <a href="/farmer/bookings/">{% portal_text "My bookings" %}</a>
+  {% if booking.order_id %} / <a href="/farmer/orders/{{ booking.order_id }}/">ORD-{{ booking.order_id|stringformat:"06d" }}</a>{% endif %}
+  / #{{ booking.pk }}
+</nav>
+
+<section class="record-detail bd-shell" id="booking-detail-card" data-editing="{% if editing %}true{% else %}false{% endif %}">
+  <header class="bd-head">
+    <div class="bd-title-group">
+      <div class="bd-ref-row">
+        <p class="bd-ref">{% portal_text "Booking" %} · #{{ booking.pk }}</p>
+        {% if booking.order_id %}
+        <a class="bd-order-pill" href="/farmer/orders/{{ booking.order_id }}/">ORD-{{ booking.order_id|stringformat:"06d" }}</a>
+        {% endif %}
+        <span class="status status-{{ booking.state }}">{% portal_text booking.state %}</span>
+        <span class="bd-mode-badge" id="bd-edit-badge" {% if not editing %}hidden{% endif %}>{% portal_text "Editing" %}</span>
+      </div>
+      <h2>{% portal_text service_name %}</h2>
+    </div>
+
+    <div class="bd-toolbar" id="bd-view-actions" {% if editing %}hidden{% endif %}>
+      {% if editable %}
+      <button type="button" class="primary-action" id="edit-booking-btn">{% portal_text "Edit" %}</button>
+      {% endif %}
+      {% if booking_cancelable %}
+      {% include "farmer_cancel_dialog.html" with booking=booking %}
+      {% endif %}
+      {% for c in related_charges %}
+      <a class="primary-action" href="/farmer/bills/{{ c.pk }}/pdf/">{% portal_text "Download invoice" %}{% if related_charges|length > 1 %} (BILL-{{ c.pk|stringformat:"06d" }}){% endif %}</a>
+      {% endfor %}
+      {% if booking.order_id %}
+      <a class="secondary-action" href="/farmer/orders/{{ booking.order_id }}/">{% portal_text "View Booking Order" %}</a>
+      {% endif %}
+      <a class="secondary-action" href="/farmer/bookings/">{% portal_text "Back to bookings" %}</a>
+    </div>
+
+    <div class="bd-toolbar" id="bd-edit-actions" {% if not editing %}hidden{% endif %}>
+      <button type="submit" form="booking-edit-form" class="primary-action" id="save-booking-btn">{% portal_text "Save Changes" %}</button>
+      <button type="button" class="secondary-action" id="discard-booking-btn">{% portal_text "Discard Changes" %}</button>
+    </div>
+  </header>
+
+  {% if error %}
+  <p class="portal-feedback error" id="bd-server-error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  {% if not editable and edit_blocker %}
+  <p class="table-help" style="margin:0">{{ edit_blocker }}</p>
+  {% endif %}
+
+  {% if cancellation_blocker and booking.state == "reserved" or cancellation_blocker and booking.state == "running" or cancellation_blocker and booking.state == "out" %}
+  <p class="portal-feedback">{{ cancellation_blocker }}</p>
+  {% elif cancellation_blocker and booking.state == "lead" or cancellation_blocker and booking.state == "queued" or cancellation_blocker and booking.state == "held" %}
+  <p class="table-help" style="margin:0">{{ cancellation_blocker }}</p>
+  {% endif %}
+
+  <form method="post" action="/farmer/bookings/{{ booking.pk }}/" id="booking-edit-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ edit_token }}">
+    <input type="hidden" name="version" value="{{ booking.version }}">
+
+    <fieldset id="booking-fieldset" class="bd-fieldset" {% if not editing %}disabled{% endif %}>
+      <div class="bd-grid">
+        <div class="bd-field{% if form.service.errors %} has-error{% endif %}">
+          <label for="{{ form.service.id_for_label }}">{% portal_text "Service" %}</label>
+          {% portal_field form.service %}
+          {% for err in form.service.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.plot.errors %} has-error{% endif %}" id="bd-field-plot">
+          <label for="{{ form.plot.id_for_label }}">{% portal_text "Field" %}</label>
+          {{ form.plot }}
+          {% for err in form.plot.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.crop.errors %} has-error{% endif %}" id="bd-field-crop">
+          <label for="{{ form.crop.id_for_label }}">{% portal_text "Crop" %}</label>
+          {{ form.crop }}
+          {% for err in form.crop.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.tool_type.errors %} has-error{% endif %}" id="bd-field-tool">
+          <label for="{{ form.tool_type.id_for_label }}">{% portal_text "Tool type" %}</label>
+          {% portal_field form.tool_type %}
+          {% for err in form.tool_type.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.requested_quantity.errors %} has-error{% endif %}">
+          <label for="{{ form.requested_quantity.id_for_label }}">{% portal_text "Quantity" %} ({% portal_text service_unit %})</label>
+          {{ form.requested_quantity }}
+          {% for err in form.requested_quantity.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.desired.errors %} has-error{% endif %}">
+          <label for="{{ form.desired.id_for_label }}">{% portal_text "Preferred start" %}</label>
+          {{ form.desired }}
+          {% for err in form.desired.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.latest.errors %} has-error{% endif %}">
+          <label for="{{ form.latest.id_for_label }}">{% portal_text "Latest finish" %}</label>
+          {{ form.latest }}
+          {% for err in form.latest.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.duration.errors %} has-error{% endif %}">
+          <label for="{{ form.duration.id_for_label }}">{% portal_text "Estimated duration" %} (min)</label>
+          {{ form.duration }}
+          {% for err in form.duration.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field{% if form.alternative_date.errors %} has-error{% endif %}">
+          <label for="{{ form.alternative_date.id_for_label }}">{% portal_text "Alternate date" %}</label>
+          {{ form.alternative_date }}
+          {% for err in form.alternative_date.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+
+        <div class="bd-field span-all{% if form.note.errors %} has-error{% endif %}">
+          <label for="{{ form.note.id_for_label }}">{% portal_text "Note" %}</label>
+          {{ form.note }}
+          {% for err in form.note.errors %}<small class="bd-field-error">{{ err }}</small>{% endfor %}
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <dl class="bd-meta-strip">
+    <div>
+      <dt>{% portal_text "Agreed rate" %}</dt>
+      <dd>{% if booking.rate %}{{ booking.rate|inr }} / {% portal_text service_unit %}{% else %}{% portal_text "Awaiting Confirmation" %}{% endif %}</dd>
+    </div>
+    <div>
+      <dt>{% portal_text "Estimated Cost" %}</dt>
+      <dd>{% if booking.estimated_amount is not None %}{{ booking.estimated_amount|inr }}{% else %}{% portal_text "Rate to be confirmed" %}{% endif %}</dd>
+    </div>
+    <div>
+      <dt>{% portal_text "Submitted" %}</dt>
+      <dd>{{ booking.created_at|date:"j M Y, H:i" }} IST</dd>
+    </div>
+    {% if booking.prerequisite_id %}
+    <div>
+      <dt>{% portal_text "Depends on" %}</dt>
+      <dd><a href="/farmer/bookings/{{ booking.prerequisite_id }}/">#{{ booking.prerequisite_id }}</a></dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  {% if booking.cancellation_source == "farmer" %}
+  <div class="bd-subpanel">
+    <h3>{% portal_text "Cancellation details" %}</h3>
+    <dl class="bd-meta-strip">
+      <div><dt>Cancelled by</dt><dd>Farmer</dd></div>
+      <div><dt>Cancelled at</dt><dd>{{ booking.cancelled_at|date:"j M Y, H:i" }} IST</dd></div>
+      <div><dt>Reason</dt><dd>{{ booking.cancellation_reason|default:"Not provided" }}</dd></div>
+    </dl>
+  </div>
+  {% endif %}
+
+  {% if slots %}
+  <div class="bd-subpanel">
+    <h3>{% portal_text "Assigned schedule" %}</h3>
+    <div class="bd-pill-list">
+      {% for slot in slots %}
+      <span class="bd-pill">{{ slot.resource.code }} · {{ slot.start|date:"j M Y, H:i" }}–{{ slot.end|date:"H:i" }} IST</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if related_jobs or related_charges %}
+  <div class="bd-subpanel">
+    <h3>{% portal_text "Related records" %}</h3>
+    <div class="bd-pill-list">
+      {% for j in related_jobs %}
+      <a class="bd-pill" href="/farmer/jobs/{{ j.pk }}/">JOB-{{ j.pk|stringformat:"06d" }} · {{ j.machine.resource.code }} ({{ j.state|capfirst }})</a>
+      {% endfor %}
+      {% for c in related_charges %}
+      <span class="bd-pill"><a href="/farmer/bills/{{ c.pk }}/">BILL-{{ c.pk|stringformat:"06d" }} · {{ c.amount|inr }}</a> · <a href="/farmer/bills/{{ c.pk }}/pdf/">{% portal_text "Download PDF" %}</a></span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if notices %}
+  <div class="bd-subpanel">
+    <h3>{% portal_text "Updates" %}</h3>
+    {% for n in notices %}<p class="notice-row">{{ n.body }}</p>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<script>
+(() => {
+  const form = document.getElementById('booking-edit-form');
+  const fieldset = document.getElementById('booking-fieldset');
+  const card = document.getElementById('booking-detail-card');
+  const viewActions = document.getElementById('bd-view-actions');
+  const editActions = document.getElementById('bd-edit-actions');
+  const editBadge = document.getElementById('bd-edit-badge');
+  const editBtn = document.getElementById('edit-booking-btn');
+  const discardBtn = document.getElementById('discard-booking-btn');
+  const saveBtn = document.getElementById('save-booking-btn');
+  const serviceEl = document.getElementById('id_service');
+  const plotWrap = document.getElementById('bd-field-plot');
+  const cropWrap = document.getElementById('bd-field-crop');
+  const toolWrap = document.getElementById('bd-field-tool');
+
+  function syncServiceFields() {
+    if (!serviceEl) return;
+    const isTool = serviceEl.value === 'tool';
+    if (plotWrap) plotWrap.hidden = isTool;
+    if (cropWrap) cropWrap.hidden = isTool;
+    if (toolWrap) toolWrap.hidden = !isTool;
+  }
+
+  function setEditing(active) {
+    if (!fieldset) return;
+    fieldset.disabled = !active;
+    card.dataset.editing = active ? 'true' : 'false';
+    if (viewActions) viewActions.hidden = active;
+    if (editActions) editActions.hidden = !active;
+    if (editBadge) editBadge.hidden = !active;
+    syncServiceFields();
+    if (active && serviceEl) serviceEl.focus();
+  }
+
+  if (serviceEl) serviceEl.addEventListener('change', syncServiceFields);
+  if (editBtn) editBtn.addEventListener('click', () => setEditing(true));
+  if (discardBtn && form) {
+    discardBtn.addEventListener('click', () => {
+      form.reset();
+      const errBanner = document.getElementById('bd-server-error');
+      if (errBanner) errBanner.hidden = true;
+      form.querySelectorAll('.bd-field.has-error').forEach(el => el.classList.remove('has-error'));
+      form.querySelectorAll('.bd-field-error').forEach(el => { el.hidden = true; });
+      setEditing(false);
+    });
+  }
+  if (form && saveBtn) {
+    form.addEventListener('submit', () => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = '{% portal_text "Saving…" %}';
+    });
+  }
+  syncServiceFields();
+})();
+</script>

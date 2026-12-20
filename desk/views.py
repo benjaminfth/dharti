@@ -71,6 +71,17 @@ def frontend_assets():
 
 
 @require_GET
+def staff_order(request, id):
+    require_role(request.user, "DO")
+    if not 0 < id < 2**63:
+        raise Problem(404, "not_found", "Order unavailable.")
+    data = queries.staff_order_detail(id)
+    if not data:
+        raise Problem(404, "not_found", "Order unavailable.")
+    return JsonResponse(data)
+
+
+@require_GET
 def dashboard(request, owner=False):
     role = require_role(request.user, "O" if owner else "DO")
     today = timezone.localdate()

@@ -30,10 +30,10 @@ def post_capture(*, actor_id, attempt_id, token, capture):
             raise Problem(409, "already_closed", "Checkout is not pending verification.")
         if Receipt.objects.filter(reference=capture.payment_id).exists():
             raise Problem(409, "duplicate_reference", "Payment reference is already recorded.")
-        paid = Receipt.objects.filter(charge_id=attempt.charge_id).aggregate(
-            total=Sum("amount", default=0),
-        )["total"]
-        if capture.amount > attempt.charge.amount - paid:
+        from .receivables import balances
+        from .models import Charge
+        current = balances(Charge.objects.filter(pk=attempt.charge_id)).first()
+        if current is None or capture.amount > current.due:
             raise Problem(409, "payment_review", "Payment exceeds the current outstanding amount.")
         receipt = Receipt.objects.create(charge_id=attempt.charge_id, actor=actor,
                                          method="razorpay_test", amount=capture.amount,

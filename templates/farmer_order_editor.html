@@ -1,0 +1,576 @@
+{% load portal_language %}
+<style>
+.oe-wrap [hidden]{display:none!important}
+.oe-wrap{display:grid;gap:18px}
+.oe-banner{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:14px 16px;background:#f6faf7;border:1px solid #d7e5dc;border-radius:8px;align-items:end}
+.oe-banner strong{display:block;font-size:.95rem;color:#18382c}
+.oe-banner small{color:#58685f;font-size:.78rem}
+.oe-banner label{display:grid;gap:4px;font-size:.75rem;font-weight:700;color:#4f6157}
+.oe-banner select,.oe-banner input{min-height:38px;padding:6px 10px;border:1px solid #cbd6ce;border-radius:6px;background:#fff;font:inherit;font-size:.85rem}
+.oe-catalogue{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.oe-cat-card{display:grid;gap:6px;padding:12px 14px;background:#fff;border:1px solid #dce5de;border-radius:8px;align-content:space-between}
+.oe-cat-card h3{margin:0;font-size:.92rem;color:#18382c}
+.oe-cat-card p{margin:0;font-size:.76rem;color:#5c6c63;line-height:1.4}
+.oe-cat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;font-weight:650;color:#17633e}
+.oe-table-wrap{border:1px solid #dce5de;border-radius:8px;background:#fff;overflow-x:auto}
+.oe-table{width:100%;border-collapse:collapse;font-size:.82rem;white-space:normal}
+.oe-table th,.oe-table td{padding:9px 8px;border-bottom:1px solid #e7ede8;vertical-align:top;text-align:left}
+.oe-table thead th{background:#f5f8f6;color:#52645a;font-size:.7rem;text-transform:uppercase;letter-spacing:.03em;font-weight:750;white-space:nowrap}
+.oe-table td input,.oe-table td select{width:100%;min-height:36px;padding:5px 8px;border:1px solid #cbd6ce;border-radius:5px;background:#fff;font:inherit;font-size:.8rem;color:#17251d}
+.oe-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oe-row-actions{display:flex;gap:4px;white-space:nowrap}
+.oe-btn-sm{min-height:32px;padding:4px 8px;font-size:.75rem;border-radius:5px;border:1px solid #cbd6ce;background:#fff;color:#244836;font-weight:650;cursor:pointer}
+.oe-btn-sm:hover{background:#edf5ef}
+.oe-btn-sm.danger{border-color:#e4bcbc;color:#9b2c22}
+.oe-drawer td{background:#f9fbf9;padding:12px}
+.oe-drawer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.oe-drawer-grid label{display:grid;gap:4px;font-size:.74rem;font-weight:700;color:#4f6157}
+.oe-drawer-grid input,.oe-drawer-grid select{min-height:36px;padding:5px 8px;border:1px solid #cbd6ce;border-radius:5px;background:#fff;font:inherit;font-size:.8rem}
+.oe-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:16px;align-items:start}
+.oe-notes{display:grid;gap:6px}
+.oe-notes label{font-size:.8rem;font-weight:700;color:#4f6157}
+.oe-notes textarea{width:100%;min-height:84px;padding:9px 11px;border:1px solid #cbd6ce;border-radius:6px;font:inherit;font-size:.85rem}
+.oe-totals{padding:16px;border:1px solid #d7e5dc;border-radius:8px;background:#f6faf7;display:grid;gap:8px}
+.oe-totals-row{display:flex;justify-content:space-between;gap:12px;font-size:.86rem}
+.oe-totals-row.grand{padding-top:8px;border-top:1px solid #cbdacf;font-size:1.05rem;font-weight:750;color:#164b38}
+.oe-avail{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;background:#eef3f0;color:#4b5d53;margin-top:4px}
+.oe-avail.potentially_available{background:#e1f3e8;color:#17633e}
+.oe-avail.limited{background:#fff3d6;color:#845600}
+.oe-avail.unavailable,.oe-avail.maintenance{background:#fce9e7;color:#9b2c22}
+.oe-review-box{border:2px solid #17633e;border-radius:10px;padding:18px;background:#fff;display:grid;gap:14px}
+@media(max-width:780px){
+  .oe-summary{grid-template-columns:1fr}
+  .oe-table thead{display:none}
+  .oe-table,.oe-table tbody,.oe-table tr,.oe-table td{display:block;width:100%}
+  .oe-table tr.oe-line-row{border-bottom:2px solid #d7e5dc;padding:10px}
+  .oe-table td{border:0;padding:5px 0;display:grid;gap:3px}
+  .oe-table td[data-label]::before{content:attr(data-label);font-size:.7rem;font-weight:700;color:#58685f;text-transform:uppercase}
+  .oe-table .num{text-align:left}
+}
+</style>
+
+<div class="oe-wrap" id="order-editor-root">
+  {% if error %}
+  <p class="portal-feedback error" role="alert">{{ error }}</p>
+  {% endif %}
+  <p class="portal-feedback error" id="oe-client-error" role="alert" hidden></p>
+
+  <section class="oe-banner" aria-label="{% portal_text 'Farmer information' %}">
+    <div>
+      <small>{% portal_text "Farmer" %}</small>
+      <strong>{{ farmer.name }} · {{ farmer.village.name }}</strong>
+      <small>{{ farmer.phone }}</small>
+    </div>
+    <label>
+      {% portal_text "Default field" %}
+      <select id="oe-default-plot">
+        <option value="">{% portal_text "Choose field per service" %}</option>
+        {% for p in plots %}
+        <option value="{{ p.pk }}">{{ p.label }} · {{ p.acres|floatformat:"-2" }} {% portal_text "acres" %} ({{ p.village.name }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      {% portal_text "Common preferred date" %}
+      <div style="display:flex;gap:6px">
+        <input type="date" id="oe-common-date" value="{{ default_date }}">
+        <button type="button" class="oe-btn-sm" id="oe-apply-date">{% portal_text "Apply to all" %}</button>
+      </div>
+    </label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <a class="secondary-action" id="oe-add-field-link" href="/farmer/plots/new/">{% portal_text "+ Add field" %}</a>
+    </div>
+  </section>
+
+  {% if not plots %}
+  <p class="portal-feedback">
+    {% portal_text "No fields saved. Add a field before requesting equipment." %}
+    <a href="/farmer/plots/new/">{% portal_text "+ Add field" %}</a>
+  </p>
+  {% endif %}
+
+  <section aria-labelledby="cat-heading">
+    <div class="page-tools" style="margin-bottom:8px">
+      <h2 id="cat-heading" style="margin:0">{% portal_text "Active equipment & services" %}</h2>
+      <span class="table-help">{% portal_text "Select services below or edit lines in the order table." %}</span>
+    </div>
+    <div class="oe-catalogue">
+      {% for s in services %}
+      <article class="oe-cat-card">
+        <div>
+          <h3>{% portal_text s.name %}</h3>
+          <p>{{ s.description }}</p>
+        </div>
+        <div>
+          <div class="oe-cat-meta">
+            <span>{% if s.rate %}₹{{ s.rate }} / {% portal_text s.unit %}{% else %}{% portal_text "Rate to be confirmed" %}{% endif %}</span>
+            <button type="button" class="oe-btn-sm oe-quick-add" data-service="{{ s.key }}">+ {% portal_text "Add" %}</button>
+          </div>
+          <span class="oe-avail {{ s.availability_code }}">{% portal_text s.availability %}</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <form id="oe-form" method="post" action="/farmer/equipment/">
+    {% csrf_token %}
+    <input type="hidden" name="token" id="oe-token" value="{{ submission_token }}">
+    <input type="hidden" name="lines_json" id="oe-lines-json" value="[]">
+
+    <section aria-labelledby="lines-heading">
+      <div class="page-tools" style="margin-bottom:8px">
+        <h2 id="lines-heading" style="margin:0">{% portal_text "Booking order lines" %}</h2>
+        <button type="button" class="secondary-action" id="oe-add-line">+ {% portal_text "Add Service" %}</button>
+      </div>
+      <div class="oe-table-wrap">
+        <table class="oe-table">
+          <thead>
+            <tr>
+              <th>{% portal_text "Service" %}</th>
+              <th>{% portal_text "Field / Tool" %}</th>
+              <th>{% portal_text "Quantity" %}</th>
+              <th>{% portal_text "Billing unit" %}</th>
+              <th>{% portal_text "Preferred date" %}</th>
+              <th>{% portal_text "Time" %}</th>
+              <th class="num">{% portal_text "Indicative rate" %}</th>
+              <th class="num">{% portal_text "Estimated Cost" %}</th>
+              <th>{% portal_text "Actions" %}</th>
+            </tr>
+          </thead>
+          <tbody id="oe-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="oe-summary" style="margin-top:16px">
+      <div class="oe-notes">
+        <label for="oe-order-note">{% portal_text "General booking notes" %}</label>
+        <textarea id="oe-order-note" name="order_note" maxlength="1000" placeholder="Gate access instructions, village landmark, preferred contact timing...">{{ order_note }}</textarea>
+        <p class="table-help">{% portal_text "Estimates are indicative only. Final billing uses confirmed rates and verified completed work." %}</p>
+      </div>
+      <div class="oe-totals" id="oe-totals-panel">
+        <div class="oe-totals-row"><span>{% portal_text "Requested services" %}</span><strong id="oe-sum-count">0</strong></div>
+        <div class="oe-totals-row"><span>{% portal_text "Known estimated subtotal" %}</span><strong id="oe-sum-subtotal">₹0.00</strong></div>
+        <div class="oe-totals-row" id="oe-sum-incomplete-row" hidden><span>{% portal_text "Unconfirmed pricing" %}</span><strong style="color:#845600" id="oe-sum-incomplete-text">{% portal_text "Rate to be confirmed" %}</strong></div>
+        <div class="oe-totals-row" id="oe-sum-deposit-row" hidden><span>{% portal_text "Refundable security deposit (separate)" %}</span><strong id="oe-sum-deposit">₹0.00</strong></div>
+        <div class="oe-totals-row grand"><span>{% portal_text "Estimated total" %}</span><span id="oe-sum-total">₹0.00</span></div>
+        <div class="actions" style="margin:6px 0 0">
+          <button type="button" class="primary-action" id="oe-review-btn" style="width:100%">{% portal_text "Review & Submit Booking" %}</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="oe-review-box" id="oe-review-panel" hidden style="margin-top:16px">
+      <div class="detail-head" style="padding-bottom:10px">
+        <div>
+          <p class="record-id">{% portal_text "REVIEW BOOKING ORDER" %}</p>
+          <h2 style="margin:2px 0">{% portal_text "Confirm your requested services" %}</h2>
+        </div>
+        <button type="button" class="secondary-action" id="oe-back-edit">{% portal_text "Back to edit" %}</button>
+      </div>
+      <div id="oe-review-body"></div>
+      <div class="actions" style="margin:0">
+        <button type="button" class="secondary-action" id="oe-back-edit-bottom">{% portal_text "Back to edit" %}</button>
+        <button type="submit" class="primary-action" id="oe-submit-btn">{% portal_text "Confirm & Submit Booking" %}</button>
+      </div>
+    </section>
+  </form>
+</div>
+
+{{ services_json|json_script:"oe-services-data" }}
+{{ plots_json|json_script:"oe-plots-data" }}
+{{ preserved_lines|json_script:"oe-preserved-data" }}
+
+<script>
+(() => {
+  const SERVICES = JSON.parse(document.getElementById('oe-services-data').textContent || '[]');
+  const PLOTS = JSON.parse(document.getElementById('oe-plots-data').textContent || '[]');
+  const PRESERVED = JSON.parse(document.getElementById('oe-preserved-data').textContent || '[]');
+  const DEFAULT_DATE = '{{ default_date|escapejs }}';
+  const INITIAL_SERVICE = '{{ initial_service|escapejs }}';
+  const DRAFT_KEY = 'dharti_order_draft_{{ farmer.pk }}';
+
+  const svcMap = Object.fromEntries(SERVICES.map(s => [s.key, s]));
+  const plotMap = Object.fromEntries(PLOTS.map(p => [String(p.id), p]));
+
+  const tbody = document.getElementById('oe-tbody');
+  const defaultPlotEl = document.getElementById('oe-default-plot');
+  const commonDateEl = document.getElementById('oe-common-date');
+  const errorEl = document.getElementById('oe-client-error');
+  const reviewPanel = document.getElementById('oe-review-panel');
+  const reviewBody = document.getElementById('oe-review-body');
+  const submitBtn = document.getElementById('oe-submit-btn');
+  const noteEl = document.getElementById('oe-order-note');
+
+  function makeLine(serviceKey, overrides = {}) {
+    const svc = svcMap[serviceKey] || SERVICES[0];
+    if (!svc) return null;
+    const defPlot = defaultPlotEl.value || (PLOTS[0] ? String(PLOTS[0].id) : '');
+    const plotObj = plotMap[overrides.plot || defPlot];
+    let qty = '1';
+    let days = 1;
+    let duration = 60;
+    if (svc.key === 'rotavator') { qty = '2'; duration = 120; }
+    else if (svc.key === 'tool') { qty = '1'; days = 1; duration = 1440; }
+    else if (plotObj) { qty = String(Number(plotObj.acres)); duration = 120; }
+    return {
+      service: svc.key,
+      plot: svc.key === 'tool' ? '' : (overrides.plot ? String(overrides.plot) : defPlot),
+      crop: overrides.crop || '',
+      tool_type: overrides.tool_type || (svc.tool_types?.[0]?.code || 'SPR'),
+      quantity: overrides.quantity ? String(overrides.quantity) : qty,
+      days: overrides.days ? Number(overrides.days) : (overrides.duration && svc.key === 'tool' ? Math.max(1, Math.round(Number(overrides.duration) / 1440)) : days),
+      duration: overrides.duration ? Number(overrides.duration) : duration,
+      service_date: overrides.service_date || (overrides.desired ? String(overrides.desired).slice(0, 10) : (commonDateEl.value || DEFAULT_DATE)),
+      preferred_time: overrides.preferred_time || (overrides.desired && String(overrides.desired).includes('T') ? String(overrides.desired).slice(11, 16) : '08:00'),
+      alternative_date: overrides.alternative_date || '',
+      note: overrides.note || '',
+      prerequisite_index: overrides.prerequisite_index ?? '',
+      availability: svc.availability || 'Availability to be confirmed',
+      availability_code: svc.availability_code || 'to_confirm',
+      expanded: Boolean(overrides.expanded),
+    };
+  }
+
+  let lines = [];
+  if (PRESERVED.length) {
+    lines = PRESERVED.map(item => makeLine(item.service || INITIAL_SERVICE, item)).filter(Boolean);
+  } else {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+      if (saved && Array.isArray(saved.lines) && saved.lines.length) {
+        lines = saved.lines.map(item => makeLine(item.service || INITIAL_SERVICE, item)).filter(Boolean);
+        if (saved.note && !noteEl.value) noteEl.value = saved.note;
+      }
+    } catch {}
+  }
+  if (!lines.length && SERVICES.length) {
+    lines = [makeLine(INITIAL_SERVICE)];
+  }
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ lines, note: noteEl.value }));
+    } catch {}
+  }
+
+  function money(n) {
+    return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function calcLine(line) {
+    const svc = svcMap[line.service];
+    if (!svc) return { rate: null, estimate: null, unit: 'unit', deposit: 0 };
+    const qty = Math.max(0, Number(line.quantity) || 0);
+    const rate = svc.rate ? Number(svc.rate) : null;
+    if (line.service === 'tool') {
+      const d = Math.max(1, Number(line.days) || 1);
+      return {
+        rate,
+        estimate: rate !== null ? qty * d * rate : null,
+        unit: `${d} day(s)`,
+        deposit: qty * 1000,
+      };
+    }
+    return {
+      rate,
+      estimate: rate !== null ? qty * rate : null,
+      unit: svc.unit,
+      deposit: 0,
+    };
+  }
+
+  function refreshTotals() {
+    let subtotal = 0;
+    let incomplete = false;
+    let deposit = 0;
+    lines.forEach(line => {
+      const c = calcLine(line);
+      if (c.estimate === null) incomplete = true;
+      else subtotal += c.estimate;
+      deposit += c.deposit;
+    });
+    document.getElementById('oe-sum-count').textContent = String(lines.length);
+    document.getElementById('oe-sum-subtotal').textContent = money(subtotal);
+    document.getElementById('oe-sum-incomplete-row').hidden = !incomplete;
+    document.getElementById('oe-sum-deposit-row').hidden = deposit <= 0;
+    document.getElementById('oe-sum-deposit').textContent = money(deposit);
+    document.getElementById('oe-sum-total').textContent = incomplete ? `${money(subtotal)} + TBC` : money(subtotal);
+    document.getElementById('oe-lines-json').value = JSON.stringify(lines.map(l => ({
+      ...l,
+      duration: l.service === 'tool' ? (Number(l.days) || 1) * 1440 : (l.service === 'rotavator' ? Math.max(30, Math.round((Number(l.quantity) || 1) * 60)) : (Number(l.duration) || 120)),
+      prerequisite_index: l.prerequisite_index === '' ? null : Number(l.prerequisite_index),
+    })));
+    saveDraft();
+  }
+
+  async function checkAvail(idx) {
+    const line = lines[idx];
+    if (!line || !line.service_date) return;
+    const params = new URLSearchParams({
+      service: line.service,
+      date: line.service_date,
+      time: line.preferred_time || '08:00',
+      quantity: line.quantity || '1',
+      duration: line.service === 'tool' ? String((Number(line.days) || 1) * 1440) : String(line.duration || 180),
+    });
+    if (line.tool_type) params.set('tool_type', line.tool_type);
+    try {
+      const res = await fetch('/farmer/equipment/availability/?' + params.toString(), { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (lines[idx]) {
+        lines[idx].availability = data.label;
+        lines[idx].availability_code = data.code;
+        const badge = document.querySelector(`[data-avail-idx="${idx}"]`);
+        if (badge) {
+          badge.className = 'oe-avail ' + data.code;
+          badge.textContent = data.label;
+        }
+      }
+    } catch {}
+  }
+
+  function render() {
+    tbody.innerHTML = '';
+    lines.forEach((line, idx) => {
+      const svc = svcMap[line.service] || SERVICES[0];
+      const calc = calcLine(line);
+      const tr = document.createElement('tr');
+      tr.className = 'oe-line-row';
+
+      const svcOpts = SERVICES.map(s => `<option value="${s.key}" ${s.key === line.service ? 'selected' : ''}>${s.name}</option>`).join('');
+      let targetInput = '';
+      if (line.service === 'tool') {
+        const tools = (svc.tool_types || []).map(t => `<option value="${t.code}" ${t.code === line.tool_type ? 'selected' : ''}>${t.name} (${t.count})</option>`).join('');
+        targetInput = `<select data-field="tool_type" data-idx="${idx}">${tools}</select>
+          <label style="display:grid;gap:2px;margin-top:4px;font-size:.72rem;color:#58685f">Rental days
+          <input type="number" min="1" max="30" step="1" data-field="days" data-idx="${idx}" value="${line.days}"></label>`;
+      } else {
+        const plotOpts = PLOTS.length
+          ? PLOTS.map(p => `<option value="${p.id}" ${String(p.id) === String(line.plot) ? 'selected' : ''}>${p.label} (${p.acres} ac)</option>`).join('')
+          : `<option value="">No fields saved</option>`;
+        targetInput = `<select data-field="plot" data-idx="${idx}">${plotOpts}</select>
+          <input type="text" placeholder="Crop (e.g. Wheat)" maxlength="255" style="margin-top:4px" data-field="crop" data-idx="${idx}" value="${String(line.crop || '').replace(/"/g, '&quot;')}">`;
+      }
+
+      const qtyStep = line.service === 'tool' ? '1' : '0.25';
+      const maxAttr = (line.service !== 'tool' && line.service !== 'rotavator' && plotMap[line.plot]) ? `max="${plotMap[line.plot].acres}"` : '';
+
+      tr.innerHTML = `
+        <td data-label="Service">
+          <select data-field="service" data-idx="${idx}">${svcOpts}</select>
+          <span class="oe-avail ${line.availability_code}" data-avail-idx="${idx}">${line.availability}</span>
+        </td>
+        <td data-label="Field / Tool">${targetInput}</td>
+        <td data-label="${line.service === 'tool' ? 'Tools' : 'Quantity'}">
+          <input type="number" min="${line.service === 'tool' ? '1' : '0.25'}" ${maxAttr} step="${qtyStep}" data-field="quantity" data-idx="${idx}" value="${line.quantity}">
+        </td>
+        <td data-label="Unit">${line.service === 'tool' ? 'tools × ' + line.days + 'd' : calc.unit}</td>
+        <td data-label="Date"><input type="date" min="{{ default_date }}" data-field="service_date" data-idx="${idx}" value="${line.service_date}"></td>
+        <td data-label="Time"><input type="time" data-field="preferred_time" data-idx="${idx}" value="${line.preferred_time}"></td>
+        <td data-label="Rate" class="num">${calc.rate !== null ? money(calc.rate) : 'TBC'}</td>
+        <td data-label="Estimate" class="num"><strong data-est-idx="${idx}">${calc.estimate !== null ? money(calc.estimate) : 'Rate to be confirmed'}</strong></td>
+        <td data-label="Actions">
+          <div class="oe-row-actions">
+            <button type="button" class="oe-btn-sm" data-act="toggle" data-idx="${idx}" title="Edit details">${line.expanded ? 'Less' : 'Details'}</button>
+            <button type="button" class="oe-btn-sm" data-act="dup" data-idx="${idx}" title="Duplicate line">Copy</button>
+            ${lines.length > 1 ? `<button type="button" class="oe-btn-sm danger" data-act="del" data-idx="${idx}" title="Remove line">Remove</button>` : ''}
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+
+      if (line.expanded) {
+        const dtr = document.createElement('tr');
+        dtr.className = 'oe-drawer';
+        const prereqOpts = ['<option value="">None</option>']
+          .concat(lines.slice(0, idx).map((p, pi) => `<option value="${pi}" ${String(line.prerequisite_index) === String(pi) ? 'selected' : ''}>Line ${pi + 1}: ${svcMap[p.service]?.name || p.service}</option>`))
+          .join('');
+        dtr.innerHTML = `<td colspan="9"><div class="oe-drawer-grid">
+          <label>Alternate / flexible date<input type="date" data-field="alternative_date" data-idx="${idx}" value="${line.alternative_date || ''}"></label>
+          ${line.service !== 'tool' && line.service !== 'rotavator' ? `<label>Estimated duration (min)<input type="number" min="30" max="43200" data-field="duration" data-idx="${idx}" value="${line.duration}"></label>` : ''}
+          ${idx > 0 ? `<label>Depends on earlier line<select data-field="prerequisite_index" data-idx="${idx}">${prereqOpts}</select></label>` : ''}
+          <label style="grid-column:span 2">Line instructions<input type="text" maxlength="255" placeholder="Field entry, moisture notes, etc." data-field="note" data-idx="${idx}" value="${String(line.note || '').replace(/"/g, '&quot;')}"></label>
+        </div></td>`;
+        tbody.appendChild(dtr);
+      }
+    });
+    refreshTotals();
+  }
+
+  tbody.addEventListener('change', e => {
+    const el = e.target;
+    const idx = Number(el.dataset.idx);
+    const field = el.dataset.field;
+    if (Number.isNaN(idx) || !field || !lines[idx]) return;
+    if (field === 'service') {
+      lines[idx] = makeLine(el.value, { service_date: lines[idx].service_date, preferred_time: lines[idx].preferred_time, expanded: lines[idx].expanded });
+      render();
+      void checkAvail(idx);
+      return;
+    }
+    if (field === 'plot') {
+      lines[idx].plot = el.value;
+      const p = plotMap[el.value];
+      if (p && ['drill', 'combine', 'reaper'].includes(lines[idx].service)) {
+        lines[idx].quantity = String(Number(p.acres));
+      }
+      render();
+      return;
+    }
+    lines[idx][field] = el.value;
+    if (['service_date', 'preferred_time', 'tool_type', 'days', 'quantity'].includes(field)) {
+      refreshTotals();
+      const calc = calcLine(lines[idx]);
+      const estEl = document.querySelector(`[data-est-idx="${idx}"]`);
+      if (estEl) estEl.textContent = calc.estimate !== null ? money(calc.estimate) : 'Rate to be confirmed';
+      void checkAvail(idx);
+      if (field === 'days') render();
+    } else {
+      refreshTotals();
+    }
+  });
+
+  tbody.addEventListener('input', e => {
+    const el = e.target;
+    const idx = Number(el.dataset.idx);
+    const field = el.dataset.field;
+    if (Number.isNaN(idx) || !field || !lines[idx]) return;
+    if (['quantity', 'days', 'crop', 'note'].includes(field)) {
+      lines[idx][field] = el.value;
+      const calc = calcLine(lines[idx]);
+      const estEl = document.querySelector(`[data-est-idx="${idx}"]`);
+      if (estEl) estEl.textContent = calc.estimate !== null ? money(calc.estimate) : 'Rate to be confirmed';
+      refreshTotals();
+    }
+  });
+
+  tbody.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.idx);
+    const act = btn.dataset.act;
+    if (act === 'toggle') { lines[idx].expanded = !lines[idx].expanded; render(); }
+    else if (act === 'dup') { lines.splice(idx + 1, 0, { ...lines[idx], expanded: false }); render(); }
+    else if (act === 'del' && lines.length > 1) { lines.splice(idx, 1); render(); }
+  });
+
+  document.getElementById('oe-add-line').addEventListener('click', () => {
+    lines.push(makeLine(INITIAL_SERVICE));
+    render();
+  });
+
+  document.querySelectorAll('.oe-quick-add').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lines.push(makeLine(btn.dataset.service));
+      render();
+      void checkAvail(lines.length - 1);
+    });
+  });
+
+  document.getElementById('oe-apply-date').addEventListener('click', () => {
+    const d = commonDateEl.value;
+    if (!d) return;
+    lines.forEach((l, i) => { l.service_date = d; void checkAvail(i); });
+    render();
+  });
+
+  defaultPlotEl.addEventListener('change', () => {
+    if (!defaultPlotEl.value) return;
+    lines.forEach(l => {
+      if (l.service !== 'tool' && !l.plot) l.plot = defaultPlotEl.value;
+    });
+    render();
+  });
+
+  noteEl.addEventListener('input', saveDraft);
+
+  function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.hidden = false;
+    errorEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function validateClient() {
+    errorEl.hidden = true;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      const n = i + 1;
+      if (l.service !== 'tool') {
+        if (!l.plot) { showError(`Line ${n}: please select a field.`); return false; }
+        if (!String(l.crop || '').trim()) { showError(`Line ${n}: please enter the crop name.`); return false; }
+        const p = plotMap[l.plot];
+        if (p && ['drill', 'combine', 'reaper'].includes(l.service) && Number(l.quantity) > Number(p.acres)) {
+          showError(`Line ${n}: requested acreage (${l.quantity} ac) exceeds ${p.label} (${p.acres} ac).`);
+          return false;
+        }
+      }
+      if (!(Number(l.quantity) > 0)) { showError(`Line ${n}: quantity must be greater than zero.`); return false; }
+      if (!l.service_date) { showError(`Line ${n}: please choose a preferred date.`); return false; }
+    }
+    return true;
+  }
+
+  document.getElementById('oe-review-btn').addEventListener('click', () => {
+    if (!validateClient()) return;
+    const rowsHtml = lines.map((l, idx) => {
+      const svc = svcMap[l.service];
+      const calc = calcLine(l);
+      const target = l.service === 'tool' ? `${l.tool_type} (${l.days} day/s)` : `${plotMap[l.plot]?.label || 'Field'} · ${l.crop}`;
+      return `<tr><td>${idx + 1}. ${svc?.name || l.service}</td><td>${target}</td><td>${l.quantity} ${l.service === 'tool' ? 'units' : svc?.unit}</td><td>${l.service_date} ${l.preferred_time}</td><td class="num">${calc.estimate !== null ? money(calc.estimate) : 'Rate to be confirmed'}</td></tr>`;
+    }).join('');
+    reviewBody.innerHTML = `<div class="oe-table-wrap"><table class="oe-table"><thead><tr><th>Service</th><th>Field / Tool</th><th>Quantity</th><th>Schedule</th><th class="num">Est. Amount</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+      <p style="margin:8px 0 0"><strong>Known subtotal:</strong> ${document.getElementById('oe-sum-subtotal').textContent} · <strong>Total:</strong> ${document.getElementById('oe-sum-total').textContent}</p>`;
+    reviewPanel.hidden = false;
+    reviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  const hideReview = () => { reviewPanel.hidden = true; };
+  document.getElementById('oe-back-edit').addEventListener('click', hideReview);
+  document.getElementById('oe-back-edit-bottom').addEventListener('click', hideReview);
+
+  document.getElementById('oe-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!validateClient()) return;
+    refreshTotals();
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+    try {
+      const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+      const res = await fetch('/farmer/equipment/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRFToken': csrfToken,
+          'Idempotency-Key': document.getElementById('oe-token').value,
+        },
+        body: JSON.stringify({
+          lines: JSON.parse(document.getElementById('oe-lines-json').value),
+          note: noteEl.value,
+          token: document.getElementById('oe-token').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.message || 'Could not submit booking order.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '{% portal_text "Confirm & Submit Booking" %}';
+        return;
+      }
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
+      location.assign(data.redirect);
+    } catch {
+      showError('Network error while submitting. Your entered lines are preserved — press Confirm & Submit again to safely retry.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '{% portal_text "Confirm & Submit Booking" %}';
+    }
+  });
+
+  render();
+  lines.forEach((_, i) => void checkAvail(i));
+})();
+</script>

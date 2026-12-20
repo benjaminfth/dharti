@@ -70,8 +70,12 @@ export function Booking({row,data,move}:{row:Intake,data:Schedule,move?:Assignme
     <Command path={url+'/reserve/'} action={move?'Save move':'Reserve'} values={{version:row.version}}>
       <label>Work starts (IST)<input type="datetime-local" name="start" required min={local(row.desired!)}
         max={local(row.latest!)} defaultValue={local(move?.start??row.desired!)}/></label>
-      {data.bundles[row.service!].map(kind=><ResourceChoices key={kind} kind={kind} data={data}
-        toolType={plan.tool_type} selected={move?.codes[kind]}/>)}
+      {row.service==='tool' && Number(plan && 'requested_quantity' in plan ? plan.requested_quantity : 1) > 1
+        ? Array.from({length: Number((plan as {requested_quantity?:string}).requested_quantity || 1)}, (_, i) => (
+            <ResourceChoices key={'tool-'+i} kind="tool" data={data} toolType={plan.tool_type} selected={move?.codes['tool']}/>
+          ))
+        : data.bundles[row.service!].map(kind=><ResourceChoices key={kind} kind={kind} data={data}
+            toolType={plan.tool_type} selected={move?.codes[kind]}/>)}
     </Command>}
     {followup?.status!=='Awaiting rate' && <details><summary>Put on weather hold</summary>
       <Command path={url+'/hold/'} action="Hold and release resources" values={{version:row.version,hold:true}}>

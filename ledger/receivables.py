@@ -1,4 +1,4 @@
-"""Read balances from allocated receipts and record manual collections."""
+"""Read balances from allocated receipts and approved adjustments, and record manual collections."""
 import re
 from decimal import Decimal
 
@@ -6,7 +6,7 @@ from django.db.models import DecimalField, F, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from ledger.checkout_posting import ensure_collectible
-from ledger.models import Charge, Receipt
+from ledger.models import Adjustment, Charge, Receipt
 from shared.commands import execute
 from shared.errors import Problem
 from shared.permissions import require_role
@@ -21,11 +21,34 @@ def scoped_charges(actor):
     return rows
 
 
+def _adj_subquery(kind):
+    return (
+        Adjustment.objects.filter(charge_id=OuterRef("pk"), kind=kind, state="approved")
+        .order_by()
+        .values("charge_id")
+        .annotate(total=Sum("amount"))
+        .values("total")
+    )
+
+
 def balances(rows):
     totals = Receipt.objects.filter(charge_id=OuterRef("pk")).order_by().values("charge_id")
     totals = totals.annotate(total=Sum("amount")).values("total")
-    return rows.annotate(paid=Coalesce(Subquery(totals), ZERO, output_field=DecimalField()),
-                         due=F("amount") - F("paid"))
+    out = DecimalField(max_digits=16, decimal_places=2)
+    return rows.annotate(
+        gross_paid=Coalesce(Subquery(totals), ZERO, output_field=out),
+        credit_notes=Coalesce(Subquery(_adj_subquery("credit_note")), ZERO, output_field=out),
+        debit_adjustments=Coalesce(Subquery(_adj_subquery("debit_adjustment")), ZERO, output_field=out),
+        payment_reversals=Coalesce(Subquery(_adj_subquery("payment_reversal")), ZERO, output_field=out),
+        write_offs=Coalesce(Subquery(_adj_subquery("write_off")), ZERO, output_field=out),
+        write_off_reversals=Coalesce(Subquery(_adj_subquery("write_off_reversal")), ZERO, output_field=out),
+    ).annotate(
+        net_billed=F("amount") + F("debit_adjustments") - F("credit_notes"),
+        paid=F("gross_paid") - F("payment_reversals"),
+        written_off=F("write_offs") - F("write_off_reversals"),
+    ).annotate(
+        due=F("net_billed") - F("paid") - F("written_off"),
+    )
 
 
 def record_payment(*, actor_id, charge_id, token, payload):

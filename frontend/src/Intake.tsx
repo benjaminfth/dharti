@@ -74,8 +74,13 @@ interface Directory {
 }
 const village=(id:number)=>context.villages.find(v=>v.id===id)?.name
 
+function localInput(value:string|null|undefined, fallback:string){
+  if(!value)return fallback
+  return new Date(Date.parse(value)+330*60000).toISOString().slice(0,16)
+}
+
 function IntakeForm({row}:{row:Intake}){
-  const selectedDay=useRef(day)
+  const selectedDay=useRef(row.desired ? localInput(row.desired, day).slice(0,10) : day)
   const [farmer,choose]=useState(row.farmer ?? 0)
   const [service,select]=useState(row.service ?? 'rotavator')
   const [plot,setPlot]=useState(row.plot ?? 0)
@@ -84,7 +89,7 @@ function IntakeForm({row}:{row:Intake}){
   const farmers=data.farmers.filter(f=>f.phone===row.phone)
   const plots=data.plots.filter(p=>p.farmer===farmer)
   return <section className="intake">
-    <h2>Complete request #{row.id}</h2>
+    <h2>Complete request #{row.id}{row.order_ref && <small> · {row.order_ref}{row.requested_quantity ? ' · Qty '+row.requested_quantity : ''}</small>}</h2>
     <label>Farmer at {row.phone}<select value={farmer} onChange={e=>{choose(+e.target.value);setPlot(0)}}>
       <option value={0}>Choose contact</option>
       {farmers.map(f=><option key={f.id} value={f.id}>{f.name} · {village(f.village)} · #{f.id}</option>)}
@@ -108,7 +113,7 @@ function IntakeForm({row}:{row:Intake}){
           <option value="rotavator">Rotavator</option><option value="drill">Seed drill</option>
           <option value="combine">Combine</option><option value="reaper">Reaper</option><option value="tool">Tool</option>
         </select></label>
-        {service==='tool'?<label>Tool<select name="tool_type"><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label>:<>
+        {service==='tool'?<label>Tool<select name="tool_type" defaultValue={row.tool_type ?? 'SPR'}><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label>:<>
           <label>Field<select name="plot" required value={plot||''} onChange={e=>setPlot(+e.target.value)}>
             <option value="">Choose field</option>{plots.map(p=><option key={p.id} value={p.id}>{p.label} · {village(p.village)} · {Number(p.acres)} ac</option>)}
           </select></label>
@@ -118,13 +123,13 @@ function IntakeForm({row}:{row:Intake}){
           <option value="">No group deal</option>
           {context.deals.filter(d=>d.service===service && d.village_id===
             (service==='tool'?farmers.find(f=>f.id===farmer)?.village:plots.find(p=>p.id===plot)?.village))
-            .map(d=><option key={d.id} value={d.id}>{d.name} ? ?{d.rate}</option>)}
+            .map(d=><option key={d.id} value={d.id}>{d.name} · ₹{d.rate}</option>)}
         </select></label>
         {service==='reaper' && <label>Agreed ₹ per acre<input name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
-        <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={day+'T06:00'}
+        <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={localInput(row.desired, day+'T06:00')}
           onChange={e=>selectedDay.current=e.target.value.slice(0,10)}/></label>
-        <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={day+'T18:00'}/></label>
-        <label>Duration (min)<input required name="duration" type="number" min="1" defaultValue="120"/></label>
+        <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={localInput(row.latest, day+'T18:00')}/></label>
+        <label>Duration (min)<input required name="duration" type="number" min="1" defaultValue={row.duration ?? 120}/></label>
         <label key={service}>Travel (min)<input required name="travel" type="number" min={service==='tool'?0:30}
           readOnly={service==='tool'} defaultValue={service==='tool'?0:30}/></label>
       </Command>

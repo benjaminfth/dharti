@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
-  FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
+  FlaskConical, ChevronUp, Wallet, type LucideIcon} from 'lucide-react'
 import {context,day,shift,when,clock,useRead,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {FreeTimes,Reservations,Followups,GroupAndWeather} from './Booking'
@@ -16,6 +16,7 @@ import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
 import {Counter} from './Counter'
+import {Khata} from './Khata'
 
 const settings=location.pathname==='/settings/'
 const board = '/board/?day='+day
@@ -33,10 +34,11 @@ function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>
     <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
     <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
       {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
-      {context.role==='O' && <a href="/owner/finances/">Owner finances</a>}
+      {context.role==='O' && <a href="/owner/finances/"><Wallet/>Finance Overview</a>}
       {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings ? board+'#'+key : '#'+key}
         aria-current={page===key?'page':undefined} onClick={close}>
         <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
+      <a href="/finance/">Finance &amp; Khata</a>
       <a href="/bills/">Farmer bills</a>
       <a href="/board/farmers/">Farmers</a>
       <a href="/board/farmer-registrations/">Farmer registrations</a>
@@ -122,6 +124,7 @@ function Availability({data,all}:{data:Schedule,all:boolean}){
 }
 
 function Overview({data}:{data:Schedule}){
+  const oo = context.owner_orders
   return <section className="panel">
     <div className="panelHeading"><h2>Requests by service</h2><span>{data.queue.length} queued</span></div>
     {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>{
@@ -130,6 +133,12 @@ function Overview({data}:{data:Schedule}){
       return <div key={key} className="demand"><span className={'service '+key}><Icon size={17}/>{title}</span>
         <progress max={data.queue.length || 1} value={count} aria-label={title}/><strong>{count}</strong></div>
     })}
+    {oo && <div style={{padding:'12px 22px', borderTop:'1px solid var(--line)'}}>
+      <h3>Booking orders &amp; service pipeline</h3>
+      <small>Orders: {oo.total_orders} · Service lines: {oo.total_requests} (Pending {oo.pending_requests}, Scheduled {oo.scheduled_requests}, Completed {oo.completed_requests}, Cancelled {oo.cancelled_requests})</small>
+      <small>Indicative open pipeline (not earned revenue): ₹{oo.estimated_pipeline}</small>
+      {oo.pending_orders.slice(0,5).map(o=><small key={o.id}>{o.ref} · {o.farmer} · {o.line_count} services · {o.status}</small>)}
+    </div>}
     <a className="bottomLink" href={board}>Open dispatch board <ArrowRight size={16}/></a>
     <a className="bottomLink" href={board+'#callbacks'}>{context.leads} open callbacks across all days <ArrowRight size={16}/></a>
   </section>
@@ -204,4 +213,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)
+createRoot(document.getElementById('root')!).render(context.khata ? <Khata data={context.khata} role={context.role} username={context.username}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)

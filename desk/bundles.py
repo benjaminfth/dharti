@@ -60,8 +60,15 @@ def validate(row, start, ids):
     left, right = interval(row, start)
     units = list(Resource.objects.filter(pk__in=ids).select_related("operator"))
     kinds = KINDS[row.service]
-    if (len(ids) != len(units) or len(ids) != len(kinds) or {u.kind for u in units} != set(kinds)
-            or (row.service == "tool" and not units[0].code.startswith(row.tool_type))):
+    expected_count = int(row.requested_quantity or 1) if row.service == "tool" else len(kinds)
+    if row.service == "tool":
+        valid_bundle = (
+            len(ids) == len(set(ids)) == expected_count == len(units)
+            and all(u.kind == "tool" and u.code.startswith(row.tool_type) for u in units)
+        )
+    else:
+        valid_bundle = len(ids) == len(units) == len(kinds) and {u.kind for u in units} == set(kinds)
+    if not valid_bundle:
         raise Problem(422, "invalid_measurement", "Choose the exact resource bundle.")
     for unit in units:
         if unit.operator_id:

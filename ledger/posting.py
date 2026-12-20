@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import transaction
 
 from ledger.models import Charge, Wage
+from field.models import Loan
 from ledger.pricing import MAX_INR, PAISE, work_quote
 from shared.errors import Problem
 
@@ -50,14 +51,18 @@ def accrue_wage(visit):
 
 
 def post_tool(loan):
-    """Post booked and late hire from a returned loan in the caller's gate."""
+    """Post booked and late hire from returned loans in the caller's gate."""
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("Post tool inside the return transaction.")
     booking = loan.request
     if booking.service != "tool" or booking.state != "done" or loan.returned is None:
         raise Problem(409, "already_closed", "Only returned tools can be posted.")
-    days = (loan.due - loan.issued).days
-    late = max(0, (loan.returned - loan.due).days)
+    loans = list(Loan.objects.filter(request=booking).order_by("pk"))
+    expected = int(booking.requested_quantity or 1)
+    if len(loans) != expected or any(item.returned is None for item in loans):
+        raise Problem(409, "already_closed", "Return all issued tools before billing.")
+    days = sum((item.due - item.issued).days for item in loans)
+    late = sum(max(0, (item.returned - item.due).days) for item in loans)
     rate = booking.rate
     if rate is None or rate <= 0 or rate != rate.quantize(PAISE):
         raise Problem(422, "invalid_rate", "Agree a tool hire rate before return.")
@@ -67,6 +72,6 @@ def post_tool(loan):
         amount = (Decimal(quantity) * rate).quantize(PAISE, rounding=ROUND_HALF_UP)
         if amount >= MAX_INR:
             raise Problem(422, "invalid_amount", "Tool hire exceeds the supported amount.")
-        Charge.objects.create(request=booking, job=None, machine_id=loan.machine_id,
+        Charge.objects.create(request=booking, job=None, machine_id=loans[0].machine_id,
                               village_id=booking.farmer.village_id, kind=kind,
                               quantity=Decimal(quantity), rate=rate, amount=amount)

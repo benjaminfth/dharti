@@ -152,6 +152,22 @@ class Resource(Record):
         ]
 
 
+class BookingOrder(Record):
+    """Parent multi-service booking order; child Requests keep independent operational lifecycles."""
+
+    farmer = foreign(Farmer)
+    phone = models.CharField(max_length=255)
+    channel = models.CharField(max_length=32, default="portal")
+    note = models.TextField(default="", blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    submitted_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
+    event_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    @property
+    def order_ref(self):
+        return f"ORD-{self.pk:06d}"
+
+
 class Deal(Record):
     name = models.CharField(max_length=255)
     village = foreign(Village)
@@ -165,6 +181,11 @@ class Deal(Record):
 
 
 class Request(Record):
+    order = foreign(BookingOrder, null=True, blank=True)
+    requested_quantity = quantity(null=True, blank=True)
+    estimated_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    alternative_date = models.DateField(null=True, blank=True)
+    prerequisite = foreign("self", null=True, blank=True, related_name="dependent_requests")
     phone = models.CharField(max_length=255)
     channel = models.CharField(max_length=255)
     note = models.TextField(default="")
@@ -192,6 +213,10 @@ class Request(Record):
         indexes = [models.Index(fields=["state", "created_at", "id"]),
                    models.Index(fields=["farmer", "state"])]
         constraints = [
+            models.CheckConstraint(condition=Q(requested_quantity__isnull=True) | Q(requested_quantity__gt=0),
+                                   name="request_positive_quantity"),
+            models.CheckConstraint(condition=Q(estimated_amount__isnull=True) | Q(estimated_amount__gte=0),
+                                   name="request_nonnegative_estimate"),
             models.CheckConstraint(
                 condition=Q(channel__in=("call", "missed", "voice", "group", "portal"),
                             state__in=("lead", "queued", "reserved", "held", "running",

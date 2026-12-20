@@ -31,20 +31,42 @@ def payments_for(charge):
 
 
 def invoice_data(charge, today=None):
+    from ledger import khata
     today = today or timezone.localdate()
+    invs = khata.get_invoices(today=today)
+    match = next((row for row in invs if row["id"] == charge.pk), None)
     request = request_for(charge)
     receipts = payments_for(charge)
+    if match:
+        farmer = request.farmer if request else None
+        return {
+            "charge": charge, "request": request, "farmer": farmer, "receipts": receipts,
+            "invoice_number": match["invoice_number"], "invoice_date": match["invoice_date"],
+            "due_date": match["due_date"], "description": match["service"],
+            "quantity": match["quantity"], "unit": match["unit"], "rate": match["rate"],
+            "subtotal": match["original_amount"], "discount": match["credit_notes"],
+            "debit_adjustments": match["debit_adjustments"],
+            "tax": ZERO, "total": match["net_billed"], "paid": match["paid"],
+            "written_off": match["written_off"], "due": match["outstanding"],
+            "status": match["status"], "is_overdue": match["is_overdue"],
+            "days_overdue": match["days_overdue"], "due_note": match.get("due_note", ""),
+            "reversed_receipt_ids": match["reversed_receipt_ids"],
+            "job_number": match["job_number"],
+            "booking_number": f"#{request.pk}" if request else "—",
+        }
     paid = sum((item.amount for item in receipts), ZERO)
     due = charge.amount - paid
     credit = Credit.objects.filter(request=request).first() if request else None
     due_date = credit.due if credit else None
-    status = "Paid" if due <= 0 else "Overdue" if due_date and due_date < today else (
-        "Partially paid" if paid > 0 else "Unpaid")
+    is_overdue = bool(due > 0 and due_date and due_date < today)
+    status = "Paid" if due <= 0 else ("Partially paid" if paid > 0 else "Unpaid")
     service = request.service if request and request.service else "Farm service"
     if charge.kind == "tool_base":
         service = "Tool rental"
     elif charge.kind == "tool_late":
         service = "Tool late charge"
+    elif charge.kind == "tool_damage":
+        service = "Equipment damage charge"
     quantity, unit = charge.quantity, charge.unit
     farmer = request.farmer if request else None
     return {
@@ -52,21 +74,36 @@ def invoice_data(charge, today=None):
         "invoice_number": f"BILL-{charge.pk:06d}", "invoice_date": timezone.localdate(charge.created_at),
         "due_date": due_date, "description": service.replace("_", " ").title(),
         "quantity": quantity, "unit": unit, "rate": charge.rate, "subtotal": charge.amount,
-        "discount": ZERO, "tax": ZERO, "total": charge.amount, "paid": paid, "due": due,
-        "status": status, "job_number": f"JOB-{charge.job_id:06d}" if charge.job_id else None,
+        "discount": ZERO, "tax": ZERO, "total": charge.amount, "paid": paid,
+        "written_off": ZERO, "due": due, "status": status,
+        "is_overdue": is_overdue, "days_overdue": (today - due_date).days if is_overdue else 0,
+        "job_number": f"JOB-{charge.job_id:06d}" if charge.job_id else None,
         "booking_number": f"#{request.pk}" if request else "—",
     }
 
 
 def invoice_rows(charges):
-    return [invoice_data(charge) for charge in charges]
+    from ledger import khata
+    charge_list = list(charges)
+    if not charge_list:
+        return []
+    today = timezone.localdate()
+    return [invoice_data(charge, today=today) for charge in charge_list]
 
 
 def summary(rows):
     billed = sum((row["total"] for row in rows), ZERO)
     paid = sum((row["paid"] for row in rows), ZERO)
-    overdue = sum((row["due"] for row in rows if row["status"] == "Overdue"), ZERO)
-    return {"billed": billed, "paid": paid, "outstanding": billed - paid, "overdue": overdue}
+    written_off = sum((row.get("written_off", ZERO) for row in rows), ZERO)
+    outstanding = sum((row["due"] for row in rows), ZERO)
+    overdue = sum((row["due"] for row in rows if row.get("is_overdue") or row["status"] == "Overdue"), ZERO)
+    return {
+        "billed": billed,
+        "paid": paid,
+        "written_off": written_off,
+        "outstanding": outstanding,
+        "overdue": overdue,
+    }
 
 
 def business_info():
@@ -82,42 +119,39 @@ def period_bounds(start, end):
 
 
 def statement_data(farmer, start, end):
-    all_charges = charges_for(farmer)
-    all_receipts = Receipt.objects.filter(charge__in=all_charges).select_related("charge")
-    beginning, ending = period_bounds(start, end)
-    opening_charges = all_charges.filter(created_at__lt=beginning).aggregate(total=Sum("amount"))["total"] or ZERO
-    opening_receipts = all_receipts.filter(created_at__lt=beginning).aggregate(total=Sum("amount"))["total"] or ZERO
-    opening = opening_charges - opening_receipts
-
-    charges = list(all_charges.filter(created_at__gte=beginning, created_at__lt=ending))
-    receipts = list(all_receipts.filter(created_at__gte=beginning, created_at__lt=ending))
+    from datetime import datetime
+    from ledger import khata
+    data = khata.farmer_ledger(farmer, start=start, end=end, include_internal=False)
     transactions = []
-    for charge in charges:
-        item = invoice_data(charge)
+    for e in data["entries"]:
+        if e["txn_code"] in ("work", "tool_base", "tool_late", "tool_damage"):
+            kind = "Invoice"
+        elif e["txn_code"].startswith("payment_"):
+            kind = "Payment"
+        else:
+            kind = e["txn_type"]
         transactions.append({
-            "at": charge.created_at, "kind": "Invoice", "reference": item["invoice_number"],
-            "description": item["description"], "charge": charge.amount, "payment": ZERO,
-            "invoice_id": charge.pk, "receipt_id": None,
+            "at": datetime.fromisoformat(e["at"]),
+            "kind": kind,
+            "reference": e["reference"],
+            "description": e["description"],
+            "charge": Decimal(e["debit"]),
+            "payment": Decimal(e["credit"]),
+            "balance": Decimal(e["running_balance"]),
+            "invoice_id": e["invoice_id"],
+            "receipt_id": e["receipt_id"],
         })
-    for receipt in receipts:
-        item = invoice_data(receipt.charge)
-        transactions.append({
-            "at": receipt.created_at, "kind": "Payment", "reference": f"REC-{receipt.pk:06d}",
-            "description": f"{item['invoice_number']} · {receipt.method.replace('_', ' ').title()}",
-            "charge": ZERO, "payment": receipt.amount, "invoice_id": receipt.charge_id,
-            "receipt_id": receipt.pk,
-        })
-    transactions.sort(key=lambda item: (item["at"], 0 if item["kind"] == "Invoice" else 1, item["reference"]))
-    balance = opening
-    for item in transactions:
-        balance += item["charge"] - item["payment"]
-        item["balance"] = balance
-    total_charges = sum((item["charge"] for item in transactions), ZERO)
-    total_payments = sum((item["payment"] for item in transactions), ZERO)
     return {
-        "farmer": farmer, "start": start, "end": end, "opening": opening,
-        "transactions": transactions, "charges": total_charges, "payments": total_payments,
-        "closing": opening + total_charges - total_payments,
+        "farmer": farmer,
+        "start": start,
+        "end": end,
+        "opening": Decimal(data["opening_balance"]),
+        "transactions": transactions,
+        "charges": Decimal(data["period_debits"]),
+        "payments": Decimal(data["period_credits"]),
+        "write_offs": Decimal(data["period_write_offs"]),
+        "closing": Decimal(data["closing_balance"]),
+        "deposits": data["deposits"],
     }
 
 

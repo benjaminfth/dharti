@@ -12,7 +12,7 @@ from shared.permissions import require_role
 
 from . import custody
 from .custody import DEPOSIT, checkout, return_tool
-from .models import Loan
+from .models import Loan, Machine
 from .queries import PAGE_SIZE, occupied_tools
 from .views import json_body
 
@@ -57,15 +57,20 @@ def tools(request, *, api=False):
     if api:
         return JsonResponse(data)
     slots = Slot.objects.filter(
-        released=None, request__state="reserved", request__service="tool",
+        released=None, request__state__in=["reserved", "out"], request__service="tool",
         resource__kind="tool", resource__active=True, start__lte=now, end__gt=now,
     ).select_related("resource", "request__farmer").order_by("id")
     search = params.get("q", "").strip()
     if search:
         slots = slots.filter(Q(resource__code__icontains=search)
                              | Q(request__farmer__name__icontains=search))
+    slots = list(slots)
+    issued = set(Loan.objects.filter(request_id__in=[slot.request_id for slot in slots])
+                 .values_list("machine__resource_id", flat=True))
+    slots = [slot for slot in slots if slot.resource_id not in issued]
     ids = [slot.resource_id for slot in slots]
-    blocked = unavailable(ids) | occupied_tools(ids)
+    blocked = set(Machine.objects.filter(resource_id__in=ids, down=True)
+                  .values_list("resource_id", flat=True)) | occupied_tools(ids)
     reservations = [
         dict(id=s.request_id, code=s.resource.code, name=s.request.farmer.name,
              until=timezone.localdate(s.end), blocked=s.resource_id in blocked) for s in slots

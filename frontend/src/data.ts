@@ -8,11 +8,17 @@ export interface Intake {
   farmer: number | null
   phone: string
   service: string | null
+  tool_type?: string | null
+  duration?: number | null
   channel: string
   desired: string | null
   latest: string | null
   state: string
   crop: string | null
+  order?: number | null
+  order_ref?: string | null
+  requested_quantity?: string | null
+  estimated_amount?: string | null
   cancellation_source?: string
   cancelled_at?: string | null
   cancelled_by?: string
@@ -53,6 +59,7 @@ type Followup = {id:number,day:string,parent:number|null,status:'Needs reassignm
 interface Context {
   billing?: import("./Billing").BillingData
   owner_report?: import("./OwnerReport").OwnerData
+  khata?: import("./Khata").KhataPayload
 
   attention:Followup[]
   deals:{id:number,name:string,village_id:number,service:string,rate:string}[]
@@ -68,7 +75,13 @@ interface Context {
   day:string
   today:string
   leads:number
-  labels:Record<number,Plan & {followup:Followup|null,rank:number,arrival:string,name:string,village:string,plot:string|null}>
+  owner_orders?: {
+    total_orders:number, total_requests:number, pending_requests:number,
+    scheduled_requests:number, completed_requests:number, cancelled_requests:number,
+    estimated_pipeline:string,
+    pending_orders:{id:number,ref:string,farmer:string,line_count:number,status:string,known_subtotal:string}[]
+  }
+  labels:Record<number,Plan & {followup:Followup|null,rank:number,arrival:string,name:string,village:string,plot:string|null,order_id?:number|null,order_ref?:string|null,requested_quantity?:string|null,estimated_amount?:string|null,siblings?:{id:number,service:string|null,state:string,desired:string|null}[]}>
   week:Record<string,number>
   expires:string
 }

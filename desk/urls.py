@@ -12,6 +12,7 @@ def route(pattern, handler, required, optional=""):
 urlpatterns = [
     path("", include("desk.settings_views")),
     path("desk/", views.dashboard),
+    path("board/orders/<int:id>/", views.staff_order, name="staff-order"),
     route("deals/", intake.deal, "name village service rate"),
     route("requests/<int:id>/hold/", booking.hold, "version hold reason"),
     route("leads/", intake.capture, "phone channel", "note"),

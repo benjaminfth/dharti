@@ -2,6 +2,7 @@
 {% block panel %}
 <a href="/board/farmers/">← Farmers</a><h1>{{ farmer.name }}</h1>
 <p>{{ farmer.phone }} · {{ farmer.village.name }}, {{ farmer.village.district }}</p>
+<p><a href="/finance/farmers/{{ farmer.pk }}/">Open Digital Khata →</a> · <a href="/finance/farmers/{{ farmer.pk }}/statement/">Print account statement</a></p>
 {% if farmer.user %}<p>{{ farmer.user.username }} · {{ farmer.portal_source }} · {% if farmer.user.is_active %}Active{% else %}Suspended{% endif %}</p><p>Last sign-in {{ farmer.user.last_login|default:"Never" }}</p>{% else %}<a href="/board/farmers/{{ farmer.pk }}/enable/">Enable portal access</a>{% endif %}
 <h2>Account and profile</h2><form method="post" class="portal-form">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">{{ form.as_p }}<button>Save profile</button></form>
 <h2>Fields</h2>{% for p in farmer.plot_set.all %}<p>{{ p.label }} · {{ p.acres }} acres</p>{% empty %}<p>No fields.</p>{% endfor %}

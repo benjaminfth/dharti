@@ -42,9 +42,9 @@ function Row({row,open,toggle,data}:{row:Intake,data:Schedule,open:boolean,toggl
   const nextDay = when(row.latest!,{dateStyle:'short'}) !== when(day,{dateStyle:'short'})
   return <>
     <tr className={open?'expanded':''} onClick={toggle}>
-      <td className="ref">#{row.id}</td>
+      <td className="ref">#{row.id}{farmer?.order_ref && <small>{farmer.order_ref}</small>}</td>
       <td><button id={'booking-'+row.id} className="name" aria-expanded={open}>{farmer?.name ?? 'Request #'+row.id}</button>
-        <small>{farmer?.village}</small>
+        <small>{farmer?.village}{farmer?.requested_quantity && ` · Qty ${farmer.requested_quantity}`}</small>
         {farmer?.followup && <small className="followup">{farmer.followup.status}</small>}</td>
       <td><span className={'service '+service}><Icon size={17}/>{label[service] ?? service}</span></td>
       <td>{clock(row.desired!)} – {clock(row.latest!)}{nextDay && <small>Ends {shortDate(row.latest!)}</small>}</td>
@@ -52,10 +52,14 @@ function Row({row,open,toggle,data}:{row:Intake,data:Schedule,open:boolean,toggl
     </tr>
     {open && <tr className="details"><td colSpan={5}>
       <div><a href={'tel:'+row.phone}><Phone size={15}/>{row.phone}</a>
+        {farmer?.order_ref && <span>Order · {farmer.order_ref}</span>}
         {farmer?.plot && <span>Plot · {farmer.plot}</span>}
         {row.crop && <span>Crop · {row.crop}</span>}
+        {farmer?.requested_quantity && <span>Qty · {farmer.requested_quantity}</span>}
+        {farmer?.estimated_amount && <span>Est. · ₹{farmer.estimated_amount}</span>}
         <span>Source · {row.channel}</span>
       </div>
+      {farmer?.siblings && farmer.siblings.length > 1 && <small>Parent order lines: {farmer.siblings.map(s=>`#${s.id} ${s.service} (${s.state})`).join(' · ')}</small>}
       {farmer && <small>Service rank {farmer.rank} · Received {shortDate(farmer.arrival)} {clock(farmer.arrival)} IST</small>}
       <Booking row={row} data={data}/>
     </td></tr>}

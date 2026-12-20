@@ -74,6 +74,7 @@ export function Billing({data}: {data: BillingData}) {
   return <div className="workspace billing">
     <header className="billing-nav">
       <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Workspace'}</a>
+      {!operator && <a href="/finance/">Finance &amp; Khata</a>}
       {!operator && <a href="/bills/">Farmer bills</a>}
       <a href="/collections/">Collections</a>
       <form method="post" action="/logout/">
