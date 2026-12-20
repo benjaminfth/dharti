@@ -9,10 +9,20 @@ AREA_SERVICES = {"drill", "combine", "reaper"}
 HOUR_SERVICES = {"tractor", "rotavator"}
 
 
+def service_behavior(service):
+    if service in HOUR_SERVICES or service in AREA_SERVICES or service == "tool":
+        return service
+    if not service:
+        return None
+    from desk.models import EquipmentType
+    return EquipmentType.objects.filter(code=service).values_list("behavior", flat=True).first()
+
+
 def work_quote(*, initial, final, idle, acres, service, rate):
-    if service in HOUR_SERVICES:
+    behavior = service_behavior(service)
+    if behavior in HOUR_SERVICES:
         quantity, unit = final - initial - idle, "hour"
-    elif service in AREA_SERVICES:
+    elif behavior in AREA_SERVICES:
         quantity, unit = acres, "acre"
     else:
         raise Problem(422, "invalid_measurement", "This service cannot be quoted as work.")

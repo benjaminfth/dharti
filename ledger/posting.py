@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import transaction
 
 from ledger.models import Charge, Wage
-from ledger.pricing import MAX_INR, PAISE, work_quote
+from ledger.pricing import MAX_INR, PAISE, service_behavior, work_quote
 from shared.errors import Problem
 
 
@@ -54,7 +54,7 @@ def post_tool(loan):
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("Post tool inside the return transaction.")
     booking = loan.request
-    if booking.service != "tool" or booking.state != "done" or loan.returned is None:
+    if service_behavior(booking.service) != "tool" or booking.state != "done" or loan.returned is None:
         raise Problem(409, "already_closed", "Only returned tools can be posted.")
     days = (loan.due - loan.issued).days
     late = max(0, (loan.returned - loan.due).days)
@@ -69,4 +69,4 @@ def post_tool(loan):
             raise Problem(422, "invalid_amount", "Tool hire exceeds the supported amount.")
         Charge.objects.create(request=booking, job=None, machine_id=loan.machine_id,
                               village_id=booking.farmer.village_id, kind=kind,
-                              quantity=Decimal(quantity), rate=rate, amount=amount)
+                              quantity=Decimal(quantity), rate=rate, amount=amount, unit="day")
