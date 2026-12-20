@@ -140,6 +140,8 @@ footer{padding:8px 14px 8px 22px;border-top:1px solid var(--line)}
 .resources .capacityRow{grid-template-columns:160px 1fr 64px 16px}
 .resources .capacityRow .segments{grid-row:1;grid-column:2}
 .resources .capacityRow strong{text-align:right}
+.capacityFilters{flex-wrap:wrap;gap:8px 10px}
+.syncBadge{width:100%;font-size:.75rem;font-weight:600;color:var(--green);background:#e6f2ed;padding:4px 10px;border-radius:8px}
 .demand,.contact{padding:14px 22px;border-top:1px solid var(--line);font-size:.9375rem}
 .demand progress{margin-left:auto;appearance:none;border:none;background:var(--tint);accent-color:var(--green);width:50%;height:10px;border-radius:5px;overflow:hidden}
 .demand strong{width:40px;text-align:right}

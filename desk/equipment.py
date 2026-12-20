@@ -23,6 +23,25 @@ STATUS_LABELS = {
 }
 
 
+def _compact_time(dt):
+    local_dt = timezone.localtime(dt)
+    hour24 = local_dt.hour
+    minute = local_dt.minute
+    period = "pm" if hour24 >= 12 else "am"
+    hour12 = hour24 % 12 or 12
+    return f"{hour12}:{minute:02d}{period}" if minute else f"{hour12}{period}"
+
+
+def _slot_range(start, end, today):
+    local_start = timezone.localtime(start)
+    local_end = timezone.localtime(end)
+    if local_start.date() == today and local_end.date() == today:
+        return f"{_compact_time(local_start)}–{_compact_time(local_end)}"
+    if local_start.date() == local_end.date():
+        return f"{local_start.strftime('%d %b')} {_compact_time(local_start)}–{_compact_time(local_end)}"
+    return f"{local_start.strftime('%d %b')} {_compact_time(local_start)}–{local_end.strftime('%d %b')} {_compact_time(local_end)}"
+
+
 def parse_note(value):
     if value is None:
         return ""
@@ -296,11 +315,9 @@ def tracking_context(*, status_filter="", query=""):
                 )
 
     pending_dispatch = []
-    reserved_resource_ids = set()
     for slot in reserved_slots:
         if (slot.request_id, slot.resource_id) in recorded_pairs:
             continue
-        reserved_resource_ids.add(slot.resource_id)
         blocked_by = open_custody_by_resource.get(slot.resource_id)
         state = "in_use" if slot.request.state == "running" else "reserved"
         pending_dispatch.append({
@@ -360,14 +377,34 @@ def tracking_context(*, status_filter="", query=""):
             "return_note": loan.in_condition or "",
         })
 
-    # Build Fleet / Facility Availability list for all physical equipment
-    resources = list(Resource.objects.exclude(kind="operator").order_by("kind", "code"))
+    # Build Fleet / Facility Availability list for all physical equipment (available NOW)
+    resources = list(Resource.objects.exclude(kind="operator").select_related("equipment_type").order_by("kind", "code"))
     running_job_resources = set()
     for mid, aid in Job.objects.filter(state="running").values_list("machine__resource_id", "attachment_id"):
         if mid:
             running_job_resources.add(mid)
         if aid:
             running_job_resources.add(aid)
+
+    now_slots = {}
+    next_slots = {}
+    for slot in (
+        Slot.objects.filter(
+            released=None,
+            reason="booking",
+            request__state__in=("reserved", "running"),
+            end__gt=now,
+        )
+        .exclude(resource__kind="operator")
+        .select_related("request__farmer")
+        .order_by("start", "pk")
+    ):
+        if (slot.request_id, slot.resource_id) in recorded_pairs:
+            continue
+        if slot.start <= now < slot.end:
+            now_slots.setdefault(slot.resource_id, slot)
+        elif slot.start > now:
+            next_slots.setdefault(slot.resource_id, slot)
 
     fleet_status = []
     for res in resources:
@@ -388,11 +425,17 @@ def tracking_context(*, status_filter="", query=""):
         elif res.pk in running_job_resources:
             state = "in_use"
             note = "Active field job"
-        elif res.pk in reserved_resource_ids:
+        elif res.pk in now_slots:
+            slot = now_slots[res.pk]
             state = "reserved"
-            note = "Awaiting dispatch"
+            farmer_name = slot.request.farmer.name if slot.request_id and slot.request.farmer_id else f"Request #{slot.request_id}"
+            holder = f"Request #{slot.request_id} · {farmer_name}"
+            note = f"Booked {_slot_range(slot.start, slot.end, today)}"
         else:
             state = "available"
+            if res.pk in next_slots:
+                nxt = next_slots[res.pk]
+                note = f"Next booking {_slot_range(nxt.start, nxt.end, today)} (#{nxt.request_id})"
         fleet_status.append({
             "id": res.pk,
             "code": res.code,

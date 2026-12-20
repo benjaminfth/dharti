@@ -1,9 +1,10 @@
-import {useEffect, useState, useLayoutEffect, useRef} from 'react'
+import {useCallback, useEffect, useState, useLayoutEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
   PhoneIncoming, Tractor, ClipboardList, Menu, ArrowRight,
   FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
-import {context,day,shift,when,clock,useRead,type Schedule} from './data'
+import {context,day,shift,when,clock,compactTime,conflictLabel,resourceStateAt,useRead,windowFromLocal,
+  type AvailabilityWindow,type BookingWindow,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
 import {FreeTimes,Followups,GroupAndWeather} from './Booking'
 import {Settings} from './Settings'
@@ -46,57 +47,109 @@ function Calendar({page}:{page:string}){
   </section>
 }
 
-function Availability({data,all}:{data:Schedule,all:boolean}){
+function Availability({data,all,evalDay,evalWindow,syncedLabel}:{
+  data:Schedule, all:boolean, evalDay:string, evalWindow:AvailabilityWindow|null, syncedLabel?:string
+}){
   const [open,set]=useState('')
   const [typeFilter,filter]=useState('')
   const groups=data.equipment_types.map(type=>({code:type.code,name:type.name,behavior:type.behavior,active:type.active}))
   const items=data.items.filter(unit=>!typeFilter||unit.equipment_type===typeFilter)
-  const freeCount=items.filter(unit=>unit.status==='available').length
+  const states=new Map(items.map(unit=>[unit.id, resourceStateAt(unit, data.slots, evalWindow)]))
+  const freeCount=items.filter(unit=>states.get(unit.id)?.status==='available').length
   return <section className="panel capacity">
     <div className="panelHeading"><h2>Availability</h2><span className="total">{freeCount} of {items.length} free</span></div>
-    <div className="filters"><label className="select">
-      <select aria-label="Filter availability by equipment type" value={typeFilter} onChange={e=>{filter(e.target.value);set('')}}>
-        <option value="">All resource types</option>
-        {groups.map(type=><option key={type.code} value={type.code}>{type.name}{!type.active?' (inactive)':''}</option>)}
-      </select><ChevronDown size={16}/>
-    </label></div>
+    <div className="filters capacityFilters">
+      <label className="select">
+        <select aria-label="Filter availability by equipment type" value={typeFilter} onChange={e=>{filter(e.target.value);set('')}}>
+          <option value="">All resource types</option>
+          {groups.map(type=><option key={type.code} value={type.code}>{type.name}{!type.active?' (inactive)':''}</option>)}
+        </select><ChevronDown size={16}/>
+      </label>
+      {syncedLabel && <small className="syncBadge">{syncedLabel}</small>}
+    </div>
     {[...groups,{code:'operator',name:'Operators',behavior:'operator',active:true}].map(type=>{
       const key=type.code
       const Icon=icons[type.behavior]??Tractor
       const units=items.filter(unit=>(unit.equipment_type??'operator')===key)
       if(!units.length) return null
-      const free=units.filter(r=>r.status==='available').length
+      const free=units.filter(r=>states.get(r.id)?.status==='available').length
       const expanded=open===key
       return <div className="group" key={key}>
         <button className="capacityRow" onClick={()=>set(expanded?'':key)} aria-expanded={expanded}>
           <span><Icon size={18}/>{type.name}{!type.active?' (inactive)':''}</span><strong>{free} <span>/ {units.length}</span></strong>
           {expanded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
-          <span className="segments" aria-hidden="true">{units.map(u=><i key={u.id} className={u.status}/>)}</span>
+          <span className="segments" aria-hidden="true">{units.map(u=><i key={u.id} className={states.get(u.id)?.status ?? u.status}/>)}</span>
         </button>
-        {expanded && <div className="units">{units.map(u=><div key={u.id}>
-          <strong>{u.code}</strong><span>{status[u.status]}</span>
-          <FreeTimes data={data} unit={u}/>
-          {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
-            {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
-          </small>)}
-        </div>)}</div>}
+        {expanded && <div className="units">{units.map(u=>{
+          const unitState=states.get(u.id) ?? {status:u.status, conflicts:[]}
+          const conflictText=unitState.conflicts.length ? conflictLabel(unitState.conflicts) : ''
+          const stateText=unitState.status==='available' ? 'Free'
+            : unitState.status==='inactive' ? 'Inactive'
+            : conflictText==='On leave' ? 'On leave' : `Not available ${conflictText}`
+          return <div key={u.id}>
+            <strong>{u.code}</strong><span>{stateText}</span>
+            <FreeTimes data={data} unit={u} dayIso={evalDay}/>
+            {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
+              {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
+            </small>)}
+          </div>
+        })}</div>}
       </div>
     })}
     {!items.length && <p className="empty">No resources registered for this selection.</p>}
     <div className="legend">{Object.entries(status).map(([key,value])=>
       <span key={key}><i className={key}/>{value}</span>)}</div>
-    <p className="note">Expand a group for free times. Booked periods include travel. Verify readiness before dispatch.</p>
+    <p className="note">{syncedLabel
+      ? 'Showing availability for the selected booking window. Expand a group for full-day free times.'
+      : day===context.today
+        ? 'Showing what is available now. Expand a group for full-day free times.'
+        : 'Showing availability at the current IST time of day. Expand a group for full-day free times.'}</p>
     {!all && <a className="bottomLink" href={board+'#resources'}>View resources <ArrowRight size={16}/></a>}
   </section>
 }
 
+function RemoteAvailability({evalDay,fallback,all,evalWindow,syncedLabel}:{
+  evalDay:string, fallback:Schedule, all:boolean, evalWindow:AvailabilityWindow|null, syncedLabel?:string
+}){
+  const remote=useRead<Schedule>('/api/board/?day='+evalDay)
+  return <Availability data={remote.data ?? fallback} all={all} evalDay={remote.data ? evalDay : day}
+    evalWindow={evalWindow} syncedLabel={syncedLabel}/>
+}
+
 function Board({page}:{page:string}){
   const {data,error,retry}=useRead<Schedule>('/api/board/?day='+day)
+  const [nowMs,setNowMs]=useState(()=>Date.now())
+  const [bookingWindow,setBookingWindow]=useState<BookingWindow|null>(null)
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setNowMs(Date.now()),60000)
+    return ()=>window.clearInterval(timer)
+  },[])
+  const handleWindowChange=useCallback((win:BookingWindow|null)=>{
+    setBookingWindow(win)
+  },[])
+  const evalDay=bookingWindow ? bookingWindow.startLocal.slice(0,10) : day
+  const nowClock=new Date(nowMs+330*60000).toISOString().slice(11,16)
+  const evalWindow=bookingWindow
+    ? windowFromLocal(bookingWindow.startLocal, bookingWindow.duration, bookingWindow.travel, bookingWindow.requestId)
+    : (day===context.today ? {startMs:nowMs, endMs:nowMs} : windowFromLocal(`${day}T${nowClock}`))
+  const syncedLabel=bookingWindow && evalWindow
+    ? `Synced ${bookingWindow.requestId ? '#'+bookingWindow.requestId+' · ' : ''}${compactTime(new Date(evalWindow.startMs).toISOString())}–${compactTime(new Date(evalWindow.endMs).toISOString())}`
+    : undefined
+  const overviewLabel=day===context.today
+    ? 'Available now'
+    : (evalWindow ? `At ${compactTime(new Date(evalWindow.startMs).toISOString())} IST` : undefined)
+  const remoteDay=evalDay!==day && /^\d{4}-\d{2}-\d{2}$/.test(evalDay)
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <OwnerOverview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data}/></div>}
-      <Availability data={data} all={page==='resources'}/>
+      {context.owner
+        ? <OwnerOverview data={data} evalWindow={evalWindow} evalLabel={overviewLabel}/>
+        : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data} onWindowChange={handleWindowChange}/></div>}
+      {remoteDay
+        ? <RemoteAvailability evalDay={evalDay} fallback={data} all={page==='resources'}
+            evalWindow={evalWindow} syncedLabel={syncedLabel}/>
+        : <Availability data={data} all={page==='resources'} evalDay={day}
+            evalWindow={evalWindow} syncedLabel={syncedLabel}/>}
     </div>:<Feedback error={error} retry={retry}/>}
   </>
 }

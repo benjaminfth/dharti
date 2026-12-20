@@ -1,18 +1,28 @@
-import {useRef} from 'react'
-import {clock,context,day,shortDate,type Intake,type Assignment,type Schedule,type Resource,type Plan,type Followup} from './data'
+import {useEffect,useRef,useState} from 'react'
+import {clock,conflictLabel,context,day,resourceStateAt,shortDate,useRead,windowFromLocal,
+  type BookingWindow,type Intake,type Assignment,type Schedule,type Resource,type Plan,type Followup} from './data'
 import {Command} from './Intake'
 
-function ResourceChoices({kind,data,toolType,serviceCode,selected}:{
-  kind:string,data:Schedule,toolType:string|null,serviceCode?:string,selected?:number
+function ResourceChoices({kind,data,toolType,serviceCode,selected,requestId,windowStart,duration,travel}:{
+  kind:string,data:Schedule,toolType:string|null,serviceCode?:string,selected?:number,
+  requestId:number,windowStart:string,duration:number,travel:number
 }){
   const customType=serviceCode?data.equipment_types.find(t=>t.code===serviceCode && t.code!==t.behavior && t.behavior===kind):undefined
   const items=data.items.filter(unit=>unit.kind===kind && (!toolType||unit.code.startsWith(toolType)) && (!customType||unit.equipment_type===customType.code))
   const operator=kind==='operator'
   const label=operator?'Operator':data.equipment_types.find(type=>type.code===kind)?.name ?? kind
-  const options=(units:Resource[])=>units.map(unit=>
-    <option key={unit.id} value={unit.id} disabled={unit.status==='inactive'}>
-      {unit.code} · {unit.status==='available'?'Free':'Check times'}
-    </option>)
+  const win=windowFromLocal(windowStart,duration,travel,requestId)
+  const optionState=(unit:Resource)=>{
+    const state=resourceStateAt(unit,data.slots,win)
+    if(state.status==='inactive')return {text:`${unit.code} · Inactive`,disabled:true}
+    if(!win)return {text:`${unit.code} · ${state.status==='available'?'Free':'Check times'}`,disabled:false}
+    if(state.conflicts.length>0)return {text:`${unit.code} · Not available ${conflictLabel(state.conflicts)}`,disabled:true}
+    return {text:`${unit.code} · Free`,disabled:false}
+  }
+  const options=(units:Resource[])=>units.map(unit=>{
+    const {text,disabled}=optionState(unit)
+    return <option key={unit.id} value={unit.id} disabled={disabled}>{text}</option>
+  })
   return <label>{label}
     <select name="resource" required defaultValue={selected??''}>
       <option value="">Choose {label}</option>
@@ -23,13 +33,30 @@ function ResourceChoices({kind,data,toolType,serviceCode,selected}:{
     </select>
   </label>
 }
+
+function DayChoices({schedule,row,plan,startLocal,move}:{
+  schedule:Schedule,row:Intake,plan:Plan,startLocal:string,move?:Assignment
+}){
+  return <>{(schedule.bundles[row.service!]??[]).map(kind=><ResourceChoices key={kind} kind={kind} data={schedule}
+    toolType={plan.tool_type} serviceCode={row.service!} selected={move?.codes[kind]}
+    requestId={row.id} windowStart={startLocal} duration={plan.duration} travel={plan.travel}/>)}</>
+}
+
+function RemoteChoices({startDay,row,plan,startLocal,move}:{
+  startDay:string,row:Intake,plan:Plan,startLocal:string,move?:Assignment
+}){
+  const remote=useRead<Schedule>('/api/board/?day='+startDay)
+  if(remote.error)return <p role="alert">{remote.error} <button type="button" className="outline" onClick={remote.retry}>Retry</button></p>
+  if(!remote.data)return <small>Checking availability…</small>
+  return <DayChoices schedule={remote.data} row={row} plan={plan} startLocal={startLocal} move={move}/>
+}
 function local(value:string){
   return new Date(Date.parse(value)+330*60000).toISOString().slice(0,16)
 }
 
-export function FreeTimes({data,unit}:{data:Schedule,unit:Resource}){
+export function FreeTimes({data,unit,dayIso=day}:{data:Schedule,unit:Resource,dayIso?:string}){
   if(unit.status==='inactive')return <small>Check active work or readiness</small>
-  let cursor=Date.parse(day+'T00:00:00+05:30')
+  let cursor=Date.parse(dayIso+'T00:00:00+05:30')
   const end=cursor+86400000
   const ranges:string[]=[]
   function add(until:number){
@@ -44,14 +71,27 @@ export function FreeTimes({data,unit}:{data:Schedule,unit:Resource}){
   return <small>{ranges.length?'Free '+ranges.join(', '):'No free time'}</small>
 }
 
-export function Booking({row,data,move,plan:customPlan}:{
-  row:Intake,data:Schedule,move?:Assignment,plan?:Plan & {followup?:Followup|null}
+export function Booking({row,data,move,plan:customPlan,onWindowChange}:{
+  row:Intake,data:Schedule,move?:Assignment,plan?:Plan & {followup?:Followup|null},
+  onWindowChange?:(win:BookingWindow|null)=>void
 }){
   const selectedDay=useRef(day)
+  const initialStart=local(move?.start??row.desired!)
+  const [startLocal,setStartLocal]=useState(initialStart)
   const plan=move??customPlan??context.labels[row.id]
+  const followup=move?null:(customPlan?.followup??context.labels[row.id]?.followup)
+  const awaitingRate=followup?.status==='Awaiting rate'
+  useEffect(()=>{
+    if(!onWindowChange)return
+    if(!plan || awaitingRate){onWindowChange(null);return}
+    onWindowChange({startLocal,duration:plan.duration,travel:plan.travel,requestId:row.id})
+    return ()=>onWindowChange(null)
+  },[onWindowChange,plan,awaitingRate,startLocal,row.id])
   if(!plan)return <p>Refresh to load the latest booking details.</p>
   const url='/requests/'+row.id
-  const followup=move?null:(customPlan?.followup??context.labels[row.id]?.followup)
+  const initialDay=initialStart.slice(0,10)
+  const startDay=startLocal.slice(0,10)
+  const remoteNeeded=startDay!==initialDay && /^\d{4}-\d{2}-\d{2}$/.test(startDay)
   return <section className="booking">
     <small>{plan.duration} min work · {plan.travel} min inbound · Finish by {shortDate(row.latest!)} {clock(row.latest!)} IST</small>
     {followup?.parent && <p>Reaper for combine #{followup.parent} · {followup.status}</p>}
@@ -74,9 +114,10 @@ export function Booking({row,data,move,plan:customPlan}:{
       </Command> :
     <Command path={url+'/reserve/'} action={move?'Save move':'Reserve'} values={{version:row.version}}>
       <label>Work starts (IST)<input type="datetime-local" name="start" required min={local(row.desired!)}
-        max={local(row.latest!)} defaultValue={local(move?.start??row.desired!)}/></label>
-      {(data.bundles[row.service!]??[]).map(kind=><ResourceChoices key={kind} kind={kind} data={data}
-        toolType={plan.tool_type} serviceCode={row.service!} selected={move?.codes[kind]}/>)}
+        max={local(row.latest!)} value={startLocal} onChange={e=>setStartLocal(e.target.value)}/></label>
+      {remoteNeeded
+        ? <RemoteChoices startDay={startDay} row={row} plan={plan} startLocal={startLocal} move={move}/>
+        : <DayChoices schedule={data} row={row} plan={plan} startLocal={startLocal} move={move}/>}
     </Command>}
     {followup?.status!=='Awaiting rate' && <details><summary>Put on weather hold</summary>
       <Command path={url+'/hold/'} action="Hold and release resources" values={{version:row.version,hold:true}}>

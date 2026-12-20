@@ -191,3 +191,33 @@ class FarmerUiAndEquipmentTrackingTests(TestCase):
         )
         slot.refresh_from_db()
         self.assertIsNotNone(slot.released)
+
+    def test_facility_availability_checks_current_time(self):
+        from desk.equipment import tracking_context
+
+        # Future booking (+2h): free right now in facility availability, awaiting dispatch in pending_dispatch
+        future_req, _, _ = self._make_reserved_request(start_offset_hours=2)
+        ctx = tracking_context()
+        by_code = {row["code"]: row for row in ctx["fleet_status"]}
+        self.assertEqual(by_code["T99"]["status"], "available")
+        self.assertIn(f"#{future_req.pk}", by_code["T99"]["note"])
+
+        # Active-now booking (-30m to +90m): marked reserved right now in facility availability
+        now_tractor = Resource.objects.create(code="T100", kind="tractor", equipment_type_id="tractor")
+        now_req = Request.objects.create(
+            farmer=self.farmer, phone=self.farmer.phone, plot=self.plot, crop="wheat",
+            channel="call", service="tractor", desired=timezone.now(),
+            latest=timezone.now() + timedelta(hours=3), duration=90, travel=30,
+            rate=Decimal("800.00"), state="reserved",
+        )
+        Slot.objects.create(
+            resource=now_tractor, request=now_req,
+            start=timezone.now() - timedelta(minutes=30),
+            end=timezone.now() + timedelta(minutes=90),
+            reason="booking",
+        )
+        ctx_now = tracking_context()
+        by_code_now = {row["code"]: row for row in ctx_now["fleet_status"]}
+        self.assertEqual(by_code_now["T100"]["status"], "reserved")
+        self.assertIn("Booked", by_code_now["T100"]["note"])
+        self.assertEqual(by_code_now["T99"]["status"], "available")
