@@ -414,6 +414,6 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.client.force_login(self.owner)
         stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/bill/").json()["items"]
         self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
-        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
+        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/bill/")
         self.assertContains(html_stmt, "Just Tractor")
         self.assertContains(html_stmt, "3000.00")
