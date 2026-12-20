@@ -1,10 +1,153 @@
-{% extends "farmer_base.html" %}
+{% extends "staff_workspace.html" %}
 {% block panel %}
-<a href="/board/farmers/">← Farmers</a><h1>{{ farmer.name }}</h1>
-<p>{{ farmer.phone }} · {{ farmer.village.name }}, {{ farmer.village.district }}</p>
-<p><a href="/finance/farmers/{{ farmer.pk }}/">Open Digital Khata →</a> · <a href="/finance/farmers/{{ farmer.pk }}/statement/">Print account statement</a></p>
-{% if farmer.user %}<p>{{ farmer.user.username }} · {{ farmer.portal_source }} · {% if farmer.user.is_active %}Active{% else %}Suspended{% endif %}</p><p>Last sign-in {{ farmer.user.last_login|default:"Never" }}</p>{% else %}<a href="/board/farmers/{{ farmer.pk }}/enable/">Enable portal access</a>{% endif %}
-<h2>Account and profile</h2><form method="post" class="portal-form">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">{{ form.as_p }}<button>Save profile</button></form>
-<h2>Fields</h2>{% for p in farmer.plot_set.all %}<p>{{ p.label }} · {{ p.acres }} acres</p>{% empty %}<p>No fields.</p>{% endfor %}
-<h2>Booking history</h2>{% for r in farmer.request_set.all %}<p>#{{ r.pk }} · {{ r.service|default:"Request" }} · {{ r.state }}</p>{% empty %}<p>No bookings.</p>{% endfor %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <a class="erp-back" href="/board/farmers/">← Farmers</a>
+      <div class="erp-title-row">
+        <h1>{{ farmer.name }}</h1>
+        {% if farmer.user %}
+          {% if farmer.user.is_active %}
+            <span class="erp-badge active">Portal active</span>
+          {% else %}
+            <span class="erp-badge warn">Suspended</span>
+          {% endif %}
+        {% else %}
+          <span class="erp-badge muted">Portal not enabled</span>
+        {% endif %}
+      </div>
+      <p class="erp-sub">
+        <span class="mono">{{ farmer.phone }}</span> · {{ farmer.village.name }}, {{ farmer.village.district }} · #{{ farmer.pk }}
+      </p>
+    </div>
+    <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/finance/farmers/{{ farmer.pk }}/">Digital Khata</a>
+      <a class="erp-btn-outline" href="/finance/farmers/{{ farmer.pk }}/statement/">Statement</a>
+      {% if not farmer.user %}
+        <a class="erp-btn-primary" href="/board/farmers/{{ farmer.pk }}/enable/">Enable portal access</a>
+      {% else %}
+        <a class="erp-btn-outline" href="/board/farmers/{{ farmer.pk }}/reset/">Reset password</a>
+        {% if farmer.user.is_active %}
+          <a class="erp-btn-outline danger" href="/board/farmers/{{ farmer.pk }}/suspend/">Suspend</a>
+        {% else %}
+          <a class="erp-btn-primary" href="/board/farmers/{{ farmer.pk }}/reactivate/">Reactivate</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if farmer.user %}
+  <div class="erp-metrics erp-metrics-3">
+    <div class="erp-metric"><span>Portal username</span><strong>@{{ farmer.user.username }}</strong></div>
+    <div class="erp-metric"><span>Source</span><strong>{{ farmer.portal_source|default:"Office"|capfirst }}</strong></div>
+    <div class="erp-metric"><span>Last sign-in</span><strong>{{ farmer.user.last_login|date:"j M Y, g:i A"|default:"Never" }}</strong></div>
+  </div>
+  {% endif %}
+
+  <div class="erp-detail-grid">
+    <section class="erp-card">
+      <div class="erp-card-head">
+        <h2>Account &amp; profile</h2>
+      </div>
+      <form method="post" class="erp-card-body erp-form">
+        {% csrf_token %}
+        <input type="hidden" name="token" value="{{ token }}">
+        {{ form.version }}
+        {{ form.non_field_errors }}
+        <div class="erp-field">
+          <label for="{{ form.language.id_for_label }}">Language</label>
+          {{ form.language }}
+          {% for message in form.language.errors %}<span class="erp-field-error" role="alert">{{ message }}</span>{% endfor %}
+        </div>
+        <div class="erp-field">
+          <label for="{{ form.address.id_for_label }}">Address</label>
+          {{ form.address }}
+          {% for message in form.address.errors %}<span class="erp-field-error" role="alert">{{ message }}</span>{% endfor %}
+        </div>
+        <div class="erp-form-actions">
+          <button type="submit" class="erp-btn-primary">Save profile</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="erp-card">
+      <div class="erp-card-head">
+        <h2>Fields</h2>
+        <span class="erp-count">{{ plots|length }}</span>
+      </div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-table-compact">
+          <thead>
+            <tr>
+              <th>Field label</th>
+              <th>Village</th>
+              <th class="col-num">Area (acres)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in plots %}
+            <tr>
+              <td><strong>{{ p.label }}</strong></td>
+              <td>{{ p.village.name }}, {{ p.village.district }}</td>
+              <td class="col-num mono">{{ p.acres|floatformat:"-2" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="erp-empty-cell">No fields recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Booking history</h2>
+      <span class="erp-count">{{ bookings|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Service</th>
+            <th>Field / crop</th>
+            <th>Requested date</th>
+            <th>Channel</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in bookings %}
+          <tr>
+            <td class="mono"><strong>#{{ r.pk }}</strong></td>
+            <td>{{ r.service|default:"Request"|capfirst }}{% if r.tool_type %} <small>{{ r.tool_type }}</small>{% endif %}</td>
+            <td>
+              {% if r.plot %}{{ r.plot.label }}{% else %}—{% endif %}
+              {% if r.crop %}<small>{{ r.crop|capfirst }}</small>{% endif %}
+            </td>
+            <td>{{ r.desired|date:"j M Y, g:i A"|default:"—" }}</td>
+            <td>{{ r.channel|capfirst }}</td>
+            <td>
+              {% if r.state == "done" %}
+                <span class="erp-badge active">Completed</span>
+              {% elif r.state == "cancelled" %}
+                <span class="erp-badge danger">Cancelled</span>
+              {% elif r.state == "held" %}
+                <span class="erp-badge warn">On hold</span>
+              {% elif r.state == "reserved" or r.state == "running" or r.state == "out" %}
+                <span class="erp-badge info">{{ r.state|capfirst }}</span>
+              {% else %}
+                <span class="erp-badge muted">{{ r.state|capfirst }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="erp-empty-cell">No bookings recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
 {% endblock %}

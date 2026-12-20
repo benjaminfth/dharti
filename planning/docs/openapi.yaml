@@ -1073,6 +1073,125 @@ paths:
                   minLength: 1
                   maxLength: 255
               additionalProperties: false
+  /farmer-requests/:
+    post:
+      operationId: post_farmer_requests
+      tags:
+      - A
+      summary: Add a queued equipment request directly for an existing farmer
+      x-roles: DO
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Created queued request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Missing or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid business input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected failure, no partial commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRFToken
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          format: uuid
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - farmer
+              - service
+              - desired
+              - latest
+              - duration
+              - travel
+              properties:
+                farmer:
+                  type: integer
+                  minimum: 1
+                plot:
+                  type: integer
+                  minimum: 1
+                crop:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                service:
+                  type: string
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
+                tool_type:
+                  type: string
+                  enum:
+                  - SPR
+                  - PMP
+                desired:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                latest:
+                  type: string
+                  format: date-time
+                  pattern: (Z|[+-]\d\d:\d\d)$
+                duration:
+                  type: integer
+                  minimum: 1
+                travel:
+                  type: integer
+                  minimum: 0
+                rate:
+                  type: string
+                  pattern: ^\d{1,14}\.\d{2}$
+                deal:
+                  type: integer
+                  minimum: 1
+              additionalProperties: false
   /farmers/:
     post:
       operationId: post_farmers
@@ -1366,12 +1485,7 @@ paths:
                   minimum: 1
                 service:
                   type: string
-                  enum:
-                  - rotavator
-                  - drill
-                  - combine
-                  - reaper
-                  - tool
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
                 rate:
                   type: string
                   pattern: ^\d{1,14}\.\d{2}$
@@ -1486,12 +1600,7 @@ paths:
                   maxLength: 255
                 service:
                   type: string
-                  enum:
-                  - rotavator
-                  - drill
-                  - combine
-                  - reaper
-                  - tool
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
                 tool_type:
                   type: string
                   enum:
@@ -5037,6 +5146,10 @@ paths:
                 name: {type: string, minLength: 1, maxLength: 80}
                 behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
                 position: {type: integer, minimum: 1, maximum: 2147483647}
+                bookable: {type: boolean}
+                requires_tractor: {type: boolean}
+                requires_operator: {type: boolean}
+                rate: {type: string, maxLength: 255}
       responses:
         '200':
           description: Saved
@@ -5072,6 +5185,10 @@ paths:
                 name: {type: string, minLength: 1, maxLength: 80}
                 position: {type: integer, minimum: 1, maximum: 2147483647}
                 active: {type: boolean}
+                bookable: {type: boolean}
+                requires_tractor: {type: boolean}
+                requires_operator: {type: boolean}
+                rate: {type: string, maxLength: 255}
       responses:
         '200':
           description: Saved
@@ -5234,6 +5351,7 @@ paths:
                 version: {type: integer, minimum: 1}
                 name: {type: string, minLength: 1, maxLength: 255}
                 phone: {type: string}
+                tractor: {type: string, minLength: 1, maxLength: 255}
                 rotavator: {type: string, minLength: 1, maxLength: 255}
                 drill: {type: string, minLength: 1, maxLength: 255}
                 combine: {type: string, minLength: 1, maxLength: 255}
@@ -5345,7 +5463,7 @@ components:
     EquipmentType:
       type: object
       additionalProperties: false
-      required: [id, code, name, behavior, position, active, version]
+      required: [id, code, name, behavior, position, active, bookable, requires_tractor, requires_operator, rate, version]
       properties:
         id: {type: integer, minimum: 1}
         code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
@@ -5353,6 +5471,10 @@ components:
         behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
         position: {type: integer, minimum: 1}
         active: {type: boolean}
+        bookable: {type: boolean}
+        requires_tractor: {type: boolean}
+        requires_operator: {type: boolean}
+        rate: {type: string, maxLength: 255}
         version: {type: integer, minimum: 1}
     Settings_resources:
       type: object
@@ -5389,11 +5511,12 @@ components:
     BusinessSettings:
       type: object
       additionalProperties: false
-      required: [version, name, phone, rotavator, drill, combine, tool]
+      required: [version, name, phone, tractor, rotavator, drill, combine, tool]
       properties:
         version: {type: integer, minimum: 1}
         name: {type: string, minLength: 1, maxLength: 255}
         phone: {type: string}
+        tractor: {type: string, minLength: 1, maxLength: 255}
         rotavator: {type: string, minLength: 1, maxLength: 255}
         drill: {type: string, minLength: 1, maxLength: 255}
         combine: {type: string, minLength: 1, maxLength: 255}
@@ -5644,7 +5767,7 @@ components:
           reason: booking}
         queue: []
         equipment_types:
-        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, version: 1}
+        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, bookable: true, requires_tractor: false, requires_operator: false, rate: '', version: 1}
         bundles: {rotavator: [tractor, rotavator, operator]}
       type: object
       additionalProperties: false

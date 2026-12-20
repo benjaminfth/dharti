@@ -1,0 +1,548 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section" id="equipment-tracking-root">
+  <div class="erp-header">
+    <div>
+      <h1>Equipment tracking</h1>
+      <p class="erp-sub">Track reserved equipment dispatches, field usage, overdue units, and returns to the facility</p>
+    </div>
+    <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/tools/">Tool counter</a>
+      <a class="erp-btn-outline" href="/fleet/">Fleet &amp; maintenance</a>
+    </div>
+  </div>
+
+  <div class="erp-metrics erp-metrics-6">
+    <a class="erp-metric erp-metric-link erp-metric-ok{% if status_filter == 'available' %} active{% endif %}" href="/equipment/?status=available{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Available</span><strong>{{ counts.available }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link{% if status_filter == 'reserved' %} active{% endif %}" href="/equipment/?status=reserved{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Reserved</span><strong>{{ counts.reserved }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link erp-metric-warn{% if status_filter == 'dispatched' %} active{% endif %}" href="/equipment/?status=dispatched{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Dispatched</span><strong>{{ counts.dispatched }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link{% if status_filter == 'in_use' %} active{% endif %}" href="/equipment/?status=in_use{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>In use</span><strong>{{ counts.in_use }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link erp-metric-danger{% if status_filter == 'overdue' %} active{% endif %}" href="/equipment/?status=overdue{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Overdue</span><strong>{{ counts.overdue }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link{% if status_filter == 'returned' %} active{% endif %}" href="/equipment/?status=returned{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Returned</span><strong>{{ counts.returned }}</strong>
+    </a>
+  </div>
+
+  <div class="erp-tabs-bar">
+    <a class="erp-tab{% if not status_filter %} active{% endif %}" href="/equipment/{% if q %}?q={{ q|urlencode }}{% endif %}">All statuses</a>
+    <a class="erp-tab{% if status_filter == 'reserved' %} active{% endif %}" href="/equipment/?status=reserved{% if q %}&q={{ q|urlencode }}{% endif %}">Reserved</a>
+    <a class="erp-tab{% if status_filter == 'dispatched' %} active{% endif %}" href="/equipment/?status=dispatched{% if q %}&q={{ q|urlencode }}{% endif %}">Dispatched / Taken</a>
+    <a class="erp-tab{% if status_filter == 'in_use' %} active{% endif %}" href="/equipment/?status=in_use{% if q %}&q={{ q|urlencode }}{% endif %}">In Use</a>
+    <a class="erp-tab{% if status_filter == 'overdue' %} active{% endif %}" href="/equipment/?status=overdue{% if q %}&q={{ q|urlencode }}{% endif %}">Overdue / Not Returned</a>
+    <a class="erp-tab{% if status_filter == 'returned' %} active{% endif %}" href="/equipment/?status=returned{% if q %}&q={{ q|urlencode }}{% endif %}">Returned</a>
+    <a class="erp-tab{% if status_filter == 'available' %} active{% endif %}" href="/equipment/?status=available{% if q %}&q={{ q|urlencode }}{% endif %}">Available at facility</a>
+  </div>
+
+  <div id="eq-error" class="erp-alert erp-toast" role="alert" hidden></div>
+
+  <div class="erp-card">
+    <form method="get" class="erp-filterbar">
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+      <input name="q" value="{{ q }}" placeholder="Search unit code, equipment type, farmer, operator, or #request" aria-label="Search equipment tracking">
+      <button type="submit" class="erp-btn-primary">Search</button>
+      {% if q or status_filter %}<a class="erp-btn-outline" href="/equipment/">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if not status_filter or status_filter == 'reserved' or status_filter == 'in_use' %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Reserved equipment — awaiting dispatch</h2>
+      <span class="erp-count">{{ pending_dispatch|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Equipment</th>
+            <th>Request &amp; farmer</th>
+            <th>Operator</th>
+            <th>Scheduled window</th>
+            <th>Status</th>
+            <th class="col-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in pending_dispatch %}
+          <tr>
+            <td>
+              <strong class="mono">{{ row.code }}</strong>
+              <small>{{ row.equipment_type }}</small>
+            </td>
+            <td>
+              <strong>#{{ row.request_id }} · {{ row.farmer }}</strong>
+              <small>{{ row.village }}</small>
+            </td>
+            <td>{{ row.operator }}</td>
+            <td>
+              {{ row.start|date:"j M Y, g:i A" }}
+              <small>Until {{ row.end|date:"j M Y, g:i A" }}</small>
+            </td>
+            <td>
+              {% if row.status == "in_use" %}
+                <span class="erp-badge info">{{ row.status_label }}</span>
+              {% else %}
+                <span class="erp-badge muted">{{ row.status_label }}</span>
+              {% endif %}
+              {% if row.blocked %}<small class="erp-field-error">{{ row.blocked_reason }}</small>{% endif %}
+            </td>
+            <td class="col-actions">
+              {% if row.blocked %}
+                <span class="erp-muted">Unavailable</span>
+              {% else %}
+                <button type="button" class="erp-btn-primary erp-btn-sm"
+                  data-eq-open="dispatch"
+                  data-request-id="{{ row.request_id }}"
+                  data-resource-id="{{ row.resource_id }}"
+                  data-code="{{ row.code }}"
+                  data-label="#{{ row.request_id }} · {{ row.farmer }}"
+                  data-expected="{{ row.expected_return_local }}">
+                  Confirm dispatch
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="erp-empty-cell">No reserved equipment waiting to leave the facility.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if not status_filter or status_filter == 'dispatched' or status_filter == 'in_use' or status_filter == 'overdue' %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Currently out — dispatched &amp; in use</h2>
+      <span class="erp-count">{{ active_records|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Equipment</th>
+            <th>Request &amp; farmer</th>
+            <th>Operator</th>
+            <th>Dispatched</th>
+            <th>Expected return</th>
+            <th>Status</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in active_records %}
+          <tr>
+            <td>
+              <strong class="mono">{{ row.code }}</strong>
+              <small>{{ row.equipment_type }}</small>
+            </td>
+            <td>
+              <strong>#{{ row.request_id }} · {{ row.farmer }}</strong>
+              <small>{{ row.village }}{% if row.dispatch_note %} · {{ row.dispatch_note }}{% endif %}</small>
+            </td>
+            <td>{{ row.operator }}</td>
+            <td>
+              {{ row.dispatched_at|date:"j M Y, g:i A" }}
+              <small>By {{ row.dispatched_by }}</small>
+            </td>
+            <td>{{ row.expected_return_at|date:"j M Y, g:i A" }}</td>
+            <td>
+              {% if row.status == "overdue" %}
+                <span class="erp-badge danger">{{ row.status_label }}</span>
+              {% elif row.status == "in_use" %}
+                <span class="erp-badge info">{{ row.status_label }}</span>
+              {% else %}
+                <span class="erp-badge warn">{{ row.status_label }}</span>
+              {% endif %}
+            </td>
+            <td class="col-actions">
+              <div class="erp-row-actions">
+                {% if row.can_mark_in_use %}
+                  <button type="button" class="erp-action-link"
+                    data-eq-status
+                    data-custody-id="{{ row.id }}"
+                    data-version="{{ row.version }}"
+                    data-target-status="in_use">
+                    Mark in use
+                  </button>
+                {% elif row.can_mark_dispatched %}
+                  <button type="button" class="erp-action-link"
+                    data-eq-status
+                    data-custody-id="{{ row.id }}"
+                    data-version="{{ row.version }}"
+                    data-target-status="dispatched">
+                    Mark dispatched
+                  </button>
+                {% endif %}
+                {% if row.can_return %}
+                  <button type="button" class="erp-btn-primary erp-btn-sm"
+                    data-eq-open="return"
+                    data-custody-id="{{ row.id }}"
+                    data-version="{{ row.version }}"
+                    data-code="{{ row.code }}"
+                    data-label="#{{ row.request_id }} · {{ row.farmer }}">
+                    Confirm return
+                  </button>
+                {% else %}
+                  <span class="erp-muted">Job running</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="erp-empty-cell">No equipment is currently dispatched or awaiting return.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Facility availability overview</h2>
+      <span class="erp-count">{{ fleet_status|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Unit code</th>
+            <th>Equipment type</th>
+            <th>Status</th>
+            <th>Current assignment / holder</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for unit in fleet_status %}
+          <tr>
+            <td class="mono"><strong>{{ unit.code }}</strong></td>
+            <td>{{ unit.equipment_type }}</td>
+            <td>
+              {% if unit.status == "available" %}
+                <span class="erp-badge active">{{ unit.status_label }}</span>
+              {% elif unit.status == "overdue" or unit.status == "down" %}
+                <span class="erp-badge danger">{{ unit.status_label }}</span>
+              {% elif unit.status == "in_use" %}
+                <span class="erp-badge info">{{ unit.status_label }}</span>
+              {% elif unit.status == "dispatched" %}
+                <span class="erp-badge warn">{{ unit.status_label }}</span>
+              {% else %}
+                <span class="erp-badge muted">{{ unit.status_label }}</span>
+              {% endif %}
+            </td>
+            <td>{{ unit.holder|default:"At facility" }}</td>
+            <td class="erp-muted">{{ unit.note|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="erp-empty-cell">No matching equipment units.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if status_filter != 'available' and status_filter != 'reserved' %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Equipment dispatch &amp; return history</h2>
+      <span class="erp-count">{{ history_records|length }}</span>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Equipment</th>
+            <th>Request &amp; farmer</th>
+            <th>Operator</th>
+            <th>Dispatched</th>
+            <th>Returned</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in history_records %}
+          <tr>
+            <td>
+              <strong class="mono">{{ row.code }}</strong>
+              <small>{{ row.equipment_type }}</small>
+            </td>
+            <td>
+              <strong>#{{ row.request_id }} · {{ row.farmer }}</strong>
+              <small>{{ row.village }}</small>
+            </td>
+            <td>{{ row.operator }}</td>
+            <td>
+              {{ row.dispatched_at|date:"j M Y, g:i A" }}
+              <small>By {{ row.dispatched_by }}</small>
+            </td>
+            <td>
+              {% if row.returned_at %}
+                {{ row.returned_at|date:"j M Y, g:i A" }}
+                <small>By {{ row.returned_by }}</small>
+              {% else %}
+                <span class="erp-muted">Not returned</span>
+                <small>Due {{ row.expected_return_at|date:"j M Y, g:i A" }}</small>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.status == "returned" %}
+                <span class="erp-badge active">{{ row.status_label }}</span>
+              {% elif row.status == "overdue" %}
+                <span class="erp-badge danger">{{ row.status_label }}</span>
+              {% elif row.status == "in_use" %}
+                <span class="erp-badge info">{{ row.status_label }}</span>
+              {% else %}
+                <span class="erp-badge warn">{{ row.status_label }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.dispatch_note %}<small>Out: {{ row.dispatch_note }}</small>{% endif %}
+              {% if row.return_note %}<small>In: {{ row.return_note }}</small>{% endif %}
+              {% if not row.dispatch_note and not row.return_note %}<span class="erp-muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="erp-empty-cell">No dispatch or return history recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tool_history %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head">
+      <h2>Small tool loans (managed at Tool counter)</h2>
+      <a class="erp-action-link" href="/tools/">Open Tool counter</a>
+    </div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Tool code</th>
+            <th>Request &amp; farmer</th>
+            <th>Issued</th>
+            <th>Due</th>
+            <th>Returned</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tool_history %}
+          <tr>
+            <td class="mono"><strong>{{ t.code }}</strong></td>
+            <td><strong>#{{ t.request_id }} · {{ t.farmer }}</strong><small>{{ t.village }}</small></td>
+            <td>{{ t.dispatched_at|date:"j M Y" }}</td>
+            <td>{{ t.expected_return_at|date:"j M Y" }}</td>
+            <td>{% if t.returned_at %}{{ t.returned_at|date:"j M Y" }}{% else %}<span class="erp-muted">Not returned</span>{% endif %}</td>
+            <td>
+              {% if t.status == "returned" %}
+                <span class="erp-badge active">{{ t.status_label }}</span>
+              {% elif t.status == "overdue" %}
+                <span class="erp-badge danger">{{ t.status_label }}</span>
+              {% else %}
+                <span class="erp-badge warn">{{ t.status_label }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <dialog id="eq-dispatch-dialog" class="erp-dialog">
+    <div class="erp-dialog-head">
+      <h2>Confirm equipment dispatch</h2>
+      <button type="button" class="erp-dialog-close" data-eq-close aria-label="Close">×</button>
+    </div>
+    <form id="eq-dispatch-form" class="erp-dialog-body">
+      <p class="erp-dialog-sub" id="eq-dispatch-summary"></p>
+      <input type="hidden" name="request_id">
+      <input type="hidden" name="resource_id">
+      <div class="erp-field">
+        <label for="eq-expected">Expected return date &amp; time</label>
+        <input id="eq-expected" name="expected_return_at" type="datetime-local" required>
+      </div>
+      <div class="erp-field">
+        <label for="eq-dispatch-note">Condition / dispatch note (optional)</label>
+        <input id="eq-dispatch-note" name="note" maxlength="255" placeholder="e.g. Sent with full tank, good condition">
+      </div>
+      <p class="erp-alert" id="eq-dispatch-error" role="alert" hidden></p>
+      <div class="erp-form-actions">
+        <button type="submit" class="erp-btn-primary">Confirm dispatched</button>
+        <button type="button" class="erp-btn-outline" data-eq-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="eq-return-dialog" class="erp-dialog">
+    <div class="erp-dialog-head">
+      <h2>Confirm equipment return</h2>
+      <button type="button" class="erp-dialog-close" data-eq-close aria-label="Close">×</button>
+    </div>
+    <form id="eq-return-form" class="erp-dialog-body">
+      <p class="erp-dialog-sub" id="eq-return-summary"></p>
+      <input type="hidden" name="custody_id">
+      <input type="hidden" name="version">
+      <div class="erp-field">
+        <label for="eq-return-note">Return condition / note (optional)</label>
+        <input id="eq-return-note" name="note" maxlength="255" placeholder="e.g. Returned clean, no damage">
+      </div>
+      <p class="erp-alert" id="eq-return-error" role="alert" hidden></p>
+      <div class="erp-form-actions">
+        <button type="submit" class="erp-btn-primary">Confirm returned</button>
+        <button type="button" class="erp-btn-outline" data-eq-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+(function () {
+  function csrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+  }
+  function newKey() {
+    return (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+  }
+  var pendingKeys = {};
+  async function postCommand(url, payload, errEl) {
+    var sig = url + '|' + JSON.stringify(payload);
+    if (!pendingKeys[sig]) pendingKeys[sig] = newKey();
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken(),
+        'Idempotency-Key': pendingKeys[sig],
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      delete pendingKeys[sig];
+      location.reload();
+      return;
+    }
+    var data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (res.status < 500) delete pendingKeys[sig];
+    if (errEl) {
+      errEl.textContent = data.message || 'Could not update equipment status.';
+      errEl.hidden = false;
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest('[data-eq-open],[data-eq-close],[data-eq-status]');
+    if (!target) return;
+
+    if (target.hasAttribute('data-eq-close')) {
+      var dlg = target.closest('dialog');
+      if (dlg) dlg.close();
+      return;
+    }
+
+    if (target.hasAttribute('data-eq-status')) {
+      var errBanner = document.getElementById('eq-error');
+      if (errBanner) errBanner.hidden = true;
+      target.disabled = true;
+      postCommand(
+        '/equipment/' + target.dataset.custodyId + '/status/',
+        { version: Number(target.dataset.version), status: target.dataset.targetStatus },
+        errBanner
+      ).catch(function () {
+        if (errBanner) {
+          errBanner.textContent = 'Network error. Refresh or try again.';
+          errBanner.hidden = false;
+        }
+        target.disabled = false;
+      }).finally(function () {
+        target.disabled = false;
+      });
+      return;
+    }
+
+    var kind = target.dataset.eqOpen;
+    if (kind === 'dispatch') {
+      var dDlg = document.getElementById('eq-dispatch-dialog');
+      var dForm = document.getElementById('eq-dispatch-form');
+      var dErr = document.getElementById('eq-dispatch-error');
+      dErr.hidden = true;
+      dForm.request_id.value = target.dataset.requestId;
+      dForm.resource_id.value = target.dataset.resourceId;
+      dForm.expected_return_at.value = target.dataset.expected || '';
+      dForm.note.value = '';
+      document.getElementById('eq-dispatch-summary').textContent =
+        'Mark ' + target.dataset.code + ' as dispatched from the facility for ' + target.dataset.label + '.';
+      dDlg.showModal();
+    } else if (kind === 'return') {
+      var rDlg = document.getElementById('eq-return-dialog');
+      var rForm = document.getElementById('eq-return-form');
+      var rErr = document.getElementById('eq-return-error');
+      rErr.hidden = true;
+      rForm.custody_id.value = target.dataset.custodyId;
+      rForm.version.value = target.dataset.version;
+      rForm.note.value = '';
+      document.getElementById('eq-return-summary').textContent =
+        'Confirm ' + target.dataset.code + ' has been returned to the facility from ' + target.dataset.label + '.';
+      rDlg.showModal();
+    }
+  });
+
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (form.id === 'eq-dispatch-form') {
+      event.preventDefault();
+      var err = document.getElementById('eq-dispatch-error');
+      err.hidden = true;
+      var btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      postCommand('/equipment/dispatch/', {
+        request_id: Number(form.request_id.value),
+        resource_id: Number(form.resource_id.value),
+        expected_return_at: form.expected_return_at.value,
+        note: form.note.value,
+      }, err).catch(function () {
+        err.textContent = 'Network error. Try again with the same details.';
+        err.hidden = false;
+      }).finally(function () {
+        if (btn) btn.disabled = false;
+      });
+    } else if (form.id === 'eq-return-form') {
+      event.preventDefault();
+      var rErr = document.getElementById('eq-return-error');
+      rErr.hidden = true;
+      var rBtn = form.querySelector('button[type="submit"]');
+      if (rBtn) rBtn.disabled = true;
+      postCommand('/equipment/' + form.custody_id.value + '/return/', {
+        version: Number(form.version.value),
+        note: form.note.value,
+      }, rErr).catch(function () {
+        rErr.textContent = 'Network error. Try again with the same details.';
+        rErr.hidden = false;
+      }).finally(function () {
+        if (rBtn) rBtn.disabled = false;
+      });
+    }
+  });
+})();
+</script>
+{% endblock %}

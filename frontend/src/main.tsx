@@ -1,64 +1,34 @@
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState, useLayoutEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {CalendarDays, RotateCw, ChevronLeft, ChevronRight, ChevronDown,
-  LayoutGrid, PhoneIncoming, Tractor, ClipboardList, LogOut, Menu, X, ArrowRight,
-  FlaskConical, ChevronUp, Wallet, type LucideIcon} from 'lucide-react'
-import {context,day,shift,when,clock,useRead,type Schedule} from './data'
+  PhoneIncoming, Tractor, ClipboardList, Menu, ArrowRight,
+  FlaskConical, ChevronUp, type LucideIcon} from 'lucide-react'
+import {context,day,shift,when,clock,compactTime,conflictLabel,resourceStateAt,useRead,windowFromLocal,
+  type AvailabilityWindow,type BookingWindow,type Schedule} from './data'
 import {icons,label,Feedback,Queue,Requests} from './Queue'
-import {FreeTimes,Reservations,Followups,GroupAndWeather} from './Booking'
-import {Settings as SettingsIcon} from 'lucide-react'
+import {FreeTimes,Followups,GroupAndWeather} from './Booking'
 import {Settings} from './Settings'
-import {Brand,Furrows} from './Brand'
-import {csrf,expire} from './api'
+import {expire} from './api'
 import {useDrawer} from './useDrawer'
+import {Sidebar,staffLinks,activeStaffLink} from './Navigation'
 import './styles.css'
+import {Fleet} from './Fleet'
+import {FleetNav} from './FleetNav'
 import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
+import {OwnerOverview} from './OwnerOverview'
 import {Counter} from './Counter'
 import {Khata} from './Khata'
 
 const settings=location.pathname==='/settings/'
-const board = '/board/?day='+day
-const role = context.role==='D' ? 'Dispatcher':'Owner'
+const board = day ? '/board/?day='+day : '/board/'
 const pages: Record<string,[string,LucideIcon]> = {
   board:['Dispatch board',CalendarDays], requests:['All requests',ClipboardList],
   callbacks:['Callbacks',PhoneIncoming], resources:['Resources',Tractor],
   statement:['Sample statement',ClipboardList],
 }
 const status = {available:'Free',reserved:'Booked',leave:'On leave',inactive:'Inactive'}
-
-function Sidebar({page,drawer}:{page:string, drawer:ReturnType<typeof useDrawer>}){
-  const {panel,close}=drawer
-  return <aside id="navigation" ref={panel}>
-    <div className="logo"><Brand/><button className="icon mobile" aria-label="Close navigation" onClick={close}><X/></button></div>
-    <nav aria-label="Workspace" onDragStart={event=>event.preventDefault()}>
-      {context.role==='O' && <a href="/owner/" aria-current={context.owner?'page':undefined}><LayoutGrid/>Overview</a>}
-      {context.role==='O' && <a href="/owner/finances/"><Wallet/>Finance Overview</a>}
-      {Object.entries(pages).map(([key,[title,Icon]])=><a key={key} href={context.owner || context.counter || settings ? board+'#'+key : '#'+key}
-        aria-current={page===key?'page':undefined} onClick={close}>
-        <Icon/>{title}{key==='callbacks' && !context.counter && <span>{context.leads}</span>}</a>)}
-      <a href="/finance/">Finance &amp; Khata</a>
-      <a href="/bills/">Farmer bills</a>
-      <a href="/board/farmers/">Farmers</a>
-      <a href="/board/farmer-registrations/">Farmer registrations</a>
-      <a href="/messages/">Messages</a>
-      <a href="/collections/">Collections</a>
-      <a href="/tools/" aria-current={context.counter?'page':undefined}><ClipboardList/>Tool counter</a>
-      <a href="/fleet/"><Tractor/>Fleet</a>
-      <a href="/settings/" aria-current={settings?'page':undefined}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>
-    </nav>
-    <Furrows/>
-    <div className="profile">
-      <b className="avatar">{context.username[0].toUpperCase()}</b>
-      <div><strong>{role}</strong><small>@{context.username}</small></div>
-      <form method="post" action="/logout/">
-        <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
-        <button className="icon" aria-label="Sign out" title="Sign out"><LogOut/></button>
-      </form>
-    </div>
-  </aside>
-}
 
 function Calendar({page}:{page:string}){
   const monday=shift(day,-((new Date(day).getUTCDay()+6)%7))
@@ -79,78 +49,109 @@ function Calendar({page}:{page:string}){
   </section>
 }
 
-function Availability({data,all}:{data:Schedule,all:boolean}){
+function Availability({data,all,evalDay,evalWindow,syncedLabel}:{
+  data:Schedule, all:boolean, evalDay:string, evalWindow:AvailabilityWindow|null, syncedLabel?:string
+}){
   const [open,set]=useState('')
   const [typeFilter,filter]=useState('')
   const groups=data.equipment_types.map(type=>({code:type.code,name:type.name,behavior:type.behavior,active:type.active}))
   const items=data.items.filter(unit=>!typeFilter||unit.equipment_type===typeFilter)
-  const freeCount=items.filter(unit=>unit.status==='available').length
+  const states=new Map(items.map(unit=>[unit.id, resourceStateAt(unit, data.slots, evalWindow)]))
+  const freeCount=items.filter(unit=>states.get(unit.id)?.status==='available').length
   return <section className="panel capacity">
     <div className="panelHeading"><h2>Availability</h2><span className="total">{freeCount} of {items.length} free</span></div>
-    <div className="filters"><label className="select">
-      <select aria-label="Filter availability by equipment type" value={typeFilter} onChange={e=>{filter(e.target.value);set('')}}>
-        <option value="">All resource types</option>
-        {groups.map(type=><option key={type.code} value={type.code}>{type.name}{!type.active?' (inactive)':''}</option>)}
-      </select><ChevronDown size={16}/>
-    </label></div>
+    <div className="filters capacityFilters">
+      <label className="select">
+        <select aria-label="Filter availability by equipment type" value={typeFilter} onChange={e=>{filter(e.target.value);set('')}}>
+          <option value="">All resource types</option>
+          {groups.map(type=><option key={type.code} value={type.code}>{type.name}{!type.active?' (inactive)':''}</option>)}
+        </select><ChevronDown size={16}/>
+      </label>
+      {syncedLabel && <small className="syncBadge">{syncedLabel}</small>}
+    </div>
     {[...groups,{code:'operator',name:'Operators',behavior:'operator',active:true}].map(type=>{
       const key=type.code
       const Icon=icons[type.behavior]??Tractor
       const units=items.filter(unit=>(unit.equipment_type??'operator')===key)
       if(!units.length) return null
-      const free=units.filter(r=>r.status==='available').length
+      const free=units.filter(r=>states.get(r.id)?.status==='available').length
       const expanded=open===key
       return <div className="group" key={key}>
         <button className="capacityRow" onClick={()=>set(expanded?'':key)} aria-expanded={expanded}>
           <span><Icon size={18}/>{type.name}{!type.active?' (inactive)':''}</span><strong>{free} <span>/ {units.length}</span></strong>
           {expanded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
-          <span className="segments" aria-hidden="true">{units.map(u=><i key={u.id} className={u.status}/>)}</span>
+          <span className="segments" aria-hidden="true">{units.map(u=><i key={u.id} className={states.get(u.id)?.status ?? u.status}/>)}</span>
         </button>
-        {expanded && <div className="units">{units.map(u=><div key={u.id}>
-          <strong>{u.code}</strong><span>{status[u.status]}</span>
-          <FreeTimes data={data} unit={u}/>
-          {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
-            {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
-          </small>)}
-        </div>)}</div>}
+        {expanded && <div className="units">{units.map(u=>{
+          const unitState=states.get(u.id) ?? {status:u.status, conflicts:[]}
+          const conflictText=unitState.conflicts.length ? conflictLabel(unitState.conflicts) : ''
+          const stateText=unitState.status==='available' ? 'Free'
+            : unitState.status==='inactive' ? 'Inactive'
+            : conflictText==='On leave' ? 'On leave' : `Not available ${conflictText}`
+          return <div key={u.id}>
+            <strong>{u.code}</strong><span>{stateText}</span>
+            <FreeTimes data={data} unit={u} dayIso={evalDay}/>
+            {data.slots.filter(s=>s.resource===u.id).map(s=><small key={s.start}>
+              {s.request && '#'+s.request+' · '}{when(s.start,{month:'short',day:'numeric'})} {clock(s.start)} – {when(s.end,{month:'short',day:'numeric'})} {clock(s.end)}
+            </small>)}
+          </div>
+        })}</div>}
       </div>
     })}
     {!items.length && <p className="empty">No resources registered for this selection.</p>}
     <div className="legend">{Object.entries(status).map(([key,value])=>
       <span key={key}><i className={key}/>{value}</span>)}</div>
-    <p className="note">Expand a group for free times. Booked periods include travel. Verify readiness before dispatch.</p>
+    <p className="note">{syncedLabel
+      ? 'Showing availability for the selected booking window. Expand a group for full-day free times.'
+      : day===context.today
+        ? 'Showing what is available now. Expand a group for full-day free times.'
+        : 'Showing availability at the current IST time of day. Expand a group for full-day free times.'}</p>
     {!all && <a className="bottomLink" href={board+'#resources'}>View resources <ArrowRight size={16}/></a>}
   </section>
 }
 
-function Overview({data}:{data:Schedule}){
-  const oo = context.owner_orders
-  return <section className="panel">
-    <div className="panelHeading"><h2>Requests by service</h2><span>{data.queue.length} queued</span></div>
-    {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([key,title])=>{
-      const count=data.queue.filter(r=>r.service===key).length
-      const Icon=icons[key]
-      return <div key={key} className="demand"><span className={'service '+key}><Icon size={17}/>{title}</span>
-        <progress max={data.queue.length || 1} value={count} aria-label={title}/><strong>{count}</strong></div>
-    })}
-    {oo && <div style={{padding:'12px 22px', borderTop:'1px solid var(--line)'}}>
-      <h3>Booking orders &amp; service pipeline</h3>
-      <small>Orders: {oo.total_orders} · Service lines: {oo.total_requests} (Pending {oo.pending_requests}, Scheduled {oo.scheduled_requests}, Completed {oo.completed_requests}, Cancelled {oo.cancelled_requests})</small>
-      <small>Indicative open pipeline (not earned revenue): ₹{oo.estimated_pipeline}</small>
-      {oo.pending_orders.slice(0,5).map(o=><small key={o.id}>{o.ref} · {o.farmer} · {o.line_count} services · {o.status}</small>)}
-    </div>}
-    <a className="bottomLink" href={board}>Open dispatch board <ArrowRight size={16}/></a>
-    <a className="bottomLink" href={board+'#callbacks'}>{context.leads} open callbacks across all days <ArrowRight size={16}/></a>
-  </section>
+function RemoteAvailability({evalDay,fallback,all,evalWindow,syncedLabel}:{
+  evalDay:string, fallback:Schedule, all:boolean, evalWindow:AvailabilityWindow|null, syncedLabel?:string
+}){
+  const remote=useRead<Schedule>('/api/board/?day='+evalDay)
+  return <Availability data={remote.data ?? fallback} all={all} evalDay={remote.data ? evalDay : day}
+    evalWindow={evalWindow} syncedLabel={syncedLabel}/>
 }
 
 function Board({page}:{page:string}){
   const {data,error,retry}=useRead<Schedule>('/api/board/?day='+day)
+  const [nowMs,setNowMs]=useState(()=>Date.now())
+  const [bookingWindow,setBookingWindow]=useState<BookingWindow|null>(null)
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setNowMs(Date.now()),60000)
+    return ()=>window.clearInterval(timer)
+  },[])
+  const handleWindowChange=useCallback((win:BookingWindow|null)=>{
+    setBookingWindow(win)
+  },[])
+  const evalDay=bookingWindow ? bookingWindow.startLocal.slice(0,10) : day
+  const nowClock=new Date(nowMs+330*60000).toISOString().slice(11,16)
+  const evalWindow=bookingWindow
+    ? windowFromLocal(bookingWindow.startLocal, bookingWindow.duration, bookingWindow.travel, bookingWindow.requestId)
+    : (day===context.today ? {startMs:nowMs, endMs:nowMs} : windowFromLocal(`${day}T${nowClock}`))
+  const syncedLabel=bookingWindow && evalWindow
+    ? `Synced ${bookingWindow.requestId ? '#'+bookingWindow.requestId+' · ' : ''}${compactTime(new Date(evalWindow.startMs).toISOString())}–${compactTime(new Date(evalWindow.endMs).toISOString())}`
+    : undefined
+  const overviewLabel=day===context.today
+    ? 'Available now'
+    : (evalWindow ? `At ${compactTime(new Date(evalWindow.startMs).toISOString())} IST` : undefined)
+  const remoteDay=evalDay!==day && /^\d{4}-\d{2}-\d{2}$/.test(evalDay)
   return <>
     <Calendar page={page}/>
     {data ? <div className={'work '+page}>
-      {context.owner ? <Overview data={data}/> : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Reservations data={data}/><Queue data={data}/></div>}
-      <Availability data={data} all={page==='resources'}/>
+      {context.owner
+        ? <OwnerOverview data={data} evalWindow={evalWindow} evalLabel={overviewLabel}/>
+        : page==='board' && <div className="dispatch"><GroupAndWeather data={data}/><Followups/><Queue data={data} onWindowChange={handleWindowChange}/></div>}
+      {remoteDay
+        ? <RemoteAvailability evalDay={evalDay} fallback={data} all={page==='resources'}
+            evalWindow={evalWindow} syncedLabel={syncedLabel}/>
+        : <Availability data={data} all={page==='resources'} evalDay={day}
+            evalWindow={evalWindow} syncedLabel={syncedLabel}/>}
     </div>:<Feedback error={error} retry={retry}/>}
   </>
 }
@@ -163,9 +164,10 @@ function current(){
 
 function App(){
   const [page,set]=useState(current)
+  const [hash,setHash]=useState(location.hash)
   const drawer=useDrawer()
   useEffect(()=>{
-    const navigate=()=>{set(current());window.scrollTo(0,0)}
+    const navigate=()=>{set(current());setHash(location.hash);window.scrollTo(0,0)}
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
@@ -200,9 +202,39 @@ function App(){
           </div>
       </header>
       <main>
+        {settings && hash === '#equipment' && <FleetNav/>}
         {settings ? <Settings/> : context.counter ? <Counter data={context.counter}/> :
           page==='statement' ? <Statement/> : dated ? <Board page={page}/> :
           <Requests key={page} leads={page==='callbacks'}/>}
+      </main>
+    </div>
+  </div>
+}
+
+function StaffWorkspace(){
+  const drawer=useDrawer()
+  const content=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const section=document.getElementById('staff-page-content')
+    if(section && content.current){
+      content.current.append(section)
+      section.hidden=false
+    }
+  },[])
+  const isFleetPage = location.pathname.startsWith('/fleet/')
+  const title = isFleetPage ? 'Fleet' : (staffLinks.find(([href])=>href===activeStaffLink)?.[1]??'Staff workspace')
+  return <div className={drawer.open?'shell showing':'shell'}>
+    <div className="shade" onClick={drawer.close}/>
+    <Sidebar page="" drawer={drawer}/>
+    <div className="workspace" inert={drawer.open}>
+      <header className="staff-workspace-header">
+        <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation"
+          aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
+        <strong>{title}</strong>
+      </header>
+      <main>
+        {isFleetPage && <FleetNav/>}
+        {context.billing ? <Billing data={context.billing} embedded/> : <div ref={content}/>}
       </main>
     </div>
   </div>
@@ -213,4 +245,4 @@ setTimeout(expire, Math.max(0,remaining()))
 window.addEventListener('pagehide',()=>{document.body.hidden=true})
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && remaining()<=0)expire()})
-createRoot(document.getElementById('root')!).render(context.khata ? <Khata data={context.khata} role={context.role} username={context.username}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.billing ? <Billing data={context.billing}/> : <App/>)
+createRoot(document.getElementById('root')!).render(context.khata ? <Khata data={context.khata} role={context.role} username={context.username}/> : context.fleet ? <Fleet data={context.fleet}/> : context.owner_report ? <OwnerReport data={context.owner_report}/> : context.serverPage || (context.billing && context.role!=='F') ? <StaffWorkspace/> : context.billing ? <Billing data={context.billing}/> : <App/>)

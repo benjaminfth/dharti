@@ -31,6 +31,20 @@ def token(request):
 
 def form_page(request, title, form, error="", **context):
     context.setdefault("public", False)
+    context["form_base"] = ("auth_base.html" if context["public"] else
+                            "staff_workspace.html" if request.path.startswith("/board/") else
+                            "farmer_base.html")
+    if "back_url" not in context:
+        if context["public"]:
+            context["back_url"] = "/login/"
+        elif context.get("app"):
+            context["back_url"] = "/board/farmer-registrations/"
+        elif request.path.startswith("/board/farmer-issues/"):
+            context["back_url"] = "/board/farmer-issues/"
+        elif request.path.startswith("/board/farmers/"):
+            context["back_url"] = "/board/farmers/"
+        else:
+            context["back_url"] = "/login/"
     return render(request, "farmer_form.html", dict(title=title, form=form, error=error,
                   token=request.POST.get("token", uuid4()), **context))
 
@@ -157,7 +171,14 @@ def manage(request, action, id=None):
             return redirect("/board/farmers/")
         except Problem as exc:
             return form_page(request, "Farmer " + action, form, exc.data["message"])
-    return form_page(request, "Farmer " + action, form)
+    action_labels = {
+        "create": "Add farmer",
+        "enable": "Enable portal access",
+        "reset": "Reset farmer password",
+        "suspend": "Suspend portal access",
+        "reactivate": "Reactivate portal access",
+    }
+    return form_page(request, action_labels[action], form, back_url=f"/board/farmers/{id}/" if id else "/board/farmers/")
 
 
 @require_GET
@@ -184,7 +205,14 @@ def registrations(request):
     for application in page:
         application.potential_match = accounts.matches(application).exists()
     return render(request, "farmer_registrations.html", {
-        "page": page, "q": q})
+        "page": page,
+        "q": q,
+        "state": request.GET.get("state", ""),
+        "total": FarmerRegistration.objects.count(),
+        "pending_count": FarmerRegistration.objects.filter(state="pending").count(),
+        "review_count": FarmerRegistration.objects.filter(state="review").count(),
+        "approved_count": FarmerRegistration.objects.filter(state="approved").count(),
+    })
 
 
 class EditFarmerForm(forms.Form):
@@ -211,7 +239,13 @@ def farmer_detail(request,id):
         execute(actor_id=request.user.pk,roles="DO",token=token(request),action="staff_farmer_profile",
                 subject=f"farmer:{id}",payload=data,scope=lambda _:Farmer.objects.filter(pk=id).first(),apply=apply)
         return redirect(f"/board/farmers/{id}/")
-    return render(request,"farmer_detail.html",{"farmer":farmer,"form":form,"token":uuid4()})
+    return render(request,"farmer_detail.html",{
+        "farmer":farmer,
+        "form":form,
+        "token":uuid4(),
+        "plots":farmer.plot_set.select_related("village").order_by("label","pk"),
+        "bookings":farmer.request_set.select_related("plot").order_by("-pk"),
+    })
 
 
 @require_GET
@@ -259,7 +293,7 @@ class ReviewForm(forms.Form):
 @require_http_methods(["GET","POST"])
 def review(request, id):
     require_role(request.user, "DO")
-    app = get_object_or_404(FarmerRegistration.objects.select_related("village"), pk=id)
+    app = get_object_or_404(FarmerRegistration.objects.select_related("village", "reviewer", "farmer"), pk=id)
     form = ReviewForm(request.POST or None, initial={"version":app.version})
     form.fields["farmer"].queryset = accounts.matches(app)
     form.fields["farmer"].label_from_instance = lambda f: f"#{f.pk} {f.name} · {f.village.name} · {f.phone}"

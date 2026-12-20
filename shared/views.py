@@ -103,7 +103,7 @@ def current_visit(actor, active):
     if active:
         from field.queries import assigned_jobs
         return assigned_jobs(actor).defer("photo").select_related(
-            "request__farmer", "request__plot", "machine__resource").filter(
+            "request__farmer", "request__plot__village", "machine__resource").filter(
                 pk=active["job"], operator=actor, state="running").first()
 
 
@@ -119,10 +119,23 @@ def landing(request, roles, title):
         raise
     if operator_page and role == "F":
         active = None
+        visit = None
         if request.resolver_match.url_name == "work":
             active = work_context(request.user, timezone.localdate())["active"]
+            visit = current_visit(request.user, active)
+            if active and visit:
+                active = {
+                    **active,
+                    "machine_id": visit.machine_id,
+                    "code": visit.machine.resource.code,
+                    "village": visit.request.plot.village.name if visit.request.plot_id else "",
+                    "farmer": visit.request.farmer.name if visit.request.farmer_id else "",
+                    "service": visit.request.service,
+                    "plot": visit.request.plot.label if visit.request.plot_id else "",
+                    "acres": str(visit.request.plot.acres) if visit.request.plot_id else "",
+                }
         return render(request, "mobile/shell.html", {
-            "active_job": active, "visit": current_visit(request.user, active),
+            "active_job": active, "visit": visit,
             "title": title, "remaining": request.session.get_expiry_age(),
         })
     return render(request, "landing.html", {

@@ -1,0 +1,8 @@
+{% extends "dashboard.html" %}
+{% load staff_workspace %}
+{% block dashboard_payload %}{% staff_dashboard as workspace %}{{ workspace|json_script:"dashboard" }}{% endblock %}
+{% block server_content %}
+<section id="staff-page-content" class="staff-page-content" hidden>
+  {% block panel %}{% endblock %}
+</section>
+{% endblock %}

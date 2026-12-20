@@ -2,7 +2,7 @@
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import Field
 
@@ -30,6 +30,9 @@ class Booking(StrictModel):
     equipment_type: ShortText
     booking_date: str
     preferred_time: ShortText | None
+    duration_minutes: int | None = None
+    tool_subtype: Literal["SPR", "PMP"] | None = None
+    field_acres: Acres | None = None
     crop_type: ShortText | None
     additional_notes: str | None
     replay_key: str
@@ -39,6 +42,8 @@ class WriteResult(StrictModel):
     success: bool
     reference: ShortText | None = None
     reason: Literal["unavailable", "review"] | None = None
+    suggestion: str | None = None
+    details: dict[str, Any] | None = None
 
 
 class ReviewRequired(Exception):
@@ -57,14 +62,16 @@ class Session(StrictModel):
     state: Literal[
         "checking_farmer", "new_farmer", "awaiting_name", "awaiting_village",
         "awaiting_optional_acreage", "awaiting_booking_details",
-        "awaiting_farmer_confirmation", "registered", "processing_booking", "human_handoff",
+        "awaiting_farmer_confirmation", "awaiting_booking_confirmation",
+        "registered", "processing_booking", "human_handoff",
     ] = "checking_farmer"
     language: Literal["en", "ml", "hi"] = "en"
     farmer_id: ShortText | None = None
     farmer: FarmerFields = Field(default_factory=lambda: FarmerFields(
         name=None, village=None, field_acres=None))
     request: RequestFields = Field(default_factory=lambda: RequestFields(
-        equipment_type=None, booking_date=None, preferred_time=None, crop_type=None,
+        equipment_type=None, booking_date=None, preferred_time=None,
+        duration_minutes=None, tool_subtype=None, crop_type=None,
         additional_notes=None))
     wants_booking: bool = False
     skipped_acres: bool = False

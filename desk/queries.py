@@ -1,15 +1,20 @@
 """Read-only dispatch projections. Call only after checking D/O access."""
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
-from django.db.models import Count, Q
+from django.db.models import Count, F, Max, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from .booking import earlier_requests
 from .booking_orders import summarize_order
+from .catalog import equipment_types
 from .notices import key as notice_key
-from .bundles import KINDS, unavailable
-from .models import BookingOrder, Notice, Request, Resource, Slot, Farmer, Plot, Village, EquipmentType, Deal
+from .bundles import KINDS, bundles_map, unavailable
+from .models import (
+    BookingOrder, CompletionConfirmation, Deal, EquipmentCustody, EquipmentType, Farmer,
+    FarmerIssue, FarmerRegistration, Notice, Plot, Request, Resource, Slot, Village,
+)
 
 
 def midnight(day):
@@ -79,16 +84,91 @@ def board(day, kind, equipment_type=None):
          and (not row.operator_id or row.operator.is_active) else "inactive"}
         for row in resources
     ]
-    types = list(EquipmentType.objects.order_by("position", "code").values(
-        "id", "code", "name", "behavior", "position", "active", "version"))
-    return {"items": items, "slots": slots, "queue": [intake(row) for row in day_queue(day)],
-            "equipment_types": types, "bundles": KINDS}
+    types = equipment_types()
+    day_queued = [] if day < timezone.localdate() else list(day_queue(day))
+    extra_services = {row.service for row in day_queued} | {
+        row.request.service for row in occupied.select_related("request") if row.request_id
+    }
+    queue_rows = [intake(row) for row in day_queued]
+    return {"items": items, "slots": slots, "queue": queue_rows,
+            "equipment_types": types, "bundles": bundles_map(extra_services)}
+
+
+def slots_for_requests(*, day=None, request_ids=None):
+    """Return active or completion-time booking slots grouped by request ID."""
+    qs = Slot.objects.filter(
+        reason="booking",
+        request__state__in=("reserved", "running", "out", "done"),
+    )
+    if day is not None:
+        qs = qs.filter(start__lt=midnight(day + timedelta(days=1)), end__gt=midnight(day))
+    if request_ids is not None:
+        qs = qs.filter(request_id__in=request_ids)
+    slots = list(qs.select_related(
+        "request__farmer__village", "request__plot__village", "resource"
+    ).order_by("start", "pk"))
+    done_ids = {s.request_id for s in slots if s.request.state == "done"}
+    latest_release = {}
+    if done_ids:
+        latest_release = dict(
+            Slot.objects.filter(request_id__in=done_ids, reason="booking")
+            .values("request_id").annotate(last=Max("released")).values_list("request_id", "last")
+        )
+    grouped = {}
+    for slot in slots:
+        req = slot.request
+        if req.state in ("reserved", "running", "out"):
+            if slot.released is not None:
+                continue
+        elif slot.released != latest_release.get(req.pk):
+            continue
+        grouped.setdefault(req.pk, (req, []))[1].append(slot)
+    return grouped
+
+
+def earlier_for(row, start, resource_ids):
+    return [
+        f"#{other} · {reason or 'fits this time now'}"
+        for other, reason in earlier_requests(
+            row, start, resource_ids, start - timedelta(minutes=row.travel),
+            start + timedelta(minutes=row.duration))
+    ]
+
+
+def serialize_request(row, *, slots=None, earlier=None, followup=None, rank=None):
+    village = (row.plot or row.farmer).village.name if (row.plot_id or row.farmer_id) else ""
+    item = {
+        **intake(row),
+        "name": row.farmer.name if row.farmer_id else f"Request #{row.pk}",
+        "village": village,
+        "plot_label": row.plot.label if row.plot_id else None,
+        "duration": row.duration,
+        "travel": row.travel,
+        "tool_type": row.tool_type,
+        "arrival": row.created_at,
+        "rank": rank,
+        "followup": followup,
+        "deal": row.deal_id,
+        "day": timezone.localdate(row.desired).isoformat() if row.desired else None,
+    }
+    if slots:
+        first = slots[0]
+        start = first.start + timedelta(minutes=row.travel or 0)
+        item["start"] = start
+        item["end"] = first.end
+        item["slot_day"] = timezone.localdate(start).isoformat()
+        item["codes"] = {s.resource.kind: s.resource_id for s in slots}
+        item["resources"] = [s.resource.code for s in slots]
+        item["earlier"] = earlier or []
+    return item
 
 
 def dashboard_context(day):
+    today = timezone.localdate()
+    is_past = day < today
     monday = day - timedelta(days=day.weekday())
     counts = queue().filter(
-        desired__gte=midnight(monday), desired__lt=midnight(monday + timedelta(days=7))
+        desired__gte=midnight(max(monday, today)), desired__lt=midnight(monday + timedelta(days=7))
     ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).order_by()
     names = list(day_queue(day).select_related("farmer__village", "plot__village"))
     ranks = {}
@@ -112,28 +192,60 @@ def dashboard_context(day):
         key = (service, subtype)
         totals[key] = totals.get(key, 0) + 1
         ranks[pk] = totals[key]
+
+    day_slots = slots_for_requests(day=day)
     assignments = {}
-    bookings = {}
-    slots = Slot.objects.filter(released=None, request__state="reserved",
-                                start__lt=midnight(day + timedelta(days=1)), end__gt=midnight(day))
-    for slot in slots.select_related("request__farmer", "resource").order_by("start", "pk"):
-        row = slot.request
-        bookings[row.pk] = row
-        entry = assignments.setdefault(row.pk, {
-            **intake(row), "name": row.farmer.name, "duration": row.duration,
-            "travel": row.travel, "tool_type": row.tool_type, "codes": {},
-            "start": slot.start + timedelta(minutes=row.travel),
-        })
-        entry["codes"][slot.resource.kind] = slot.resource_id
-    for pk, entry in assignments.items():
-        row = bookings[pk]
-        start = entry["start"]
-        entry["earlier"] = [
-            f"#{other} · {reason or 'fits this time now'}"
-            for other, reason in earlier_requests(
-                row, start, list(entry["codes"].values()), start - timedelta(minutes=row.travel),
-                start + timedelta(minutes=row.duration))
+    dispatched = []
+    earlier_cache = {}
+    for pk, (row, req_slots) in day_slots.items():
+        first = req_slots[0]
+        start = first.start + timedelta(minutes=row.travel)
+        codes = {s.resource.kind: s.resource_id for s in req_slots}
+        if row.state == "reserved":
+            earlier = earlier_for(row, start, list(codes.values()))
+            earlier_cache[pk] = earlier
+            assignments[pk] = {
+                **intake(row), "name": row.farmer.name, "duration": row.duration,
+                "travel": row.travel, "tool_type": row.tool_type, "codes": codes,
+                "start": start, "earlier": earlier,
+            }
+        dispatched.append(serialize_request(
+            row, slots=req_slots, earlier=earlier_cache.get(pk),
+            followup=attention.get(pk), rank=ranks.get(pk),
+        ))
+
+    farmer_ids = {row.farmer_id for row, _ in day_slots.values() if row.farmer_id}
+    if not is_past:
+        farmer_ids |= {row.farmer_id for row in names if row.farmer_id}
+
+    farmer_requests = {}
+    if is_past:
+        for item in dispatched:
+            if item["farmer"] is not None:
+                farmer_requests.setdefault(str(item["farmer"]), []).append(item)
+    elif farmer_ids:
+        all_reqs = list(
+            Request.objects.filter(
+                farmer_id__in=farmer_ids,
+                state__in=("queued", "reserved", "running", "out", "done", "held"),
+            ).select_related("farmer__village", "plot__village").order_by("created_at", "pk")
+        )
+        missing_slot_ids = [
+            r.pk for r in all_reqs
+            if r.state in ("reserved", "running", "out", "done") and r.pk not in day_slots
         ]
+        extra_slots = slots_for_requests(request_ids=missing_slot_ids) if missing_slot_ids else {}
+        for row in all_reqs:
+            req_slots = (day_slots.get(row.pk) or extra_slots.get(row.pk) or (None, None))[1]
+            earlier = earlier_cache.get(row.pk)
+            if earlier is None and row.state == "reserved" and req_slots:
+                start = req_slots[0].start + timedelta(minutes=row.travel)
+                earlier = earlier_for(row, start, [s.resource_id for s in req_slots])
+            farmer_requests.setdefault(str(row.farmer_id), []).append(serialize_request(
+                row, slots=req_slots, earlier=earlier,
+                followup=attention.get(row.pk), rank=ranks.get(row.pk),
+            ))
+
     overdue = Slot.objects.filter(released=None, request__state__in=["running", "out"],
                                   end__lte=timezone.now()).order_by("request_id")
 
@@ -189,6 +301,10 @@ def dashboard_context(day):
         "attention": list(attention.values()),
         "overruns": list(overdue.values_list("request_id", flat=True).distinct()),
         "assignments": list(assignments.values()),
+        "dispatched": dispatched,
+        "farmer_requests": farmer_requests,
+        "is_past": is_past,
+        "services": [t for t in equipment_types() if t["active"] and t["bookable"]],
         "villages": list(Village.objects.order_by("name").values("id", "name", "district", "factor")),
         "day": day,
         "week": {row["day"].isoformat(): row["total"] for row in counts},
@@ -252,7 +368,10 @@ def inbox(filters, page, sort):
         rows = rows.filter(Q(phone__icontains=term) | Q(farmer__name__icontains=term)
                            | Q(plot__label__icontains=term))
     if state := filters.get("state"):
-        rows = rows.filter(state=state)
+        if state == "active":
+            rows = rows.exclude(state__in=("done", "cancelled"))
+        else:
+            rows = rows.filter(state=state)
     if village := filters.get("village"):
         rows = rows.filter(Q(plot__village_id=village) | Q(plot=None, farmer__village_id=village))
     start = (page - 1) * 25
@@ -275,4 +394,111 @@ def inbox(filters, page, sort):
         "plots": [{"id": p.pk, "farmer": p.farmer_id, "village": p.village_id,
                    "label": p.label, "acres": str(p.acres)} for p in plots.values()],
         "page": page, "has_more": len(rows) > 25 or len(directory) > 25,
+    }
+
+
+def owner_summary(day):
+    """Owner-only operational, fleet, and financial overview."""
+    from field.models import Job, Loan, Machine
+    from ledger.models import Charge, Receipt, Wage
+
+    zero = Decimal("0.00")
+    today = timezone.localdate()
+    monday = day - timedelta(days=day.weekday())
+    week_days = [monday + timedelta(days=i) for i in range(7)]
+
+    queued_counts = dict(
+        queue().filter(
+            desired__gte=midnight(max(monday, today)),
+            desired__lt=midnight(monday + timedelta(days=7)),
+        ).annotate(day=TruncDate("desired")).values("day").annotate(total=Count("pk")).values_list("day", "total")
+    )
+
+    week_series = []
+    for d in week_days:
+        day_slots = slots_for_requests(day=d)
+        dispatched_count = sum(1 for row, _ in day_slots.values() if row.state in ("reserved", "running", "out"))
+        done_count = sum(1 for row, _ in day_slots.values() if row.state == "done")
+        week_series.append({
+            "day": d.isoformat(),
+            "queued": queued_counts.get(d, 0),
+            "dispatched": dispatched_count,
+            "done": done_count,
+        })
+
+    selected_stats = next((item for item in week_series if item["day"] == day.isoformat()),
+                          {"day": day.isoformat(), "queued": 0, "dispatched": 0, "done": 0})
+
+    village_counts = {}
+    for row in Request.objects.filter(
+        state__in=("queued", "reserved", "running", "out", "done"),
+        desired__gte=midnight(monday),
+        desired__lt=midnight(monday + timedelta(days=7)),
+    ).values("plot__village__name", "farmer__village__name").annotate(total=Count("pk")):
+        vname = row["plot__village__name"] or row["farmer__village__name"]
+        if vname:
+            village_counts[vname] = village_counts.get(vname, 0) + row["total"]
+    top_villages = [
+        {"name": name, "count": count}
+        for name, count in sorted(village_counts.items(), key=lambda pair: (-pair[1], pair[0]))[:5]
+    ]
+
+    billed_today = Charge.objects.filter(
+        created_at__gte=midnight(today), created_at__lt=midnight(today + timedelta(days=1))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    collected_today = Receipt.objects.filter(
+        created_at__gte=midnight(today), created_at__lt=midnight(today + timedelta(days=1))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    billed_7d = Charge.objects.filter(
+        created_at__gte=midnight(today - timedelta(days=6))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+    collected_7d = Receipt.objects.filter(
+        created_at__gte=midnight(today - timedelta(days=6))
+    ).aggregate(total=Sum("amount"))["total"] or zero
+
+    total_billed = Charge.objects.aggregate(total=Sum("amount"))["total"] or zero
+    total_paid = Receipt.objects.aggregate(total=Sum("amount"))["total"] or zero
+    total_outstanding = max(zero, total_billed - total_paid)
+
+    billed_by_village = dict(
+        Charge.objects.values("village__name").annotate(total=Sum("amount")).values_list("village__name", "total")
+    )
+    paid_by_village = dict(
+        Receipt.objects.values("charge__village__name").annotate(total=Sum("amount")).values_list("charge__village__name", "total")
+    )
+    village_dues = []
+    for vname, btotal in billed_by_village.items():
+        due = (btotal or zero) - (paid_by_village.get(vname) or zero)
+        if due > zero and vname:
+            village_dues.append({"name": vname, "due": due})
+    village_dues.sort(key=lambda item: (-item["due"], item["name"]))
+    village_dues = [{"name": item["name"], "due": f"{item['due']:.2f}"} for item in village_dues[:5]]
+
+    wage_agg = Wage.objects.filter(paid__isnull=True).aggregate(count=Count("pk"), total=Sum("amount"))
+
+    return {
+        "day_stats": selected_stats,
+        "week_series": week_series,
+        "top_villages": top_villages,
+        "finances": {
+            "billed_today": f"{billed_today:.2f}",
+            "collected_today": f"{collected_today:.2f}",
+            "billed_7d": f"{billed_7d:.2f}",
+            "collected_7d": f"{collected_7d:.2f}",
+            "total_outstanding": f"{total_outstanding:.2f}",
+            "unpaid_wages_count": wage_agg["count"] or 0,
+            "unpaid_wages_total": f"{(wage_agg['total'] or zero):.2f}",
+            "village_dues": village_dues,
+        },
+        "operations": {
+            "running_jobs": Job.objects.filter(state="running").count(),
+            "machines_down": Machine.objects.filter(down=True).count(),
+            "service_due": Machine.objects.filter(due__isnull=False, meter__gte=F("due")).count(),
+            "open_custody": EquipmentCustody.objects.filter(returned_at__isnull=True).count(),
+            "open_tool_loans": Loan.objects.filter(returned__isnull=True).count(),
+            "pending_completions": CompletionConfirmation.objects.filter(status="pending_confirmation").count(),
+            "pending_registrations": FarmerRegistration.objects.filter(state__in=("pending", "review")).count(),
+            "open_issues": FarmerIssue.objects.filter(resolved__isnull=True).count(),
+            "attention_notices": Notice.objects.filter(state__in=("pending", "failed", "uncertain")).count(),
+        },
     }

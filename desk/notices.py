@@ -7,7 +7,7 @@ from django.utils import timezone
 from shared.commands import execute
 from shared.errors import Problem
 from shared.permissions import active_actor, require_role
-from .models import Notice
+from .models import EquipmentType, Notice
 
 def enqueue_reminder(row, day, body):
     if not connection.in_atomic_block:
@@ -46,11 +46,16 @@ def enqueue_order_ack(order, lines):
     )
 
 SERVICES = {
+    "tractor": ("ट्रैक्टर", "घंटा"),
     "rotavator": ("ट्रैक्टर और रोटावेटर", "घंटा"),
     "drill": ("ट्रैक्टर और सीड ड्रिल", "एकड़"),
     "combine": ("कंबाइन", "एकड़"),
     "reaper": ("रीपर", "एकड़"),
     "tool": ("उपकरण", "दिन"),
+}
+STANDALONE_SERVICES = {
+    "rotavator": ("रोटावेटर", "घंटा"),
+    "drill": ("सीड ड्रिल", "एकड़"),
 }
 TITLES = {"confirmation": "बुकिंग पक्की है", "change": "बुकिंग बदली गई है",
           "cancel": "बुकिंग रद्द की गई है"}
@@ -66,10 +71,22 @@ def key(row, kind):
     return f"booking:{row.pk}:{row.version}:{kind}"
 
 
+def service_notice_label(code):
+    et = EquipmentType.objects.filter(code=code).first()
+    if et is not None:
+        if code in STANDALONE_SERVICES and not et.requires_tractor:
+            return STANDALONE_SERVICES[code]
+        if code in SERVICES:
+            return SERVICES[code]
+        _, unit = SERVICES.get(et.behavior, ("सेवा", "घंटा"))
+        return et.name, unit
+    return SERVICES.get(code, (code, "घंटा"))
+
+
 def enqueue(row, kind, start):
     if not connection.in_atomic_block:
         raise RuntimeError("Enqueue inside the booking command")
-    service, unit = SERVICES[row.service]
+    service, unit = service_notice_label(row.service)
     local = timezone.localtime(start)
     body = (f"{row.farmer.name} जी, आपकी {TITLES[kind]}। {service}, "
             f"{local:%d/%m/%Y %H:%M} IST। दर ₹{row.rate:,.2f} प्रति {unit}। संदर्भ {row.pk}।")

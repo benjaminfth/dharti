@@ -17,7 +17,7 @@
     message.textContent = 'Submitting the agreed readings and photo…';
     let result;
     try {
-      result = await request('/jobs/'+job.job+'/finish/',current.body,current.key);
+      result = await request('/jobs/'+job.job+'/submit-completion/',current.body,current.key);
     } catch { /* An interrupted upload may already have committed. */ }
     if (current !== submission) return;
     const {code,data,fields:errors,reason} = result || {};
@@ -27,8 +27,8 @@
       clearPhoto();
       form.querySelector('fieldset').hidden = true;
       preview.hidden = true;
-      $('record').querySelector('.badge').textContent = 'Finished';
-      message.textContent = 'Job #' + job.job + ' finished. Confirmation #' + data.id + ' · Event #' + data.event;
+      $('record').querySelector('.badge').textContent = 'Pending Farmer Confirmation';
+      message.textContent = 'Job #' + job.job + ' submitted for confirmation. Status: Pending Farmer Confirmation.';
       $('diesel')?.remove();
       $('open-cash').href = '/bills/';
       $('open-cash').textContent = 'View bill';

@@ -1,0 +1,377 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <a class="erp-back" href="/fleet/overview/">← Fleet overview</a>
+      <div class="erp-title-row">
+        <h1>{{ machine.resource.code }}</h1>
+        {% if op_status == "down" %}
+          <span class="erp-badge danger">Down</span>
+        {% elif op_status == "busy" %}
+          <span class="erp-badge info">Working / Busy</span>
+        {% else %}
+          <span class="erp-badge active">Available</span>
+        {% endif %}
+      </div>
+      <p class="erp-sub">
+        {% if machine.resource.equipment_type %}{{ machine.resource.equipment_type.name }}{% else %}{{ machine.resource.kind|capfirst }}{% endif %}
+        · {% if machine.is_powered %}Powered machine{% else %}Attachment / Tool{% endif %}
+        {% if machine.last_meter_at %} · Meter updated {{ machine.last_meter_at|date:"j M Y, g:i A" }}{% endif %}
+      </p>
+    </div>
+    <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/fleet/">Quick actions</a>
+      <a class="erp-btn-outline" href="/fleet/inventory/">Inventory</a>
+    </div>
+  </div>
+
+  <div class="erp-tabs-bar">
+    <a class="erp-tab{% if tab == 'overview' %} active{% endif %}" href="?tab=overview&from={{ from_date }}&to={{ to_date }}">Overview</a>
+    <a class="erp-tab{% if tab == 'hours' %} active{% endif %}" href="?tab=hours&from={{ from_date }}&to={{ to_date }}">Engine Hours</a>
+    <a class="erp-tab{% if tab == 'jobs' %} active{% endif %}" href="?tab=jobs&from={{ from_date }}&to={{ to_date }}">Job History</a>
+    <a class="erp-tab{% if tab == 'fuel' %} active{% endif %}" href="?tab=fuel&from={{ from_date }}&to={{ to_date }}">Fuel</a>
+    <a class="erp-tab{% if tab == 'maintenance' %} active{% endif %}" href="?tab=maintenance&from={{ from_date }}&to={{ to_date }}">Maintenance{% if alerts %} ({{ alerts|length }}){% endif %}</a>
+    <a class="erp-tab{% if tab == 'breakdowns' %} active{% endif %}" href="?tab=breakdowns&from={{ from_date }}&to={{ to_date }}">Breakdowns{% if affected_bookings %} ({{ affected_bookings|length }}){% endif %}</a>
+    <a class="erp-tab{% if tab == 'finance' %} active{% endif %}" href="?tab=finance&from={{ from_date }}&to={{ to_date }}">Financial Performance</a>
+  </div>
+
+  <div id="fm-error" class="erp-alert erp-toast" role="alert" hidden></div>
+
+  {% if tab == "overview" %}
+  <div class="erp-metrics erp-metrics-3">
+    <div class="erp-metric"><span>Current engine meter</span><strong>{% if machine.is_powered %}{{ machine.meter|floatformat:"-2" }} h{% else %}N/A{% endif %}</strong></div>
+    <div class="erp-metric"><span>Next service due</span><strong>{% if machine.due is not None %}{{ machine.due|floatformat:"-2" }} h{% else %}Not set{% endif %}</strong></div>
+    <div class="erp-metric"><span>Remaining to service</span><strong>{% if remaining_service is not None %}{{ remaining_service|floatformat:"-2" }} h{% else %}—{% endif %}</strong></div>
+  </div>
+  {% if progress_pct is not None %}
+  <div class="erp-card erp-card-spaced"><div class="erp-card-body">
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+      <strong>Service interval progress</strong>
+      <span class="mono">{{ progress_pct }}%</span>
+    </div>
+    <div style="height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden">
+      <div style="height:100%;width:{{ progress_pct }}%;background:{% if remaining_service <= 0 %}#dc2626{% else %}#155c43{% endif %}"></div>
+    </div>
+  </div></div>
+  {% endif %}
+  <div class="erp-detail-grid">
+    <section class="erp-card">
+      <div class="erp-card-head"><h2>Upcoming assignments</h2><span class="erp-count">{{ upcoming_slots|length }}</span></div>
+      <div class="erp-table-wrap"><table class="erp-table erp-table-compact">
+        <thead><tr><th>Request</th><th>Farmer</th><th>Start</th></tr></thead>
+        <tbody>
+          {% for s in upcoming_slots %}
+          <tr><td class="mono">#{{ s.request_id }}</td><td>{{ s.request.farmer.name }}</td><td>{{ s.start|date:"j M Y, g:i A" }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="erp-empty-cell">No upcoming reservations.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+    <section class="erp-card">
+      <div class="erp-card-head"><h2>Active alerts</h2><span class="erp-count">{{ alerts|length }}</span></div>
+      <div class="erp-card-body">
+        {% for a in alerts %}
+          <p style="margin:0 0 8px"><strong>{% if a.severity == 'critical' %}[CRITICAL]{% elif a.severity == 'warning' %}[WARNING]{% else %}[INFO]{% endif %}</strong> {{ a.title }} — <span class="erp-muted">{{ a.detail }}</span></p>
+        {% empty %}<p class="erp-muted" style="margin:0">No active alerts.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  {% elif tab == "hours" %}
+  <div class="erp-metrics">
+    <div class="erp-metric"><span>Current reading</span><strong>{{ machine.meter|floatformat:"-2" }} h</strong></div>
+    <div class="erp-metric"><span>Total engine hours</span><strong>{{ total_engine_hours|floatformat:"-2" }} h</strong></div>
+    <div class="erp-metric"><span>Productive hours</span><strong>{{ total_productive_hours|floatformat:"-2" }} h</strong></div>
+    <div class="erp-metric"><span>Downtime</span><strong>{{ total_downtime_hours|floatformat:"-2" }} h</strong></div>
+  </div>
+  {% if can_edit and machine.is_powered %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Authorized manual meter correction</h2></div>
+    <form class="erp-card-body erp-form" data-fm-post="/fleet/machines/{{ machine.pk }}/meter/">
+      <div class="erp-detail-grid">
+        <div class="erp-field"><label>New reading (hours)</label><input name="reading" required type="number" step="0.01" min="0" value="{{ machine.meter|floatformat:'-2' }}"></div>
+        <div class="erp-field"><label>Mandatory reason</label><input name="reason" required maxlength="255" placeholder="e.g. Replaced broken hour meter"></div>
+      </div>
+      <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Save meter correction</button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Meter reading history</h2><span class="erp-count">{{ meter_logs|length }}</span></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Date</th><th>Source</th><th>Previous</th><th>New</th><th>Delta</th><th>By</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for log in meter_logs %}
+        <tr>
+          <td>{{ log.created_at|date:"j M Y, g:i A" }}</td>
+          <td><span class="erp-badge muted">{{ log.source|capfirst }}</span></td>
+          <td class="mono">{{ log.previous_reading|floatformat:"-2" }} h</td>
+          <td class="mono">{{ log.new_reading|floatformat:"-2" }} h</td>
+          <td class="mono">{% if log.delta >= 0 %}+{% endif %}{{ log.delta|floatformat:"-2" }} h</td>
+          <td>{{ log.actor.username|default:"—" }}</td>
+          <td class="erp-muted">{{ log.reason|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="erp-empty-cell">No meter history recorded yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {% elif tab == "jobs" %}
+  <div class="erp-metrics erp-metrics-3">
+    <div class="erp-metric"><span>Completed jobs</span><strong>{{ completed_jobs_count }}</strong></div>
+    <div class="erp-metric"><span>Total engine hours</span><strong>{{ total_engine_hours|floatformat:"-2" }} h</strong></div>
+    <div class="erp-metric"><span>Total acreage</span><strong>{{ total_acres|floatformat:"-2" }} ac</strong></div>
+  </div>
+  <section class="erp-card">
+    <form method="get" class="erp-filterbar">
+      <input type="hidden" name="tab" value="jobs">
+      <input name="job_q" value="{{ request.GET.job_q }}" placeholder="Search #job, #request, farmer, operator">
+      <select name="job_status">
+        <option value="">All statuses</option>
+        <option value="running"{% if request.GET.job_status == 'running' %} selected{% endif %}>Running</option>
+        <option value="signed"{% if request.GET.job_status == 'signed' %} selected{% endif %}>Completed</option>
+        <option value="interrupted"{% if request.GET.job_status == 'interrupted' %} selected{% endif %}>Interrupted</option>
+      </select>
+      <button type="submit" class="erp-btn-primary">Filter</button>
+    </form>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Job / Req</th><th>Farmer</th><th>Service</th><th>Operator</th><th>Started</th><th>Hours</th><th>Acres</th><th>Charge</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in job_rows %}
+        <tr>
+          <td class="mono"><strong>#{{ row.job.pk }}</strong><small>Req #{{ row.job.request_id }}</small></td>
+          <td>{{ row.job.request.farmer.name|default:"—" }}<small>{% if row.job.request.plot %}{{ row.job.request.plot.label }}{% endif %}</small></td>
+          <td>{{ row.job.request.service|default:"—"|capfirst }}{% if not row.is_primary %}<small>Attachment</small>{% endif %}</td>
+          <td>{{ row.job.operator.username }}</td>
+          <td>{{ row.job.start|date:"j M Y, g:i A" }}</td>
+          <td class="mono">{% if row.engine_hours is not None %}{{ row.engine_hours|floatformat:"-2" }} h{% else %}—{% endif %}</td>
+          <td class="mono">{% if row.job.acres is not None %}{{ row.job.acres|floatformat:"-2" }}{% else %}—{% endif %}</td>
+          <td class="mono">{% if row.charge %}₹{{ row.charge.amount }}{% else %}—{% endif %}</td>
+          <td><span class="erp-badge {% if row.job.state == 'signed' %}active{% elif row.job.state == 'interrupted' %}danger{% else %}info{% endif %}">{{ row.job.state|capfirst }}</span></td>
+        </tr>
+        {% empty %}<tr><td colspan="9" class="erp-empty-cell">No jobs found for this machine.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {% elif tab == "fuel" %}
+  <div class="erp-metrics erp-metrics-3">
+    <div class="erp-metric"><span>Total litres</span><strong>{{ total_litres|floatformat:"-2" }} L</strong></div>
+    <div class="erp-metric"><span>Total fuel cost</span><strong>₹{{ fuel_cost }}</strong></div>
+    <div class="erp-metric"><span>Average / litre</span><strong>₹{{ avg_fuel_price }}</strong></div>
+  </div>
+  {% if can_schedule %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Add fuel entry</h2></div>
+    <form class="erp-card-body erp-form" data-fm-post="/fleet/machines/{{ machine.pk }}/fuel/">
+      <div class="erp-detail-grid">
+        <div class="erp-field"><label>Litres *</label><input name="litres" required type="number" step="0.01" min="0.01"></div>
+        <div class="erp-field"><label>Total cost (₹) *</label><input name="cost" required type="number" step="0.01" min="0"></div>
+        <div class="erp-field"><label>Meter reading (optional)</label><input name="meter_reading" type="number" step="0.01" min="0"></div>
+        <div class="erp-field"><label>Note (optional)</label><input name="note" maxlength="255"></div>
+      </div>
+      <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Record fuel</button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Fuel history ({{ from_date }} to {{ to_date }})</h2></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Date</th><th>Job</th><th>Litres</th><th>Cost</th><th>₹/L</th><th>Recorded by</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for f in fills %}
+        <tr>
+          <td>{{ f.fueled_at|default:f.created_at|date:"j M Y, g:i A" }}</td>
+          <td class="mono">{% if f.job_id %}#{{ f.job_id }}{% else %}Non-job{% endif %}</td>
+          <td class="mono">{{ f.litres|floatformat:"-2" }} L</td>
+          <td class="mono">₹{{ f.cost }}</td>
+          <td class="mono">{% if f.unit_price %}₹{{ f.unit_price }}{% else %}—{% endif %}</td>
+          <td>{{ f.recorded_by.username|default:"Operator" }}</td>
+          <td class="erp-muted">{{ f.note|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="erp-empty-cell">No fuel entries in this date range.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {% elif tab == "maintenance" %}
+  {% if can_schedule and machine.is_powered %}
+  <div class="erp-detail-grid erp-card-spaced">
+    <section class="erp-card">
+      <div class="erp-card-head"><h2>Service interval settings</h2></div>
+      <form class="erp-card-body erp-form" data-fm-post="/fleet/machines/{{ machine.pk }}/service-config/">
+        <div class="erp-field"><label>Service interval (hours) *</label><input name="interval" required type="number" step="0.01" min="0.01" value="{% if machine.interval %}{{ machine.interval|floatformat:'-2' }}{% endif %}"></div>
+        <div class="erp-field"><label>Approaching threshold (hours)</label><input name="approaching_threshold" type="number" step="0.01" min="0" value="{{ machine.approaching_threshold|floatformat:'-2' }}"></div>
+        <div class="erp-field"><label>Last service meter (hours, optional)</label><input name="last_service_meter" type="number" step="0.01" min="0" value="{% if machine.last_service_meter is not None %}{{ machine.last_service_meter|floatformat:'-2' }}{% endif %}"></div>
+        <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Save settings</button></div>
+      </form>
+    </section>
+    <section class="erp-card">
+      <div class="erp-card-head"><h2>Schedule maintenance</h2></div>
+      <form class="erp-card-body erp-form" data-fm-post="/fleet/machines/{{ machine.pk }}/maintenance/">
+        <div class="erp-field"><label>Title *</label><input name="title" required maxlength="150" placeholder="e.g. 250h oil & filter service"></div>
+        <div class="erp-field"><label>Start *</label><input name="scheduled_start" required type="datetime-local"></div>
+        <div class="erp-field"><label>End *</label><input name="scheduled_end" required type="datetime-local"></div>
+        <div class="erp-field"><label>Description</label><input name="description" maxlength="255"></div>
+        <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Schedule</button></div>
+      </form>
+    </section>
+  </div>
+  {% endif %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Maintenance work orders</h2><span class="erp-count">{{ orders|length }}</span></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Title</th><th>Window</th><th>Status</th><th>Completed meter</th><th class="col-actions">Actions</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><strong>{{ o.title }}</strong><small>{{ o.description }}</small></td>
+          <td>{{ o.scheduled_start|date:"j M, g:i A" }} – {{ o.scheduled_end|date:"j M, g:i A" }}</td>
+          <td><span class="erp-badge {% if o.status == 'completed' %}active{% elif o.status == 'in_progress' %}warn{% elif o.status == 'cancelled' %}danger{% else %}info{% endif %}">{{ o.status|capfirst }}</span></td>
+          <td class="mono">{% if o.completion_meter is not None %}{{ o.completion_meter|floatformat:"-2" }} h{% else %}—{% endif %}</td>
+          <td class="col-actions">
+            {% if can_schedule and o.status == "scheduled" %}
+              <button type="button" class="erp-action-link" data-fm-action="/fleet/maintenance/{{ o.pk }}/action/" data-body='{"action":"start","version":{{ o.version }}}'>Start</button>
+              <button type="button" class="erp-btn-primary erp-btn-sm" data-fm-action="/fleet/maintenance/{{ o.pk }}/action/" data-body='{"action":"complete","version":{{ o.version }},"cost":"0.00"}'>Complete</button>
+              <button type="button" class="erp-action-link danger" data-fm-action="/fleet/maintenance/{{ o.pk }}/action/" data-body='{"action":"cancel","version":{{ o.version }}}'>Cancel</button>
+            {% elif can_schedule and o.status == "in_progress" %}
+              <button type="button" class="erp-btn-primary erp-btn-sm" data-fm-action="/fleet/maintenance/{{ o.pk }}/action/" data-body='{"action":"complete","version":{{ o.version }},"cost":"0.00"}'>Complete</button>
+              <button type="button" class="erp-action-link danger" data-fm-action="/fleet/maintenance/{{ o.pk }}/action/" data-body='{"action":"cancel","version":{{ o.version }}}'>Cancel</button>
+            {% else %}<span class="erp-muted">—</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="erp-empty-cell">No maintenance orders scheduled.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {% elif tab == "breakdowns" %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Affected bookings requiring rescheduling</h2><span class="erp-count">{{ affected_bookings|length }}</span></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Request</th><th>Farmer</th><th>Service</th><th>Original date</th><th>Compatible alternatives</th><th class="col-actions">Action</th></tr></thead>
+      <tbody>
+        {% for b in affected_bookings %}
+        <tr>
+          <td class="mono"><strong>#{{ b.request_id }}</strong></td>
+          <td>{{ b.farmer }}<small>{{ b.village }}</small></td>
+          <td>{{ b.service|capfirst }}</td>
+          <td>{{ b.desired|date:"j M Y, g:i A" }}</td>
+          <td>{% for alt in b.alternatives %}<span class="erp-badge active">{{ alt.code }}</span> {% empty %}<span class="erp-muted">None free now</span>{% endfor %}</td>
+          <td class="col-actions"><a class="erp-action-link" href="/board/?day={{ b.day }}">Reschedule on board</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="erp-empty-cell">No affected bookings awaiting rescheduling.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% if can_edit %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Record itemized repair expense</h2></div>
+    <form class="erp-card-body erp-form" data-fm-post="/fleet/machines/{{ machine.pk }}/expense/">
+      <div class="erp-detail-grid">
+        <div class="erp-field"><label>Description *</label><input name="description" required maxlength="255"></div>
+        <div class="erp-field"><label>Date</label><input name="expense_date" type="date" value="{{ to_date }}"></div>
+        <div class="erp-field"><label>Parts cost (₹)</label><input name="parts_cost" type="number" step="0.01" min="0" value="0.00"></div>
+        <div class="erp-field"><label>Labour cost (₹)</label><input name="labour_cost" type="number" step="0.01" min="0" value="0.00"></div>
+        <div class="erp-field"><label>External cost (₹)</label><input name="external_cost" type="number" step="0.01" min="0" value="0.00"></div>
+        <div class="erp-field"><label>Other cost (₹)</label><input name="other_cost" type="number" step="0.01" min="0" value="0.00"></div>
+      </div>
+      <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Save repair expense</button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Fault &amp; breakdown history</h2></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Fault</th><th>Details</th><th>Reported</th><th>Fixed</th><th>Mechanic</th></tr></thead>
+      <tbody>
+        {% for f in faults %}
+        <tr>
+          <td class="mono">#{{ f.pk }}</td><td>{{ f.detail }}</td><td>{{ f.created_at|date:"j M Y, g:i A" }}</td>
+          <td>{% if f.fixed %}{{ f.fixed|date:"j M Y, g:i A" }}{% else %}<span class="erp-badge danger">Open</span>{% endif %}</td>
+          <td>{{ f.mechanic.username|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="erp-empty-cell">No faults recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {% elif tab == "finance" %}
+  <form method="get" class="erp-card erp-filterbar erp-card-spaced">
+    <input type="hidden" name="tab" value="finance">
+    <input type="date" name="from" value="{{ from_date }}">
+    <input type="date" name="to" value="{{ to_date }}">
+    <button type="submit" class="erp-btn-primary">Apply range</button>
+  </form>
+  <div class="erp-metrics">
+    <div class="erp-metric erp-metric-ok"><span>Earned revenue</span><strong>₹{{ earned_revenue }}</strong></div>
+    <div class="erp-metric"><span>Collected cash</span><strong>₹{{ collected_cash }}</strong></div>
+    <div class="erp-metric erp-metric-warn"><span>Outstanding</span><strong>₹{{ outstanding }}</strong></div>
+    <div class="erp-metric"><span>Operating contribution</span><strong>₹{{ contribution }}{% if margin_pct is not None %} ({{ margin_pct }}%){% endif %}</strong></div>
+  </div>
+  <div class="erp-metrics">
+    <div class="erp-metric"><span>Diesel expenses</span><strong>₹{{ fuel_cost }}</strong></div>
+    <div class="erp-metric"><span>Operator wages</span><strong>₹{{ wages }}</strong></div>
+    <div class="erp-metric"><span>Maintenance &amp; repair</span><strong>₹{{ maintenance_total }}</strong></div>
+    <div class="erp-metric"><span>Total operating costs</span><strong>₹{{ total_operating_cost }}</strong></div>
+  </div>
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Job charges ({{ charges|length }})</h2></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Charge</th><th>Request</th><th>Qty</th><th>Rate</th><th class="col-num">Amount</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for c in charges %}
+        <tr><td class="mono">#{{ c.pk }}</td><td class="mono">#{{ c.request_id }}</td><td class="mono">{{ c.quantity|floatformat:"-2" }} {{ c.unit }}</td><td class="mono">₹{{ c.rate }}</td><td class="col-num mono"><strong>₹{{ c.amount }}</strong></td><td>{{ c.created_at|date:"j M Y" }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="erp-empty-cell">No charges in this date range.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% if expenses %}
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Repair expenses</h2></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Date</th><th>Description</th><th class="col-num">Parts</th><th class="col-num">Labour</th><th class="col-num">External</th><th class="col-num">Other</th><th class="col-num">Total</th></tr></thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr><td>{{ e.expense_date|date:"j M Y" }}</td><td>{{ e.description }}</td><td class="col-num mono">₹{{ e.parts_cost }}</td><td class="col-num mono">₹{{ e.labour_cost }}</td><td class="col-num mono">₹{{ e.external_cost }}</td><td class="col-num mono">₹{{ e.other_cost }}</td><td class="col-num mono"><strong>₹{{ e.total_cost }}</strong></td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+<script>
+(function () {
+  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; }
+  function showErr(t) { var e = document.getElementById('fm-error'); if (e) { e.textContent = t; e.hidden = false; } }
+  async function send(url, payload) {
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrf(),
+        'Idempotency-Key': (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) { location.reload(); return; }
+    var d = {}; try { d = await res.json(); } catch (_) {}
+    showErr(d.message || 'Operation failed.');
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f.hasAttribute('data-fm-post')) return;
+    e.preventDefault();
+    var p = {};
+    new FormData(f).forEach(function (v, k) { if (v !== '') p[k] = v; });
+    send(f.getAttribute('data-fm-post'), p);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fm-action]');
+    if (!b) return;
+    send(b.getAttribute('data-fm-action'), JSON.parse(b.getAttribute('data-body')));
+  });
+})();
+</script>
+{% endblock %}

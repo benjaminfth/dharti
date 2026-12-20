@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
@@ -5,12 +6,23 @@ from django.db.models import F, Q
 from desk.models import Record, Request, Resource, foreign, quantity
 
 
+POWERED_KINDS = ("tractor", "combine", "reaper")
+
+
 class Machine(Record):
     resource = models.OneToOneField(Resource, on_delete=models.PROTECT)
     meter = quantity(default=0)
     due = quantity(null=True)
     interval = quantity(null=True)
+    approaching_threshold = quantity(default=Decimal("10"))
+    last_service_meter = quantity(null=True, blank=True)
+    last_service_at = models.DateTimeField(null=True, blank=True)
+    last_meter_at = models.DateTimeField(null=True, blank=True)
     down = models.BooleanField(default=False)
+
+    @property
+    def is_powered(self):
+        return self.resource.kind in POWERED_KINDS
 
     class Meta:
         constraints = [
@@ -69,10 +81,15 @@ class Job(Record):
 
 
 class Fill(Record):
-    job = foreign(Job)
+    job = foreign(Job, null=True, blank=True)
     machine = foreign(Machine)
+    recorded_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
     litres = quantity()
     cost = models.DecimalField(max_digits=16, decimal_places=2)
+    unit_price = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    fueled_at = models.DateTimeField(null=True, blank=True)
+    meter_reading = quantity(null=True, blank=True)
+    note = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
         indexes = [models.Index(fields=["machine", "created_at"])]
@@ -151,17 +168,133 @@ class Service(Record):
 class Part(Record):
     sku = models.CharField(max_length=255, unique=True)
     label = models.CharField(max_length=255)
+    description = models.CharField(max_length=255, blank=True, default="")
+    category = models.CharField(max_length=64, blank=True, default="")
+    compatible_types = models.CharField(max_length=255, blank=True, default="")
+    unit = models.CharField(max_length=24, default="unit")
+    unit_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
     minimum = models.PositiveIntegerField(default=0)
+    active = models.BooleanField(default=True)
 
 
 class Movement(Record):
     part = foreign(Part)
     delta = models.IntegerField()
+    kind = models.CharField(max_length=16, default="adjustment")
+    unit_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
     reason = models.CharField(max_length=255)
-    service = foreign(Service, null=True)
+    service = foreign(Service, null=True, blank=True)
+    fault = foreign(Fault, null=True, blank=True)
+    recorded_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(condition=Q(delta__lt=0) | Q(delta__gt=0, service__isnull=True),
                                    name="signed_part_movement"),
+        ]
+
+
+class MeterLog(Record):
+    machine = foreign(Machine)
+    job = foreign(Job, null=True, blank=True)
+    service = foreign(Service, null=True, blank=True)
+    actor = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
+    source = models.CharField(max_length=16, default="job")
+    previous_reading = quantity()
+    new_reading = quantity()
+    delta = quantity()
+    reason = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        indexes = [models.Index(fields=["machine", "created_at"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(previous_reading__gte=0, new_reading__gte=0),
+                name="valid_meter_log_readings",
+            ),
+        ]
+
+
+MAINTENANCE_ORDER_STATES = ("scheduled", "in_progress", "completed", "cancelled")
+
+
+class MaintenanceOrder(Record):
+    machine = foreign(Machine)
+    assigned_to = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    created_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    title = models.CharField(max_length=150)
+    description = models.CharField(max_length=255, blank=True, default="")
+    scheduled_start = models.DateTimeField()
+    scheduled_end = models.DateTimeField()
+    status = models.CharField(max_length=16, default="scheduled")
+    completion_meter = quantity(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    service = foreign(Service, null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        indexes = [models.Index(fields=["machine", "status", "scheduled_start"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(scheduled_end__gt=F("scheduled_start"))
+                & Q(status__in=MAINTENANCE_ORDER_STATES, version__gt=0),
+                name="valid_maintenance_order",
+            ),
+        ]
+
+
+ALERT_KINDS = ("approaching", "due", "overdue", "scheduled", "breakdown")
+ALERT_SEVERITIES = ("info", "warning", "critical")
+
+
+class MaintenanceAlert(Record):
+    machine = foreign(Machine)
+    kind = models.CharField(max_length=16)
+    severity = models.CharField(max_length=16, default="warning")
+    title = models.CharField(max_length=150)
+    detail = models.CharField(max_length=255, blank=True, default="")
+    current_meter = quantity(null=True, blank=True)
+    threshold_meter = quantity(null=True, blank=True)
+    unique_key = models.CharField(max_length=128, unique=True)
+    active = models.BooleanField(default=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["active", "severity"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=ALERT_KINDS, severity__in=ALERT_SEVERITIES),
+                name="valid_maintenance_alert",
+            ),
+        ]
+
+
+class RepairExpense(Record):
+    machine = foreign(Machine)
+    service = models.OneToOneField(Service, null=True, blank=True, on_delete=models.PROTECT)
+    fault = foreign(Fault, null=True, blank=True)
+    description = models.CharField(max_length=255)
+    parts_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    labour_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    external_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    other_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    total_cost = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    expense_date = models.DateField()
+    recorded_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
+    receipt_ref = models.CharField(max_length=128, blank=True, default="")
+    note = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        indexes = [models.Index(fields=["machine", "expense_date"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    parts_cost__gte=0,
+                    labour_cost__gte=0,
+                    external_cost__gte=0,
+                    other_cost__gte=0,
+                    total_cost=F("parts_cost") + F("labour_cost") + F("external_cost") + F("other_cost"),
+                ),
+                name="valid_repair_expense",
+            ),
         ]

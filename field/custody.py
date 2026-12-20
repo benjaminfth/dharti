@@ -110,6 +110,7 @@ def return_tool(*, actor_id, loan_id, token, payload):
         loans = Loan.objects.filter(request=loan.request)
         expected = int(loan.request.requested_quantity or 1)
         if loans.count() == expected and not loans.filter(returned=None).exists():
+            Slot.objects.filter(request=loan.request, released=None).update(released=counter_time())
             transition(loan.request, "done")
             from ledger.posting import post_tool
             post_tool(loan)

@@ -1,6 +1,53 @@
-{% extends "farmer_base.html" %}
+{% extends "staff_workspace.html" %}
 {% block panel %}
-<a href="/board/farmers/">← Farmers</a><h1>Farmer issues</h1>
-<p>Review requests in the existing dispatch board before resolving them here.</p>
-<div class="table-scroll"><table><thead><tr><th>Farmer</th><th>Booking</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for i in rows %}<tr><td>{{ i.farmer.name }}</td><td>{{ i.request_id|default:"—" }}</td><td>{{ i.kind }} · {{ i.detail }}</td><td>{% if i.resolved %}Resolved · {{ i.response }}{% else %}Open{% endif %}</td><td>{% if not i.resolved %}<a href="/board/farmer-issues/{{ i.pk }}/">Respond</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No issues.</td></tr>{% endfor %}</tbody></table></div>
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <a class="erp-back" href="/board/farmers/">← Farmers</a>
+      <h1>Farmer issues</h1>
+      <p class="erp-sub">Review requests on the dispatch board before resolving farmer issues here</p>
+    </div>
+  </div>
+  <div class="erp-card">
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Farmer</th>
+            <th>Booking</th>
+            <th>Issue</th>
+            <th>Status</th>
+            <th class="col-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in rows %}
+          <tr>
+            <td><a class="erp-name" href="/board/farmers/{{ i.farmer_id }}/">{{ i.farmer.name }}</a></td>
+            <td class="mono">{% if i.request_id %}#{{ i.request_id }}{% else %}—{% endif %}</td>
+            <td>{{ i.kind|capfirst }}<small>{{ i.detail }}</small></td>
+            <td>
+              {% if i.resolved %}
+                <span class="erp-badge active">Resolved</span>
+                {% if i.response %}<small>{{ i.response }}</small>{% endif %}
+              {% else %}
+                <span class="erp-badge warn">Open</span>
+              {% endif %}
+            </td>
+            <td class="col-actions">
+              {% if not i.resolved %}
+                <a class="erp-action-link" href="/board/farmer-issues/{{ i.pk }}/">Respond</a>
+              {% else %}
+                <span class="erp-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="erp-empty-cell">No farmer issues recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}

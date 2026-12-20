@@ -5,8 +5,10 @@ import {jsonCommand,RequestError} from './api'
 type Ack = {id:number,status:string,event:number}
 type Values = Record<string,string|number|boolean>
 
-export function Command({path,action,children,values={},done=()=>location.reload()}:{
-  path:string,action:string,children:ReactNode,values?:Values,done?:(id:number)=>void
+const BOOL_FIELDS = new Set(['active', 'hold', 'bookable', 'requires_tractor', 'requires_operator'])
+
+export function Command({path,action,children,values={},emptyFields=['phone','factor'],done=()=>location.reload()}:{
+  path:string,action:string,children:ReactNode,values?:Values,emptyFields?:string[],done?:(id:number)=>void
 }){
   const [error,setError]=useState('')
   const [saving,setSaving]=useState(false)
@@ -16,10 +18,10 @@ export function Command({path,action,children,values={},done=()=>location.reload
     if(busy.current)return
     const data={...values}
     for(const [key,value] of new FormData(form)){
-      if(!value && !['phone','factor'].includes(key))continue
+      if(!value && !emptyFields.includes(key))continue
       if(['desired','latest','start','end'].includes(key))data[key]=value+':00+05:30'
       else if(['farmer','village','plot','duration','travel','id','deal','position'].includes(key))data[key]=Number(value)
-      else if(key==='active'||key==='hold')data[key]=value==='true'
+      else if(BOOL_FIELDS.has(key))data[key]=value==='true'
       else data[key]=String(value)
     }
     const resources=new FormData(form).getAll('resource')
@@ -74,22 +76,25 @@ interface Directory {
 }
 const village=(id:number)=>context.villages.find(v=>v.id===id)?.name
 
-function localInput(value:string|null|undefined, fallback:string){
-  if(!value)return fallback
-  return new Date(Date.parse(value)+330*60000).toISOString().slice(0,16)
-}
-
 function IntakeForm({row}:{row:Intake}){
-  const selectedDay=useRef(row.desired ? localInput(row.desired, day).slice(0,10) : day)
+  const selectedDay=useRef(day)
+  const serviceOptions = context.services?.length ? context.services : [
+    {code:'rotavator',name:'Rotavator',behavior:'rotavator'},
+    {code:'drill',name:'Seed drill',behavior:'drill'},
+    {code:'combine',name:'Combine',behavior:'combine'},
+    {code:'reaper',name:'Reaper',behavior:'reaper'},
+    {code:'tool',name:'Tool',behavior:'tool'},
+  ]
   const [farmer,choose]=useState(row.farmer ?? 0)
-  const [service,select]=useState(row.service ?? 'rotavator')
+  const [service,select]=useState(row.service ?? serviceOptions[0]?.code ?? 'rotavator')
   const [plot,setPlot]=useState(row.plot ?? 0)
   const {data,error,retry}=useRead<Directory>('/api/desk/?q='+encodeURIComponent(row.phone))
   if(!data)return <p>{error?<button onClick={retry}>Retry lookup</button>:'Checking contacts…'}</p>
   const farmers=data.farmers.filter(f=>f.phone===row.phone)
   const plots=data.plots.filter(p=>p.farmer===farmer)
+  const behavior=serviceOptions.find(s=>s.code===service)?.behavior ?? service
   return <section className="intake">
-    <h2>Complete request #{row.id}{row.order_ref && <small> · {row.order_ref}{row.requested_quantity ? ' · Qty '+row.requested_quantity : ''}</small>}</h2>
+    <h2>Complete request #{row.id}</h2>
     <label>Farmer at {row.phone}<select value={farmer} onChange={e=>{choose(+e.target.value);setPlot(0)}}>
       <option value={0}>Choose contact</option>
       {farmers.map(f=><option key={f.id} value={f.id}>{f.name} · {village(f.village)} · #{f.id}</option>)}
@@ -110,10 +115,9 @@ function IntakeForm({row}:{row:Intake}){
       <Command key={farmer} path={'/requests/'+row.id+'/queue/'} values={{farmer,version:row.version}}
         action="Add to queue" done={()=>location.assign('/board/?day='+selectedDay.current+'#board')}>
         <label>Service<select name="service" value={service} onChange={e=>select(e.target.value)}>
-          <option value="rotavator">Rotavator</option><option value="drill">Seed drill</option>
-          <option value="combine">Combine</option><option value="reaper">Reaper</option><option value="tool">Tool</option>
+          {serviceOptions.map(opt=><option key={opt.code} value={opt.code}>{opt.name}</option>)}
         </select></label>
-        {service==='tool'?<label>Tool<select name="tool_type" defaultValue={row.tool_type ?? 'SPR'}><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label>:<>
+        {service==='tool'?<label>Tool<select name="tool_type"><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label>:<>
           <label>Field<select name="plot" required value={plot||''} onChange={e=>setPlot(+e.target.value)}>
             <option value="">Choose field</option>{plots.map(p=><option key={p.id} value={p.id}>{p.label} · {village(p.village)} · {Number(p.acres)} ac</option>)}
           </select></label>
@@ -125,13 +129,13 @@ function IntakeForm({row}:{row:Intake}){
             (service==='tool'?farmers.find(f=>f.id===farmer)?.village:plots.find(p=>p.id===plot)?.village))
             .map(d=><option key={d.id} value={d.id}>{d.name} · ₹{d.rate}</option>)}
         </select></label>
-        {service==='reaper' && <label>Agreed ₹ per acre<input name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
-        <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={localInput(row.desired, day+'T06:00')}
+        {behavior==='reaper' && <label>Agreed ₹ per acre<input name="rate" placeholder="0.00" pattern="[0-9]+[.][0-9]{2}"/></label>}
+        <label>Earliest start (IST)<input required type="datetime-local" name="desired" defaultValue={day+'T06:00'}
           onChange={e=>selectedDay.current=e.target.value.slice(0,10)}/></label>
-        <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={localInput(row.latest, day+'T18:00')}/></label>
-        <label>Duration (min)<input required name="duration" type="number" min="1" defaultValue={row.duration ?? 120}/></label>
-        <label key={service}>Travel (min)<input required name="travel" type="number" min={service==='tool'?0:30}
-          readOnly={service==='tool'} defaultValue={service==='tool'?0:30}/></label>
+        <label>Latest finish (IST)<input required type="datetime-local" name="latest" defaultValue={day+'T18:00'}/></label>
+        <label>Duration (min)<input required name="duration" type="number" min="1" defaultValue="120"/></label>
+        <label key={service}>Travel (min)<input required name="travel" type="number" min={behavior==='tool'?0:30}
+          readOnly={behavior==='tool'} defaultValue={behavior==='tool'?0:30}/></label>
       </Command>
     </>}
   </section>

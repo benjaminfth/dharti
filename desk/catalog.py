@@ -11,8 +11,20 @@ from .models import Business, Employee, EquipmentType, EQUIPMENT_BEHAVIORS, Reso
 
 
 def equipment_types():
-    return list(EquipmentType.objects.values("id", "code", "name", "behavior", "position",
-                                             "active", "version"))
+    return [
+        {
+            "id": row["id"], "code": row["code"], "name": row["name"],
+            "behavior": row["behavior"], "position": row["position"], "active": row["active"],
+            "bookable": row["bookable"], "requires_tractor": row["requires_tractor"],
+            "requires_operator": row["requires_operator"],
+            "rate": str(row["rate"]) if row["rate"] is not None else "",
+            "version": row["version"],
+        }
+        for row in EquipmentType.objects.values(
+            "id", "code", "name", "behavior", "position", "active",
+            "bookable", "requires_tractor", "requires_operator", "rate", "version"
+        )
+    ]
 
 
 def matches_equipment_type(code):
@@ -24,16 +36,35 @@ def validate_type_name(name):
         invalid("name")
 
 
+def validate_type_bundle(behavior, requires_tractor, rate_raw):
+    if requires_tractor and behavior not in ("rotavator", "drill"):
+        raise Problem(422, "invalid_measurement", "Only rotavator and seed drill types can require a tractor.")
+    if rate_raw == "":
+        return None
+    if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", rate_raw) or Decimal(rate_raw) <= 0:
+        raise Problem(422, "invalid_measurement", "Rates must be positive with two decimal places.")
+    return Decimal(rate_raw)
+
+
 def create_equipment_type(actor, pk, data):
     code = data["code"]
     validate_type_name(data["name"])
     if code == "operator" or not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", code):
         invalid("code")
-    if data["behavior"] not in EQUIPMENT_BEHAVIORS:
+    behavior = data["behavior"]
+    if behavior not in EQUIPMENT_BEHAVIORS:
         invalid("behavior")
+    bookable = data.get("bookable", True)
+    requires_tractor = data.get("requires_tractor", behavior in ("rotavator", "drill"))
+    requires_operator = data.get("requires_operator", behavior != "tool")
+    rate = validate_type_bundle(behavior, requires_tractor, data.get("rate", ""))
     if EquipmentType.objects.filter(code=code).exists():
         raise Problem(409, "duplicate_reference", "Equipment type code already registered.")
-    return EquipmentType.objects.create(**data).pk, "created"
+    return EquipmentType.objects.create(
+        code=code, name=data["name"], behavior=behavior, position=data["position"],
+        bookable=bookable, requires_tractor=requires_tractor,
+        requires_operator=requires_operator, rate=rate,
+    ).pk, "created"
 
 
 def update_equipment_type(actor, pk, data):
@@ -45,11 +76,20 @@ def update_equipment_type(actor, pk, data):
     if row.active and not data["active"]:
         for unit in Resource.objects.filter(matches_equipment_type(row.code)):
             protect_work(unit)
+    requires_tractor = data.get("requires_tractor", row.requires_tractor)
+    rate_raw = data["rate"] if "rate" in data else (str(row.rate) if row.rate is not None else "")
+    row.rate = validate_type_bundle(row.behavior, requires_tractor, rate_raw)
     row.name = data["name"]
     row.position = data["position"]
     row.active = data["active"]
+    row.bookable = data.get("bookable", row.bookable)
+    row.requires_tractor = requires_tractor
+    row.requires_operator = data.get("requires_operator", row.requires_operator)
     row.version += 1
-    row.save(update_fields=["name", "position", "active", "version"])
+    row.save(update_fields=[
+        "name", "position", "active", "bookable",
+        "requires_tractor", "requires_operator", "rate", "version",
+    ])
     return pk, "updated"
 
 
@@ -113,7 +153,7 @@ def save_village(actor, pk, data):
     return village.pk, "saved"
 
 
-STANDARD = ("rotavator", "drill", "combine", "tool")
+STANDARD = ("tractor", "rotavator", "drill", "combine", "tool")
 
 
 def business():
@@ -136,6 +176,8 @@ def update_business(actor, pk, data):
     row.name = data["name"]
     row.phone = data["phone"]
     for key in STANDARD:
+        if key not in data:
+            continue
         amount = data[key]
         if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", amount) or Decimal(amount) <= 0:
             raise Problem(422, "invalid_measurement", "Rates must be positive with two decimal places.")

@@ -104,17 +104,17 @@ class AgentTests(TestCase):
         self.processor.process_message(event(str(len(self.store.results)), text))
         return self.store.results[-1]
 
-    def test_existing_voice_and_identity_isolation(self):
+    def test_existing_voice_requires_confirmation_and_identity_isolation(self):
         self.business.farmer_id = "F1"
-        result = self.send(extraction(request={**BOOK, "id": "attacker"}, language="ml",
-                                      farmer={"name": "Other", "phone": "spoof"},
-                                      sender_phone_number="spoof", wa_id="spoof"))
+        summary = self.send(extraction(request={**BOOK, "id": "attacker"}, language="ml",
+                                       farmer={"name": "Other", "phone": "spoof"},
+                                       sender_phone_number="spoof", wa_id="spoof"))
         self.assertEqual(self.business.lookup, [PHONE])
         self.assertFalse(self.business.registrations)
-        booking, = self.business.bookings
-        self.assertEqual((booking.farmer_id, booking.phone_number), ("F1", PHONE))
-        self.assertEqual(booking.booking_date, "2026-12-20")
-        self.assertIn("സ്ഥിരീകരിച്ചു", result.reply)
+        # Never book before explicit YES.
+        self.assertFalse(self.business.bookings)
+        self.assertEqual(summary.session.state, "awaiting_booking_confirmation")
+        self.assertIn("YES", summary.reply)
         self.media.assert_called_once_with("123", "12")
         kwargs = self.generate.call_args.kwargs
         self.assertEqual(kwargs["contents"][0].inline_data.data, b"OggS-test-opus")
@@ -122,7 +122,30 @@ class AgentTests(TestCase):
         self.assertEqual(kwargs["config"].response_mime_type, "application/json")
         self.assertEqual(self.factory.call_args.kwargs["http_options"].timeout, 30000)
 
-    def test_new_voice_registration_retains_booking_after_skip(self):
+        confirmed = self.send(text="അതെ")
+        booking, = self.business.bookings
+        self.assertEqual((booking.farmer_id, booking.phone_number), ("F1", PHONE))
+        self.assertEqual(booking.booking_date, "2026-12-20")
+        self.assertIn("സ്ഥിരീകരിച്ചു", confirmed.reply)
+
+    def test_correction_before_confirmation_reprompts_without_booking(self):
+        self.business.farmer_id = "F1"
+        self.send(extraction(request={**BOOK, "preferred_time": "9 AM", "duration_minutes": 120}))
+        self.assertFalse(self.business.bookings)
+        revised = self.send(extraction("booking", request={"preferred_time": "2 PM", "duration_minutes": 240}),
+                            text="Make it 2 PM for 4 hours")
+        self.assertFalse(self.business.bookings)
+        self.assertEqual(revised.session.state, "awaiting_booking_confirmation")
+        self.assertEqual(revised.session.request.preferred_time, "2 PM")
+        self.assertEqual(revised.session.request.duration_minutes, 240)
+        self.assertIn("14:00", revised.reply)
+        self.assertIn("4 hrs", revised.reply)
+        # Cancel draft without writing anything.
+        cancelled = self.send(text="NO")
+        self.assertFalse(self.business.bookings)
+        self.assertEqual(cancelled.session.state, "registered")
+
+    def test_new_voice_registration_retains_booking_after_skip_and_confirms_both(self):
         first = self.send(extraction(request=BOOK, language="hi"))
         self.assertEqual(first.session.state, "awaiting_name")
         self.assertIn("नाम", first.reply)
@@ -134,11 +157,16 @@ class AgentTests(TestCase):
         self.assertIn("East", summary.reply)
         self.assertEqual(summary.session.state, "awaiting_farmer_confirmation")
         self.assertFalse(self.business.registrations)
-        result = self.send(text="YES")
-        self.assertEqual(self.generate.call_count, 3)
+        # First YES confirms registration and asks for booking confirmation (FakeBusiness profile has 4 ac).
+        reg_done = self.send(text="YES")
         self.assertEqual(len(self.business.registrations), 1)
         self.assertIsNone(self.business.registrations[0].field_acres)
         self.assertEqual(self.business.registrations[0].phone_number, PHONE)
+        self.assertFalse(self.business.bookings)
+        self.assertEqual(reg_done.session.state, "awaiting_booking_confirmation")
+        self.assertIn("YES", reg_done.reply)
+        # Second YES confirms the booking!
+        result = self.send(text="YES")
         self.assertEqual(self.business.bookings[0].booking_date, "2026-12-20")
         self.assertIn("B1", result.reply)
         self.assertFalse(result.session.wants_booking)
@@ -169,9 +197,12 @@ class AgentTests(TestCase):
     def test_conflict_never_confirms_twice(self):
         self.business.farmer_id = "F1"
         self.send(extraction(request=BOOK))
-        result = self.send(extraction(request=BOOK))
+        self.send(text="YES")
         self.assertEqual(len(self.business.bookings), 1)
-        self.assertIn("unavailable", result.reply)
+        self.send(extraction(request=BOOK))
+        result = self.send(text="YES")
+        self.assertEqual(len(self.business.bookings), 1)
+        self.assertIn("booked", result.reply.casefold())
         self.assertIsNone(result.session.request.booking_date)
         self.assertEqual(result.session.request.equipment_type, "seed_drill")
 
@@ -202,7 +233,8 @@ class AgentTests(TestCase):
         status = event()
         status.kind = "status.read"
         self.assertEqual(self.processor.process_message(status), "ignored")
-        self.assertEqual(len(self.business.bookings), 1)
+        # Still awaiting confirmation, zero bookings written!
+        self.assertEqual(len(self.business.bookings), 0)
         self.assertEqual(len(self.store.results), 1)
         self.generate.assert_called_once()
 
@@ -268,6 +300,8 @@ class ValidationTests(TestCase):
             self.assertEqual(resolve_date(term, TODAY), date(2026, 12, 20))
         for term in ("today", "ഇന്ന്", "आज"):
             self.assertEqual(resolve_date(term, TODAY), TODAY)
+        self.assertEqual(resolve_date("day after tomorrow", TODAY), date(2026, 12, 21))
+        self.assertEqual(resolve_date("परसों", TODAY), date(2026, 12, 21))
 
     def test_strict_schema(self):
         for raw in (extraction(farmer={"field_acres": -1}), extraction(confidence=2),

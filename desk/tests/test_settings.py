@@ -15,7 +15,9 @@ class SettingsTests(DispatchCase):
         for code, name, position in (("tractor", "Tractor", 10), ("rotavator", "Rotavator", 20),
                                      ("tool", "Tool", 60)):
             EquipmentType.objects.get_or_create(code=code, defaults={
-                "name": name, "behavior": code, "position": position})
+                "name": name, "behavior": code, "position": position,
+                "requires_tractor": code == "rotavator", "requires_operator": code != "tool",
+            })
         self.client.force_login(self.owner)
         self.new = {"username": "sample", "name": "Test operator", "code": "OP15",
                     "phone": "", "role": "F", "password": token_urlsafe(18)}
@@ -146,6 +148,61 @@ class SettingsTests(DispatchCase):
         self.assertEqual(client.post(path, kind, content_type="application/json",
                                      headers={"Idempotency-Key": str(uuid4())}).status_code, 403)
 
+    def test_standalone_tractor_rotavator_drill_bundles(self):
+        from datetime import timedelta
+        from decimal import Decimal
+        EquipmentType.objects.create(code="drill", name="Seed drill", behavior="drill", position=30)
+        self.assertEqual(self.post("/settings/equipment-types/", {
+            "code": "bad-tractor", "name": "Bad", "behavior": "tractor",
+            "position": 5, "requires_tractor": True,
+        }).status_code, 422)
+
+        tractor = EquipmentType.objects.get(code="tractor")
+        rotavator = EquipmentType.objects.get(code="rotavator")
+        drill = EquipmentType.objects.get(code="drill")
+
+        self.assertEqual(self.post(f"/settings/equipment-types/{tractor.pk}/", {
+            "version": tractor.version, "name": "Tractor", "position": 10, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "750.00",
+        }).status_code, 200)
+        self.assertEqual(self.post(f"/settings/equipment-types/{rotavator.pk}/", {
+            "version": rotavator.version, "name": "Rotavator", "position": 20, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "",
+        }).status_code, 200)
+        self.assertEqual(self.post(f"/settings/equipment-types/{drill.pk}/", {
+            "version": drill.version, "name": "Seed drill", "position": 30, "active": True,
+            "bookable": True, "requires_tractor": False, "requires_operator": False, "rate": "",
+        }).status_code, 200)
+
+        self.client.force_login(self.staff)
+        board = self.client.get(f"/api/board/?day={self.start.date()}").json()
+        self.assertEqual(board["bundles"]["tractor"], ["tractor"])
+        self.assertEqual(board["bundles"]["rotavator"], ["rotavator"])
+        self.assertEqual(board["bundles"]["drill"], ["drill"])
+
+        tractor_unit = Resource.objects.filter(kind="tractor").first().pk
+        rotavator_unit = Resource.objects.filter(kind="rotavator").first().pk
+        drill_unit = Resource.objects.filter(kind="drill").first().pk
+
+        for offset, (service, unit_id, expected_rate) in enumerate([
+            ("tractor", tractor_unit, Decimal("750.00")),
+            ("rotavator", rotavator_unit, Decimal("1000.00")),
+            ("drill", drill_unit, Decimal("900.00")),
+        ], start=10):
+            lead = self.post("/leads/", {"channel": "call", "phone": self.row.phone}).json()["id"]
+            window_start = self.start + timedelta(days=offset)
+            self.assertEqual(self.post(f"/requests/{lead}/queue/", {
+                "version": 1, "farmer": self.row.farmer_id, "plot": self.row.plot_id,
+                "crop": "soybean", "service": service, "desired": window_start.isoformat(),
+                "latest": (window_start + timedelta(hours=4)).isoformat(),
+                "duration": 60, "travel": 30,
+            }).status_code, 200)
+            self.assertEqual(Request.objects.get(pk=lead).rate, expected_rate)
+            self.assertEqual(self.post(f"/requests/{lead}/reserve/", {
+                "version": 2, "start": window_start.isoformat(), "resources": [unit_id],
+            }).status_code, 200)
+            self.assertEqual(Slot.objects.filter(request_id=lead, released=None).count(), 1)
+
     def test_village_snapshots(self):
         from desk.models import Plot
         path = "/settings/villages/"
@@ -249,3 +306,112 @@ class BootstrapTests(TestCase):
         User.objects.create_user(username="existing")
         with self.assertRaises(CommandError):
             call_command("create_owner")
+
+
+class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.owner)
+
+    def test_delete_unused_employee_and_block_self_or_history(self):
+        created = self.post("/settings/employees/", {
+            "username": "temp_op", "name": "Temp Operator", "code": "OP99",
+            "phone": "+919800000099", "role": "F", "password": "StrongTempPassword!99",
+        })
+        self.assertEqual(created.status_code, 200)
+        emp_id = created.json()["id"]
+
+        # Self-delete blocked
+        self.assertEqual(self.post(f"/settings/employees/{self.owner.pk}/delete/", {"version": 1}).status_code, 409)
+
+        # Clean unused employee deletes safely
+        deleted = self.post(f"/settings/employees/{emp_id}/delete/", {"version": 1})
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(User.objects.filter(pk=emp_id).exists())
+
+        # Employee with audit Event history cannot be deleted (must disable instead)
+        Event.objects.create(actor=self.staff, token=uuid4(), digest="d", action="noop", subject="s:1", result={"id": 1})
+        blocked = self.post(f"/settings/employees/{self.staff.pk}/delete/", {"version": 1})
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(blocked.json()["code"], "has_history")
+        self.assertTrue(User.objects.filter(pk=self.staff.pk).exists())
+
+    def test_inbox_active_separates_completed_and_cancelled(self):
+        done_req = Request.objects.create(
+            farmer=self.row.farmer, plot=self.row.plot, phone=self.row.phone, crop=self.row.crop,
+            channel="call", service=self.row.service, rate=self.row.rate, desired=self.start,
+            latest=self.row.latest, duration=self.row.duration, travel=self.row.travel, state="done",
+        )
+        cancelled_req = Request.objects.create(
+            farmer=self.row.farmer, plot=self.row.plot, phone=self.row.phone, crop=self.row.crop,
+            channel="call", service=self.row.service, rate=self.row.rate, desired=self.start,
+            latest=self.row.latest, duration=self.row.duration, travel=self.row.travel, state="cancelled",
+        )
+        active_ids = [r["id"] for r in self.client.get("/api/desk/?state=active&q=Ram&sort=-id").json()["items"]]
+        done_ids = [r["id"] for r in self.client.get("/api/desk/?state=done&q=Ram&sort=-id").json()["items"]]
+        self.assertIn(self.row.pk, active_ids)
+        self.assertNotIn(done_req.pk, active_ids)
+        self.assertNotIn(cancelled_req.pk, active_ids)
+        self.assertEqual(done_ids, [done_req.pk])
+
+    def test_custom_equipment_type_quote_posting_and_billing(self):
+        from django.db import transaction
+        from desk.farmer_billing import invoice_data
+        from field.models import Job, Machine
+        from ledger.models import Charge
+        from ledger.posting import post_work
+        from ledger.pricing import work_quote
+
+        EquipmentType.objects.get_or_create(
+            code="tractor", defaults={"name": "Tractor", "behavior": "tractor", "position": 10, "requires_operator": False}
+        )
+        created = self.post("/settings/equipment-types/", {
+            "code": "a1", "name": "Just Tractor", "behavior": "tractor", "position": 15,
+            "bookable": True, "requires_tractor": False, "requires_operator": True, "rate": "1500.00",
+        })
+        self.assertEqual(created.status_code, 200)
+
+        lead = self.post("/leads/", {"channel": "call", "phone": self.row.phone}).json()["id"]
+        window_start = self.start + timedelta(days=20)
+        self.assertEqual(self.post(f"/requests/{lead}/queue/", {
+            "version": 1, "farmer": self.row.farmer_id, "plot": self.row.plot_id,
+            "crop": "soybean", "service": "a1", "desired": window_start.isoformat(),
+            "latest": (window_start + timedelta(hours=4)).isoformat(),
+            "duration": 60, "travel": 30,
+        }).status_code, 200)
+        booking = Request.objects.get(pk=lead)
+        self.assertEqual(booking.rate, Decimal("1500.00"))
+
+        quote = work_quote(
+            initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"),
+            acres=Decimal("2"), service=booking.service, rate=booking.rate,
+        )
+        self.assertEqual(quote, {
+            "quantity": "2.000000", "unit": "hour", "rate": "1500.00", "amount": "3000.00",
+        })
+
+        tractor = Resource.objects.filter(kind="tractor").first()
+        machine, _ = Machine.objects.get_or_create(resource=tractor)
+        op_user = User.objects.create_user("custom-op")
+        booking.state = "done"
+        booking.save(update_fields=["state"])
+        job = Job.objects.create(
+            request=booking, operator=op_user, machine=machine,
+            start=window_start, end=window_start + timedelta(hours=2),
+            initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"), acres=Decimal("2"),
+            state="signed",
+        )
+        with transaction.atomic():
+            post_work(job)
+        charge = Charge.objects.get(request=booking)
+        self.assertEqual((charge.unit, charge.rate, charge.amount), ("hour", Decimal("1500.00"), Decimal("3000.00")))
+
+        inv = invoice_data(charge)
+        self.assertEqual((inv["description"], inv["unit"], inv["total"]), ("Just Tractor", "hour", Decimal("3000.00")))
+
+        self.client.force_login(self.owner)
+        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/statement/").json()["items"]
+        self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
+        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
+        self.assertContains(html_stmt, "Just Tractor")
+        self.assertContains(html_stmt, "3000.00")

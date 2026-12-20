@@ -24,7 +24,7 @@ from shared.errors import Problem
 from . import intake
 from .catalog import business
 from .farmer_views import farmer_required, form_page, portal_farmer, token
-from .models import BookingOrder, Farmer, FarmerIssue, Plot, Request, Slot, Village, Notice
+from .models import BookingOrder, CompletionConfirmation, Farmer, FarmerIssue, Plot, Request, Slot, Village, Notice
 
 
 LABELS = {"rotavator":"Tractor + Rotavator", "drill":"Seed Drill", "combine":"Combine Harvester",
@@ -713,7 +713,18 @@ def jobs(request, id=None):
     query = Job.objects.filter(request__farmer=farmer).defer("photo").select_related("request","machine__resource")
     if id:
         return page(request, "Job details", section="jobs", job=get_object_or_404(query, pk=id), detail=True)
-    return page(request,"My jobs",section="jobs",jobs=query.order_by("-pk"))
+    confirmations = list(
+        CompletionConfirmation.objects.filter(request__farmer=farmer)
+        .select_related("request", "submitted_by", "confirmed_by")
+        .order_by("-submitted_at", "-pk")
+    )
+    pending_confirmations = [c for c in confirmations if c.status == "pending_confirmation"]
+    completed_confirmations = [c for c in confirmations if c.status == "confirmed"]
+    return page(
+        request, "My jobs", section="jobs", jobs=query.order_by("-pk"),
+        pending_confirmations=pending_confirmations,
+        completed_confirmations=completed_confirmations,
+    )
 
 
 @require_GET

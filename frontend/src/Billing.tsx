@@ -8,7 +8,7 @@ import './billing.css'
 type Page<T> = {items: T[], page: number, has_more: boolean}
 type Receivable = {farmer: number, name: string, village: string, due: string, credit: string}
 type Checkout = {id:number, state:string, order_id:string, amount:number}
-type Collection = {checkout?:Checkout, blocked?:boolean,id: number, job: number|null, farmer: number, due: string}
+type Collection = {checkout?:Checkout, blocked?:boolean, id: number, job: number|null, farmer: number, due: string}
 export type BillingData = ({kind: 'bills', villages?:{village:number,name:string,due:string}[]} & Page<Receivable>)
   | ({kind: 'collections', test_key?:string} & Page<Collection> & ObligationData)
   | {kind: 'statement', statement: StatementData}
@@ -43,17 +43,23 @@ function PaymentForm({item}: {item: Collection}) {
       ...(method === 'upi' ? {reference: values.get('reference')} : {})}
     void send(jsonCommand(`/charges/${item.id}/pay/`, payload))
   }
-  return <form onSubmit={submit}>
+  return <form onSubmit={submit} className="pay-form">
     <fieldset disabled={busy || retry !== null} className="billing-fields">
-      <label>Amount (₹) <input name="amount" inputMode="decimal" pattern="[0-9]{1,14}[.][0-9]{2}" required /></label>
-      {context.role !== 'F' && <label>Method <select value={method} onChange={event=>setMethod(event.target.value)}>
-        <option value="cash">Cash</option><option value="upi">UPI</option>
-      </select></label>}
-      {method === 'upi' && <label>UPI reference <input name="reference" required maxLength={255}/></label>}
-      <button className="primary">Record payment</button>
+      <label>Amount (₹)
+        <input name="amount" inputMode="decimal" pattern="[0-9]{1,14}[.][0-9]{2}" placeholder={item.due} required />
+      </label>
+      {context.role !== 'F' && <label>Method
+        <select value={method} onChange={event=>setMethod(event.target.value)}>
+          <option value="cash">Cash</option><option value="upi">UPI</option>
+        </select>
+      </label>}
+      {method === 'upi' && <label>UPI reference
+        <input name="reference" required maxLength={255}/>
+      </label>}
+      <button className="erp-primary">Record payment</button>
     </fieldset>
-    {error && <p role="alert">{error}</p>}
-    {retry && <button type="button" className="outline" disabled={busy} onClick={()=>void send(retry)}>Retry collection</button>}
+    {error && <p role="alert" className="erp-error">{error}</p>}
+    {retry && <button type="button" className="erp-btn" disabled={busy} onClick={()=>void send(retry)}>Retry collection</button>}
   </form>
 }
 
@@ -63,52 +69,124 @@ function Pagination({page, more}: {page: number, more: boolean}) {
     params.set('page', String(target))
     return '?' + params.toString()
   }
-  return <nav aria-label="Pages" className="billing-nav">
-    {page > 1 && <a href={url(page - 1)}>Previous</a>}
-    {more && <a href={url(page + 1)}>Next</a>}
-  </nav>
+  if (page <= 1 && !more) return null
+  return <div className="erp-pagination" aria-label="Pages">
+    <span>Page {page}</span>
+    <div className="erp-page-links">
+      {page > 1 && <a href={url(page - 1)}>Previous</a>}
+      {more && <a href={url(page + 1)}>Next</a>}
+    </div>
+  </div>
 }
 
-export function Billing({data}: {data: BillingData}) {
+export function Billing({data, embedded=false}: {data: BillingData, embedded?: boolean}) {
   const operator = context.role === 'F'
-  return <div className="workspace billing">
-    <header className="billing-nav">
-      <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Workspace'}</a>
-      {!operator && <a href="/finance/">Finance &amp; Khata</a>}
-      {!operator && <a href="/bills/">Farmer bills</a>}
-      <a href="/collections/">Collections</a>
-      <form method="post" action="/logout/">
-        <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/><button className="outline">Sign out</button>
-      </form>
-    </header>
-    <main>
+  const totalDue = data.kind === 'collections'
+    ? data.items.reduce((sum, row) => sum + Math.round(Number(row.due) * 100), 0) / 100
+    : 0
+  return <div className={embedded ? 'erp-shell billing erp-embedded' : 'erp-shell billing'}>
+    {!embedded && <header className="erp-topbar">
+      <div className="erp-topbar-inner">
+        <div className="erp-brand-wrap">
+          <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'} className="erp-brand">Dharti</a>
+          <span className="erp-brand-sub">{operator ? 'Operator' : 'Operations'}</span>
+        </div>
+        <nav className="erp-desk-nav" aria-label="Navigation">
+          <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Workspace'}</a>
+          <a href="/bills/" aria-current={data.kind === 'bills' ? 'page' : undefined}>{operator ? 'History & bills' : 'Farmer bills'}</a>
+          <a href="/collections/" aria-current={data.kind === 'collections' ? 'page' : undefined}>Collections</a>
+        </nav>
+        <div className="erp-top-actions">
+          {context.username && <span className="erp-user"><span className="erp-role-prefix">{operator ? 'Operator · ' : ''}</span><strong>{context.username}</strong></span>}
+          <form method="post" action="/logout/">
+            <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
+            <button className="erp-btn">Sign out</button>
+          </form>
+        </div>
+      </div>
+    </header>}
+
+    <main className="erp-main billing-content">
       {data.kind === 'statement' ? <Statement data={data.statement}/> : <>
-        <h1>{data.kind === 'bills' ? 'Farmer bills' : 'Collections'}</h1>
-        <p>Test money</p>
-        {data.kind==='collections' && !operator && <Obligations data={data}/> }
-        {data.kind === 'bills' && <form action="/bills/" className="billing-nav" onSubmit={event=>{
+        <div className="erp-page-head">
+          <h1>{data.kind === 'bills' ? 'Farmer bills' : 'Collections'}</h1>
+          <span className="erp-tag">Test money</span>
+        </div>
+
+        {data.kind === 'collections' && <div className="erp-summary">
+          <div className="erp-metric">
+            <div className="erp-metric-label">Open charges</div>
+            <div className="erp-metric-val">{data.items.length}</div>
+          </div>
+          <div className="erp-metric">
+            <div className="erp-metric-label">Due on page</div>
+            <div className="erp-metric-val">{inr(totalDue.toFixed(2))}</div>
+          </div>
+          <div className="erp-metric">
+            <div className="erp-metric-label">Payment mode</div>
+            <div className="erp-metric-val">{operator ? 'Cash' : 'Cash / UPI'}</div>
+          </div>
+        </div>}
+
+        {data.kind === 'collections' && !operator && <Obligations data={data}/>}
+
+        {data.kind === 'bills' && <form action="/bills/" className="erp-toolbar" onSubmit={event=>{
           event.preventDefault()
           const value = String(new FormData(event.currentTarget).get('q')).trim()
           location.assign(value ? '/bills/?q=' + encodeURIComponent(value) : '/bills/')
         }}>
           <label>Farmer name <input name="q" maxLength={255} defaultValue={new URLSearchParams(location.search).get('q') ?? ''}/></label>
-          <button className="outline">Search</button>
+          <button className="erp-btn">Search</button>
         </form>}
-        {data.kind==='bills' && data.villages && <section><h2>Village outstanding</h2>
-          {data.villages.map(row=><p key={row.village}>{row.name} · {inr(row.due)} due</p>)}</section>}
-        {!data.items.length && <p>{data.kind === 'bills' ? 'No matching bills.' : 'No open charges.'}</p>}
-        {data.kind === 'bills' ? data.items.map(row=><article className="billing-row" key={row.farmer}>
-          <h2><a href={`/farmers/${row.farmer}/bill/`}>{row.name}</a></h2>
-          <p>{row.village} · {inr(row.due)} due{row.credit !== '0.00' && ` · ${inr(row.credit)} credit`}</p>
-        </article>) : data.items.map(item=><article className="billing-row" key={item.id}>
-          <h2>Bill #{item.id} · {inr(item.due)} due</h2>
-          <p>{item.job ? `Job #${item.job}` : 'Tool hire'}{!operator && <> · <a href={`/farmers/${item.farmer}/bill/`}>Farmer statement</a></>}</p>
-          {item.blocked || item.checkout ? <p>Collection held pending checkout verification.</p> : <PaymentForm item={item}/>}
-          {!operator && data.test_key && <CheckoutButton item={item} publicKey={data.test_key}/>}
-        </article>)}
-        <Pagination page={data.page} more={data.has_more}/>
+
+        {data.kind === 'bills' && data.villages && <section className="erp-panel">
+          <h2>Village outstanding</h2>
+          <div className="erp-village-list">
+            {data.villages.map(row => <div className="erp-kv" key={row.village}>
+              <span>{row.name}</span><strong>{inr(row.due)}</strong>
+            </div>)}
+          </div>
+        </section>}
+
+        <div className="erp-list-card">
+          {!data.items.length && <p className="erp-empty">{data.kind === 'bills' ? 'No matching bills.' : 'No open charges to collect.'}</p>}
+          {data.kind === 'bills' ? data.items.map(row => <article className="erp-row" key={row.farmer}>
+            <div>
+              <h2><a href={`/farmers/${row.farmer}/bill/`}>{row.name}</a></h2>
+              <p>{row.village}</p>
+            </div>
+            <div className="erp-amount">
+              <strong>{inr(row.due)} due</strong>
+              {row.credit !== '0.00' && <small>{inr(row.credit)} credit</small>}
+            </div>
+          </article>) : data.items.map(item => <article className="erp-row erp-col-row" key={item.id}>
+            <div className="erp-col-top">
+              <div>
+                <h2>Bill #{item.id}</h2>
+                <p>{item.job ? `Job #${item.job}` : 'Tool hire'}{!operator && <> · <a href={`/farmers/${item.farmer}/bill/`}>Farmer statement</a></>}</p>
+              </div>
+              <div className="erp-amount">
+                <strong>{inr(item.due)}</strong>
+                <small>Outstanding</small>
+              </div>
+            </div>
+            {item.blocked || item.checkout
+              ? <p className="erp-hold">Collection held pending checkout verification.</p>
+              : <PaymentForm item={item}/>}
+            {!operator && data.test_key && <CheckoutButton item={item} publicKey={data.test_key}/>}
+          </article>)}
+          <Pagination page={data.page} more={data.has_more}/>
+        </div>
       </>}
     </main>
+
+    {!embedded && <nav className="erp-bottom-nav" aria-label="Mobile navigation">
+      <div className="erp-nav-row">
+        <a href={operator ? '/work/' : context.role === 'O' ? '/owner/' : '/board/'}>{operator ? 'Work' : 'Board'}</a>
+        <a href="/bills/">{operator ? 'History' : 'Bills'}</a>
+        <a href="/collections/" aria-current="page">Collections</a>
+      </div>
+    </nav>}
   </div>
 }
 
@@ -161,11 +239,11 @@ function CheckoutButton({item,publicKey}:{item:Collection,publicKey:string}) {
     try {await command();location.reload()}
     catch {setRetry(()=>command);setError('Order outcome unknown. Retry the same request or refresh.');setBusy(false)}
   }
-  return <div>
-    {item.checkout ? item.checkout.state==='ready' && <button className="outline" disabled={busy} onClick={()=>void open()}>Open Razorpay Test</button>
-      : <form onSubmit={reserve}><label>Test checkout amount (₹) <input name="checkout_amount" required pattern="[0-9]+[.][0-9]{2}" disabled={busy || !!retry}/></label>
-        <button className="outline" disabled={busy || !!retry}>Prepare test checkout</button></form>}
-    {error && <p role="alert">{error}</p>}
-    {retry && <button className="outline" disabled={busy} onClick={()=>void verify(retry)}>Retry</button>}
+  return <div className="erp-checkout">
+    {item.checkout ? item.checkout.state==='ready' && <button className="erp-btn" disabled={busy} onClick={()=>void open()}>Open Razorpay Test</button>
+      : <form onSubmit={reserve} className="billing-fields"><label>Test checkout amount (₹) <input name="checkout_amount" required pattern="[0-9]+[.][0-9]{2}" disabled={busy || !!retry}/></label>
+        <button className="erp-btn" disabled={busy || !!retry}>Prepare test checkout</button></form>}
+    {error && <p role="alert" className="erp-error">{error}</p>}
+    {retry && <button className="erp-btn" disabled={busy} onClick={()=>void verify(retry)}>Retry</button>}
   </div>
 }

@@ -32,8 +32,8 @@ class Event(Record):
         ]
 
 
-SERVICES = ("rotavator", "drill", "combine", "reaper", "tool")
-EQUIPMENT_BEHAVIORS = ("tractor", *SERVICES)
+SERVICES = ("tractor", "rotavator", "drill", "combine", "reaper", "tool")
+EQUIPMENT_BEHAVIORS = SERVICES
 NOTICE_STATES = (
     "pending", "sending", "queued", "sent", "delivered", "read", "failed",
     "uncertain", "suppressed",
@@ -53,6 +53,9 @@ class Village(Record):
     district = models.CharField(max_length=255)
     name = models.CharField(max_length=255)
     factor = quantity(null=True)
+
+    def __str__(self):
+        return f"{self.name}, {self.district}"
 
     class Meta:
         constraints = [
@@ -120,13 +123,21 @@ class EquipmentType(Record):
     behavior = models.CharField(max_length=16)
     position = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
+    bookable = models.BooleanField(default=True)
+    requires_tractor = models.BooleanField(default=False)
+    requires_operator = models.BooleanField(default=True)
+    rate = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
 
     class Meta:
         ordering = ("position", "code")
         constraints = [
-            models.CheckConstraint(condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0),
-                                   name="equipment_type_rules"),
+            models.CheckConstraint(
+                condition=Q(behavior__in=EQUIPMENT_BEHAVIORS, position__gt=0)
+                & (Q(requires_tractor=False) | Q(behavior__in=("rotavator", "drill")))
+                & (Q(rate__isnull=True) | Q(rate__gt=0)),
+                name="equipment_type_rules",
+            ),
         ]
 
 
@@ -176,7 +187,7 @@ class Deal(Record):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(rate__gt=0, service__in=SERVICES), name="deal_terms")
+            models.CheckConstraint(condition=Q(rate__gt=0) & ~Q(service=""), name="deal_terms")
         ]
 
 
@@ -186,6 +197,7 @@ class Request(Record):
     estimated_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     alternative_date = models.DateField(null=True, blank=True)
     prerequisite = foreign("self", null=True, blank=True, related_name="dependent_requests")
+    booking_reference = models.UUIDField(null=True, blank=True, db_index=True)
     phone = models.CharField(max_length=255)
     channel = models.CharField(max_length=255)
     note = models.TextField(default="")
@@ -220,11 +232,12 @@ class Request(Record):
             models.CheckConstraint(
                 condition=Q(channel__in=("call", "missed", "voice", "group", "portal"),
                             state__in=("lead", "queued", "reserved", "held", "running",
-                                       "out", "done", "cancelled"), version__gt=0),
+                                       "pending_confirmation", "out", "done", "cancelled"),
+                            version__gt=0),
                 name="request_state",
             ),
             models.CheckConstraint(
-                condition=Q(duration__gt=0, travel__gte=0, rate__gt=0, service__in=SERVICES),
+                condition=Q(duration__gt=0, travel__gte=0, rate__gt=0) & ~Q(service=""),
                 name="request_values",
             ),
             models.CheckConstraint(
@@ -309,6 +322,38 @@ class WhatsAppEvent(models.Model):
     class Meta:
         unique_together = (("account", "message_id", "kind"),)
 
+
+class WhatsAppConversation(Record):
+    account = models.CharField(max_length=32)
+    phone = models.CharField(max_length=20, db_index=True)
+    session = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=1)
+    processing_token = models.UUIDField(null=True, blank=True)
+    processing_started_at = models.DateTimeField(null=True, blank=True)
+    last_message_id = models.CharField(max_length=512, blank=True)
+    last_reply = models.TextField(blank=True)
+    last_error = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["account", "phone"], name="unique_wa_conversation"),
+        ]
+
+
+class WhatsAppProcessedMessage(Record):
+    account = models.CharField(max_length=32)
+    message_id = models.CharField(max_length=512)
+    phone = models.CharField(max_length=20, db_index=True)
+    status = models.CharField(max_length=32, default="claimed")
+    reply = models.TextField(blank=True)
+    error = models.CharField(max_length=64, blank=True)
+    notice = foreign(Notice, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["account", "message_id"], name="unique_wa_processed_msg"),
+        ]
+
 class Employee(Record):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     code = models.CharField(max_length=32, unique=True)
@@ -323,6 +368,7 @@ class Business(Record):
     name = models.CharField(max_length=150, default="Dharti Agri Rentals")
     phone = models.CharField(max_length=13, blank=True)
     version = models.PositiveIntegerField(default=1)
+    tractor = models.DecimalField(max_digits=16, decimal_places=2, default="800.00")
     rotavator = models.DecimalField(max_digits=16, decimal_places=2, default="1000.00")
     drill = models.DecimalField(max_digits=16, decimal_places=2, default="900.00")
     combine = models.DecimalField(max_digits=16, decimal_places=2, default="2000.00")
@@ -330,6 +376,95 @@ class Business(Record):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(id=1, rotavator__gt=0, drill__gt=0,
+            models.CheckConstraint(condition=Q(id=1, tractor__gt=0, rotavator__gt=0, drill__gt=0,
                                                combine__gt=0, tool__gt=0), name="single_business_rates")
+        ]
+
+
+CUSTODY_STATES = ("dispatched", "in_use", "returned")
+
+
+class EquipmentCustody(Record):
+    """Tracks physical dispatch and return of non-tool equipment from the facility."""
+    resource = foreign(Resource)
+    request = foreign(Request)
+    operator = foreign(settings.AUTH_USER_MODEL, null=True, blank=True)
+    status = models.CharField(max_length=16, default="dispatched")
+    dispatched_at = models.DateTimeField()
+    expected_return_at = models.DateTimeField()
+    returned_at = models.DateTimeField(null=True, blank=True)
+    dispatch_note = models.CharField(max_length=255, blank=True)
+    return_note = models.CharField(max_length=255, blank=True)
+    dispatched_by = foreign(settings.AUTH_USER_MODEL, related_name="+")
+    returned_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["resource", "returned_at"]),
+            models.Index(fields=["request", "resource"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["resource"],
+                condition=Q(returned_at__isnull=True),
+                name="one_open_equipment_custody",
+            ),
+            models.UniqueConstraint(
+                fields=["request", "resource"],
+                name="unique_request_resource_custody",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=CUSTODY_STATES, version__gt=0),
+                name="valid_custody_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="returned", returned_at__isnull=False, returned_by__isnull=False)
+                    | Q(status__in=("dispatched", "in_use"),
+                        returned_at__isnull=True, returned_by__isnull=True)
+                ),
+                name="consistent_equipment_custody",
+            ),
+        ]
+
+
+COMPLETION_STATES = ("pending_confirmation", "confirmed")
+
+
+class CompletionConfirmation(Record):
+    """Two-step work completion record linking operator submission to final confirmation."""
+    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    job_id = models.PositiveIntegerField(unique=True)
+    image_ref = models.CharField(max_length=255)
+    final_meter = quantity()
+    idle_hours = quantity(default=0)
+    acres = quantity()
+    submitted_by = foreign(settings.AUTH_USER_MODEL, related_name="+")
+    submitted_at = models.DateTimeField()
+    status = models.CharField(max_length=24, default="pending_confirmation")
+    confirmed_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    confirmed_role = models.CharField(max_length=16, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    notice = foreign(Notice, null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "submitted_at"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=COMPLETION_STATES, version__gt=0),
+                name="valid_completion_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="confirmed", confirmed_by__isnull=False,
+                      confirmed_at__isnull=False)
+                    & ~Q(confirmed_role="")
+                ) | Q(status="pending_confirmation", confirmed_by__isnull=True,
+                      confirmed_at__isnull=True, confirmed_role=""),
+                name="consistent_completion_confirmation",
+            ),
         ]

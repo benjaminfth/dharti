@@ -1,8 +1,93 @@
-{% extends "farmer_base.html" %}
+{% extends "staff_workspace.html" %}
 {% block panel %}
-<a href="/board/farmers/">← Farmers</a><h1>Farmer registrations</h1>
-<form method="get" class="portal-form"><input name="q" value="{{ q }}" placeholder="Search name or mobile"><select name="state"><option value="">All statuses</option><option value="pending">Pending</option><option value="review">Under review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><button>Search</button></form>
-<div class="table-scroll"><table><thead><tr><th>Reference</th><th>Applicant</th><th>Location</th><th>Submitted</th><th>Status</th><th>Reviewer</th><th></th></tr></thead><tbody>
-{% for app in page %}<tr><td>#{{ app.pk }}</td><td>{{ app.name }}<br>{{ app.phone }}</td><td>{% if app.village %}{{ app.village.name }}, {{ app.village.district }}{% else %}{{ app.requested_location }}{% endif %}</td><td>{{ app.created_at|date:"j M Y" }}</td><td>{{ app.state }}</td><td>{{ app.reviewer.username|default:"—" }}</td><td><a href="/board/farmer-registrations/{{ app.pk }}/">Review</a></td></tr>{% empty %}<tr><td colspan="7">No applications.</td></tr>{% endfor %}
-</tbody></table></div>{% include "farmer_pager.html" %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <h1>Farmer registrations</h1>
+      <p class="erp-sub">Review self-registered applications and verify farmer identities</p>
+    </div>
+    <div class="erp-header-actions">
+      <a class="erp-btn-outline" href="/board/farmers/">Farmers directory</a>
+    </div>
+  </div>
+
+  <div class="erp-metrics">
+    <div class="erp-metric"><span>Total applications</span><strong>{{ total }}</strong></div>
+    <div class="erp-metric"><span>Pending</span><strong>{{ pending_count }}</strong></div>
+    <div class="erp-metric"><span>Under review</span><strong>{{ review_count }}</strong></div>
+    <div class="erp-metric"><span>Approved</span><strong>{{ approved_count }}</strong></div>
+  </div>
+
+  <div class="erp-card">
+    <form method="get" class="erp-filterbar">
+      <input name="q" value="{{ q }}" placeholder="Search applicant name or mobile" aria-label="Search registrations">
+      <select name="state" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="pending"{% if state == 'pending' %} selected{% endif %}>Pending</option>
+        <option value="review"{% if state == 'review' %} selected{% endif %}>Under review</option>
+        <option value="approved"{% if state == 'approved' %} selected{% endif %}>Approved</option>
+        <option value="rejected"{% if state == 'rejected' %} selected{% endif %}>Rejected</option>
+      </select>
+      <button type="submit" class="erp-btn-primary">Search</button>
+      {% if q or state %}<a class="erp-btn-outline" href="/board/farmer-registrations/">Clear</a>{% endif %}
+    </form>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Applicant</th>
+            <th>Location</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Reviewer</th>
+            <th class="col-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in page %}
+          <tr>
+            <td class="mono">#{{ app.pk }}</td>
+            <td>
+              <strong>{{ app.name }}</strong>
+              <small class="mono">{{ app.phone }}</small>
+              {% if app.potential_match and app.state != 'approved' %}
+                <small class="erp-match-hint">Possible existing match</small>
+              {% endif %}
+            </td>
+            <td>
+              {% if app.village %}
+                {{ app.village.name }}
+                <small>{{ app.village.district }}</small>
+              {% else %}
+                {{ app.requested_location|default:"—" }}
+              {% endif %}
+            </td>
+            <td>{{ app.created_at|date:"j M Y" }}</td>
+            <td>
+              {% if app.state == 'approved' %}
+                <span class="erp-badge active">Approved</span>
+              {% elif app.state == 'pending' %}
+                <span class="erp-badge warn">Pending</span>
+              {% elif app.state == 'review' %}
+                <span class="erp-badge info">Under review</span>
+              {% else %}
+                <span class="erp-badge danger">Rejected</span>
+              {% endif %}
+            </td>
+            <td>{{ app.reviewer.username|default:"—" }}</td>
+            <td class="col-actions">
+              <a class="erp-action-link" href="/board/farmer-registrations/{{ app.pk }}/">Review</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="erp-empty-cell">No registration applications found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "farmer_pager.html" %}
+  </div>
+</div>
 {% endblock %}
