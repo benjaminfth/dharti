@@ -412,7 +412,7 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.assertEqual((inv["description"], inv["unit"], inv["total"]), ("Just Tractor", "hour", Decimal("3000.00")))
 
         self.client.force_login(self.owner)
-        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/statement/").json()["items"]
+        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/bill/").json()["items"]
         self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
         html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
         self.assertContains(html_stmt, "Just Tractor")
