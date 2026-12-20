@@ -217,7 +217,7 @@ def enqueue_reaper(parent):
 
 def complete(row):
     require_command()
-    if row.state != "running":
+    if row.state not in ("running", "pending_confirmation"):
         raise Problem(409, "already_closed", "Work is not running.")
     Slot.objects.filter(request=row, released=None).update(released=timezone.now())
     transition(row, "done")

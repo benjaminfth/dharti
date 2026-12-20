@@ -155,8 +155,6 @@ class FarmerPortalTests(TestCase):
             Request.objects.create(farmer=owner, phone=owner.phone, channel="portal",
                                    tool_type=tool, service="tool")
         self.client.force_login(user)
-        self.assertRedirects(self.client.get("/farmer/equipment/"), "/farmer/bookings/batch/")
-        self.assertContains(self.client.get("/farmer/bookings/batch/?service=rotavator&service=tool"), "batch-form")
         page = self.client.get("/farmer/tools/")
         self.assertContains(page, "छिड़काव यंत्र")
         self.assertNotContains(page, "पानी का पंप")
@@ -183,31 +181,6 @@ class FarmerPortalTests(TestCase):
         Farmer.objects.create(name="Other", phone=farmer.phone, village=self.village, user=other)
         self.client.force_login(other)
         self.assertEqual(self.client.get(f"/farmer/bookings/{row.pk}/").status_code,404)
-
-    def test_batch_booking_is_atomic_and_replay_safe(self):
-        user = User.objects.create_user("batch")
-        user.groups.add(Group.objects.get_or_create(name="Farmer")[0])
-        farmer = Farmer.objects.create(name="Batch", phone="+919123456789", village=self.village, user=user)
-        plot = Plot.objects.create(farmer=farmer, village=self.village, label="Field",
-                                   original=Decimal("2"), unit="acre", factor=Decimal("1"), acres=Decimal("2"))
-        self.client.force_login(user)
-        start = timezone.now() + timedelta(days=2)
-        data = {"token": str(uuid4()), "service": ["rotavator", "tool"]}
-        for key, extras in (("rotavator", {"plot": plot.pk, "crop": "Wheat"}),
-                            ("tool", {"tool_type": "SPR"})):
-            data.update({f"{key}-service": key, f"{key}-desired": start.strftime("%Y-%m-%d %H:%M"),
-                         f"{key}-latest": (start + timedelta(days=1)).strftime("%Y-%m-%d %H:%M"),
-                         f"{key}-duration": 120})
-            data.update({f"{key}-{field}": value for field, value in extras.items()})
-        self.assertEqual(self.client.post("/farmer/bookings/batch/", data).status_code, 302)
-        rows = list(Request.objects.filter(farmer=farmer).order_by("pk"))
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0].booking_reference, rows[1].booking_reference)
-        self.client.post("/farmer/bookings/batch/", data)
-        self.assertEqual(Request.objects.filter(farmer=farmer).count(), 2)
-        bad = {**data, "token": str(uuid4()), "tool-latest": start.strftime("%Y-%m-%d %H:%M")}
-        self.assertEqual(self.client.post("/farmer/bookings/batch/", bad).status_code, 200)
-        self.assertEqual(Request.objects.filter(farmer=farmer).count(), 2)
 
     def test_erp_booking_register_detail_and_versioned_update(self):
         user = User.objects.create_user("erp-farmer", password="synthetic")

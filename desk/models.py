@@ -207,7 +207,8 @@ class Request(Record):
             models.CheckConstraint(
                 condition=Q(channel__in=("call", "missed", "voice", "group", "portal"),
                             state__in=("lead", "queued", "reserved", "held", "running",
-                                       "out", "done", "cancelled"), version__gt=0),
+                                       "pending_confirmation", "out", "done", "cancelled"),
+                            version__gt=0),
                 name="request_state",
             ),
             models.CheckConstraint(
@@ -399,5 +400,46 @@ class EquipmentCustody(Record):
                         returned_at__isnull=True, returned_by__isnull=True)
                 ),
                 name="consistent_equipment_custody",
+            ),
+        ]
+
+
+COMPLETION_STATES = ("pending_confirmation", "confirmed")
+
+
+class CompletionConfirmation(Record):
+    """Two-step work completion record linking operator submission to final confirmation."""
+    request = models.OneToOneField(Request, on_delete=models.PROTECT)
+    job_id = models.PositiveIntegerField(unique=True)
+    image_ref = models.CharField(max_length=255)
+    final_meter = quantity()
+    idle_hours = quantity(default=0)
+    acres = quantity()
+    submitted_by = foreign(settings.AUTH_USER_MODEL, related_name="+")
+    submitted_at = models.DateTimeField()
+    status = models.CharField(max_length=24, default="pending_confirmation")
+    confirmed_by = foreign(settings.AUTH_USER_MODEL, null=True, blank=True, related_name="+")
+    confirmed_role = models.CharField(max_length=16, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    notice = foreign(Notice, null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "submitted_at"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=COMPLETION_STATES, version__gt=0),
+                name="valid_completion_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="confirmed", confirmed_by__isnull=False,
+                      confirmed_at__isnull=False)
+                    & ~Q(confirmed_role="")
+                ) | Q(status="pending_confirmation", confirmed_by__isnull=True,
+                      confirmed_at__isnull=True, confirmed_role=""),
+                name="consistent_completion_confirmation",
             ),
         ]
