@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static staff_workspace %}{% if not assets %}{% frontend_assets as assets %}{% endif %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,11 +6,13 @@
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{{ title }} · Dharti</title>
   {% for file in assets.css %}<link rel="stylesheet" href="{% static 'shared/dist/' %}{{ file }}">{% endfor %}
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
   <div id="root"><p>Loading {{ title }}…</p></div>
   <noscript>Enable JavaScript to view the dashboard.</noscript>
-  {{ dashboard|json_script:"dashboard" }}
+  {% block dashboard_payload %}{{ dashboard|json_script:"dashboard" }}{% endblock %}
+  {% block server_content %}{% endblock %}
   <script type="module" src="{% static 'shared/dist/' %}{{ assets.file }}"></script>
 </body>
 </html>
