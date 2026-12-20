@@ -91,7 +91,7 @@ def seed_requests(day, farmers, plots):
         service="rotavator", rate=Decimal("1000.00"), desired=start,
         latest=start + timedelta(hours=4), duration=240, travel=30, state="queued", version=2,
     ))
-    for farmer in farmers[21:61]:
+    for farmer in [*farmers[21:59], plots[10].farmer, ram]:
         records.append(Request(
             channel="call", phone=farmer.phone, farmer=farmer, service="tool",
             tool_type="SPR", rate=Decimal("300.00"), desired=start,

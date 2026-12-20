@@ -316,14 +316,25 @@ table{font-size:13px}th,td{border-color:#eaeaea;padding-top:8px;padding-bottom:8
 .farmerContacts a{min-height:0;font-weight:600}
 .farmerContacts a:hover{text-decoration:underline}
 .requestTabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;background:#fafafa;border-bottom:1px solid var(--line)}
-.requestTab{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 12px;min-height:38px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:.8125rem;text-align:left}
-.requestTab:hover{background:#f0f6f3;border-color:var(--green)}
-.requestTab.active{background:#edf6ec;border-color:var(--green);font-weight:600}
+.requestTabWrap{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden}
+.requestTabWrap:hover{border-color:var(--green)}
+.requestTabWrap.active{background:#edf6ec;border-color:var(--green)}
+.requestTab{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 12px;min-height:38px;border:0;border-radius:0;background:transparent;font-size:.8125rem;text-align:left}
+.requestTab:hover{background:#f0f6f3}
+.requestTab.active{background:#edf6ec;font-weight:600}
 .requestTab .service svg{width:24px;height:24px;padding:4px}
-.farmerFormMeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 22px;border-bottom:1px solid var(--line);background:#fcfdfc;font-size:.875rem}
+.removeTabBtn{min-width:34px;min-height:38px;padding:0 8px;border-left:1px solid var(--line);color:var(--danger);font-weight:700}
+.removeTabBtn:hover{background:#fef2f2}
+.addEquipmentBtn{margin-left:auto}
+.addEquipmentBox,.removeConfirm{padding:14px 22px;background:#f8faf9;border-bottom:1px solid var(--line)}
+.addEquipmentHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.farmerFormMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 22px;border-bottom:1px solid var(--line);background:#fcfdfc;font-size:.8125rem;color:var(--muted)}
 .farmerFormBody{padding:16px 22px 22px}
+.farmerFormBody .booking .entry fieldset>button.primary{grid-column:1/-1;justify-self:start;padding:0 24px}
+.farmerFormBody .booking details{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 @media(max-width:680px){
-  .farmerFormHeader,.requestTabs,.farmerFormMeta,.farmerFormBody{padding-inline:14px}
+  .farmerFormHeader,.requestTabs,.farmerFormMeta,.farmerFormBody,.addEquipmentBox,.removeConfirm{padding-inline:14px}
+  .addEquipmentBtn{margin-left:0}
 }
 .staff-workspace-header{display:flex;align-items:center;gap:12px}
 .staff-page-content .table-scroll{overflow:auto}
