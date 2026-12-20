@@ -5,7 +5,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
-from desk.models import Farmer
+from desk.models import EquipmentType, Farmer
 from desk.views import filters, frontend_assets, invalid
 from field.views import json_body
 from shared.errors import Problem
@@ -115,20 +115,27 @@ def statement(request, id, api=False):
     farmer = Farmer.objects.filter(pk=id).first()
     if not farmer:
         raise Problem(404, "not_found", "Farmer unavailable.")
-    rows = Charge.objects.filter(request__farmer=farmer).select_related(
+    qs = Charge.objects.filter(request__farmer=farmer).select_related(
         "request", "job", "village",
     ).defer("job__photo").order_by("id")
+    type_names = dict(EquipmentType.objects.values_list("code", "name"))
+
+    def label(code):
+        if not code:
+            return "Farm service"
+        return type_names.get(code) or code.replace("_", " ").title()
+
     if api:
         return JsonResponse({"items": [
-            {"id": charge.pk, "job": charge.job_id, "description": charge.request.service.title(),
+            {"id": charge.pk, "job": charge.job_id, "description": label(charge.request.service),
              "rate": f"{charge.rate:.2f}", "amount": f"{charge.amount:.2f}",
              "paid": f"{charge.paid:.2f}", "due": f"{charge.due:.2f}"}
-            for charge in balances(rows)
+            for charge in balances(qs)
         ]})
 
     lines = []
     total = received = ZERO
-    for charge in rows.prefetch_related("receipt_set"):
+    for charge in qs.prefetch_related("receipt_set"):
         receipts = sorted(charge.receipt_set.all(), key=lambda receipt: receipt.pk)
         paid = sum((receipt.amount for receipt in receipts), ZERO)
         total += charge.amount
@@ -142,13 +149,13 @@ def statement(request, id, api=False):
             "job": f"JOB-{job.pk:06d}" if job else f"LOAN-{charge.request_id:06d}",
             "bill": f"BILL-{charge.pk:06d}",
             "service": ("Tool base" if charge.kind == "tool_base" else "Tool late"
-                        if charge.kind == "tool_late" else charge.request.service.title()),
+                        if charge.kind == "tool_late" else label(charge.request.service)),
             "date": timezone.localdate(job.end).isoformat() if job else timezone.localdate(charge.created_at).isoformat(),
             "village": charge.village.name,
             "hours": f"{job.final - job.initial - job.idle:f}" if job else "0",
             "acres": f"{job.acres:f}" if job else "0",
             "quantity": f"{charge.quantity:f}", "rate": f"{charge.rate:.2f}",
-            "unit": "day" if not job else "hour" if charge.request.service == "rotavator" else "acre",
+            "unit": "day" if not job else charge.unit,
             "amount": f"{charge.amount:.2f}", "due": f"{charge.amount - paid:.2f}",
             "receipts": [{"reference": f"REC-{receipt.pk:06d}",
                           "method": {"razorpay_test": "Razorpay Test", "upi": "UPI",

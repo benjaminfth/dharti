@@ -275,20 +275,67 @@ function Villages({rows}:{rows:NonNullable<Snapshot['villages']>}){
   </>
 }
 
-function Business({info}:{info:NonNullable<Snapshot['business']>}){
-  const rate=(key:'tractor'|'rotavator'|'drill'|'combine'|'tool',text:string)=>
-    <label>{text}<input name={key} required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}" defaultValue={info[key]}/></label>
-  return <section className="panel">
-    <div className="panelHeading"><h2>{info.name}</h2></div>
-    <p>New requests use these rates when they enter the queue (unless an equipment type sets its own rate). Existing requests keep their agreed prices. Set reaper rates individually.</p>
-    <Command path="/settings/business/" values={{version:info.version}} action="Save business settings">
-      <label>Business name<input name="name" maxLength={150} required defaultValue={info.name}/></label>
-      <label>Contact phone<input name="phone" type="tel" placeholder="+91 and 10 digits" defaultValue={info.phone}/></label>
-      {rate('tractor','Tractor · ₹/hour')}
-      {rate('rotavator','Rotavator · ₹/hour')}{rate('drill','Seed drill · ₹/acre')}
-      {rate('combine','Combine · ₹/acre')}{rate('tool','Tool · ₹/day')}
-    </Command>
-  </section>
+const rateUnits:Record<string,string>={
+  tractor:'₹/hour',
+  rotavator:'₹/hour',
+  drill:'₹/acre',
+  combine:'₹/acre',
+  tool:'₹/day',
+}
+
+function Business({info,types}:{info:NonNullable<Snapshot['business']>,types:EquipmentType[]}){
+  const sortedTypes=[...types].sort((a,b)=>a.position-b.position || a.code.localeCompare(b.code))
+  return <>
+    <section className="panel">
+      <div className="panelHeading"><h2>{info.name}</h2></div>
+      <p>Business identity and contact details. Existing requests keep their agreed prices.</p>
+      <Command path="/settings/business/" action="Save business settings"
+        values={{
+          version:info.version, tractor:info.tractor, rotavator:info.rotavator,
+          drill:info.drill, combine:info.combine, tool:info.tool,
+        }}>
+        <label>Business name<input name="name" maxLength={150} required defaultValue={info.name}/></label>
+        <label>Contact phone<input name="phone" type="tel" placeholder="+91 and 10 digits" defaultValue={info.phone}/></label>
+      </Command>
+    </section>
+    <section className="panel">
+      <div className="panelHeading"><h2>Added equipment type rates</h2><span className="count">{sortedTypes.length}</span></div>
+      <p>New requests use these rates when they enter the queue. Existing requests keep their agreed prices. Leave a custom type rate blank to use its base behavior rate.</p>
+      {!sortedTypes.length && <p>No equipment types configured yet. Add one in Equipment types.</p>}
+      {sortedTypes.map(row=>{
+        const unitLabel=rateUnits[row.behavior]
+        const baseRate=row.behavior in rateUnits ? info[row.behavior as keyof typeof rateUnits & keyof typeof info] : ''
+        const isBaseCode=row.code in rateUnits
+        const effectiveRate=row.rate || (isBaseCode ? baseRate : '')
+        const statusHint=!row.active ? 'Inactive' : !row.bookable ? 'Component only' : ''
+        const summaryRate=row.behavior==='reaper'
+          ? 'Set per request'
+          : effectiveRate
+            ? `₹${effectiveRate} ${unitLabel}`
+            : `Uses ${row.behavior} rate (₹${baseRate} ${unitLabel})`
+        return <details className="simple" key={row.id}>
+          <summary>{row.name} · {row.code}
+            <small>{summaryRate}</small>
+            {statusHint && <span className="off">{statusHint}</span>}
+            <ChevronDown size={16}/>
+          </summary>
+          {row.behavior==='reaper'
+            ? <p>Reaper rates (₹/acre) are agreed individually per request.</p>
+            : <Command path={'/settings/equipment-types/'+row.id+'/'} action="Save rate" emptyFields={['rate']}
+                values={{
+                  version:row.version, name:row.name, position:row.position, active:row.active,
+                  bookable:row.bookable, requires_tractor:row.requires_tractor, requires_operator:row.requires_operator,
+                }}>
+                <label>{row.name} rate ({unitLabel})
+                  <input name="rate" required={isBaseCode} inputMode="decimal" pattern="[0-9]+[.][0-9]{2}"
+                    defaultValue={row.rate || (isBaseCode ? baseRate : '')}
+                    placeholder={baseRate ? `Default ₹${baseRate}` : '0.00'}/>
+                </label>
+              </Command>}
+        </details>
+      })}
+    </section>
+  </>
 }
 
 function Audit({rows,page,go,more}:{rows:NonNullable<Snapshot['audit']>,page:number,go:(p:number)=>void,more:boolean}){
@@ -325,7 +372,7 @@ export function Settings(){
     {current==='resources' && data.resources && data.equipment_types && <Equipment rows={data.resources} types={data.equipment_types}/>}
     {current==='equipment-types' && data.equipment_types && <EquipmentTypes types={data.equipment_types}/>}
     {current==='villages' && data.villages && <Villages rows={data.villages}/>}
-    {current==='business' && data.business && <Business info={data.business}/>}
+    {current==='business' && data.business && <Business info={data.business} types={data.equipment_types ?? []}/>}
     {current==='audit' && data.audit && <Audit rows={data.audit} page={page} go={go} more={!!data.more}/>}
     {current==='employees' && data.employees && <Directory people={data.employees}/>}
   </div>

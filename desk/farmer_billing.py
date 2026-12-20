@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from ledger.models import Charge, Credit, Receipt
 from .catalog import business
+from .models import EquipmentType
 
 ZERO = Decimal("0.00")
 
@@ -30,7 +31,7 @@ def payments_for(charge):
     return list(Receipt.objects.filter(charge=charge).select_related("actor").order_by("created_at", "pk"))
 
 
-def invoice_data(charge, today=None):
+def invoice_data(charge, today=None, *, type_names=None):
     today = today or timezone.localdate()
     request = request_for(charge)
     receipts = payments_for(charge)
@@ -42,15 +43,19 @@ def invoice_data(charge, today=None):
         "Partially paid" if paid > 0 else "Unpaid")
     service = request.service if request and request.service else "Farm service"
     if charge.kind == "tool_base":
-        service = "Tool rental"
+        description = "Tool rental"
     elif charge.kind == "tool_late":
-        service = "Tool late charge"
+        description = "Tool late charge"
+    else:
+        name = (type_names.get(service) if type_names is not None
+                else EquipmentType.objects.filter(code=service).values_list("name", flat=True).first())
+        description = name or service.replace("_", " ").title()
     quantity, unit = charge.quantity, charge.unit
     farmer = request.farmer if request else None
     return {
         "charge": charge, "request": request, "farmer": farmer, "receipts": receipts,
         "invoice_number": f"BILL-{charge.pk:06d}", "invoice_date": timezone.localdate(charge.created_at),
-        "due_date": due_date, "description": service.replace("_", " ").title(),
+        "due_date": due_date, "description": description,
         "quantity": quantity, "unit": unit, "rate": charge.rate, "subtotal": charge.amount,
         "discount": ZERO, "tax": ZERO, "total": charge.amount, "paid": paid, "due": due,
         "status": status, "job_number": f"JOB-{charge.job_id:06d}" if charge.job_id else None,
@@ -59,7 +64,8 @@ def invoice_data(charge, today=None):
 
 
 def invoice_rows(charges):
-    return [invoice_data(charge) for charge in charges]
+    type_names = dict(EquipmentType.objects.values_list("code", "name"))
+    return [invoice_data(charge, type_names=type_names) for charge in charges]
 
 
 def summary(rows):

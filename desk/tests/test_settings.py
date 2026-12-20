@@ -353,3 +353,65 @@ class EmployeeDeleteAndActiveRequestsTests(DispatchCase):
         self.assertNotIn(done_req.pk, active_ids)
         self.assertNotIn(cancelled_req.pk, active_ids)
         self.assertEqual(done_ids, [done_req.pk])
+
+    def test_custom_equipment_type_quote_posting_and_billing(self):
+        from django.db import transaction
+        from desk.farmer_billing import invoice_data
+        from field.models import Job, Machine
+        from ledger.models import Charge
+        from ledger.posting import post_work
+        from ledger.pricing import work_quote
+
+        EquipmentType.objects.get_or_create(
+            code="tractor", defaults={"name": "Tractor", "behavior": "tractor", "position": 10, "requires_operator": False}
+        )
+        created = self.post("/settings/equipment-types/", {
+            "code": "a1", "name": "Just Tractor", "behavior": "tractor", "position": 15,
+            "bookable": True, "requires_tractor": False, "requires_operator": True, "rate": "1500.00",
+        })
+        self.assertEqual(created.status_code, 200)
+
+        lead = self.post("/leads/", {"channel": "call", "phone": self.row.phone}).json()["id"]
+        window_start = self.start + timedelta(days=20)
+        self.assertEqual(self.post(f"/requests/{lead}/queue/", {
+            "version": 1, "farmer": self.row.farmer_id, "plot": self.row.plot_id,
+            "crop": "soybean", "service": "a1", "desired": window_start.isoformat(),
+            "latest": (window_start + timedelta(hours=4)).isoformat(),
+            "duration": 60, "travel": 30,
+        }).status_code, 200)
+        booking = Request.objects.get(pk=lead)
+        self.assertEqual(booking.rate, Decimal("1500.00"))
+
+        quote = work_quote(
+            initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"),
+            acres=Decimal("2"), service=booking.service, rate=booking.rate,
+        )
+        self.assertEqual(quote, {
+            "quantity": "2.000000", "unit": "hour", "rate": "1500.00", "amount": "3000.00",
+        })
+
+        tractor = Resource.objects.filter(kind="tractor").first()
+        machine, _ = Machine.objects.get_or_create(resource=tractor)
+        op_user = User.objects.create_user("custom-op")
+        booking.state = "done"
+        booking.save(update_fields=["state"])
+        job = Job.objects.create(
+            request=booking, operator=op_user, machine=machine,
+            start=window_start, end=window_start + timedelta(hours=2),
+            initial=Decimal("10"), final=Decimal("13"), idle=Decimal("1"), acres=Decimal("2"),
+            state="signed",
+        )
+        with transaction.atomic():
+            post_work(job)
+        charge = Charge.objects.get(request=booking)
+        self.assertEqual((charge.unit, charge.rate, charge.amount), ("hour", Decimal("1500.00"), Decimal("3000.00")))
+
+        inv = invoice_data(charge)
+        self.assertEqual((inv["description"], inv["unit"], inv["total"]), ("Just Tractor", "hour", Decimal("3000.00")))
+
+        self.client.force_login(self.owner)
+        stmt = self.client.get(f"/api/farmers/{booking.farmer_id}/statement/").json()["items"]
+        self.assertTrue(any(item["description"] == "Just Tractor" and item["amount"] == "3000.00" for item in stmt))
+        html_stmt = self.client.get(f"/farmers/{booking.farmer_id}/statement/")
+        self.assertContains(html_stmt, "Just Tractor")
+        self.assertContains(html_stmt, "3000.00")
