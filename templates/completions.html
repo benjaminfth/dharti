@@ -1,0 +1,177 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <h1>Completion confirmations</h1>
+      <p class="erp-sub">Review operator completion photos and final meter readings before confirming completed work</p>
+    </div>
+  </div>
+
+  <div class="erp-metrics erp-metrics-3">
+    <a class="erp-metric erp-metric-link erp-metric-warn{% if status_filter == 'pending_confirmation' %} active{% endif %}" href="/completions/?status=pending_confirmation{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Pending confirmation</span><strong>{{ counts.pending }}</strong>
+    </a>
+    <a class="erp-metric erp-metric-link erp-metric-ok{% if status_filter == 'confirmed' %} active{% endif %}" href="/completions/?status=confirmed{% if q %}&q={{ q|urlencode }}{% endif %}">
+      <span>Completed</span><strong>{{ counts.confirmed }}</strong>
+    </a>
+    <div class="erp-metric{% if counts.failed_notices %} erp-metric-danger{% endif %}">
+      <span>Failed WhatsApp notices</span><strong>{{ counts.failed_notices }}</strong>
+    </div>
+  </div>
+
+  <div class="erp-tabs-bar">
+    <a class="erp-tab{% if not status_filter %} active{% endif %}" href="/completions/{% if q %}?q={{ q|urlencode }}{% endif %}">All</a>
+    <a class="erp-tab{% if status_filter == 'pending_confirmation' %} active{% endif %}" href="/completions/?status=pending_confirmation{% if q %}&q={{ q|urlencode }}{% endif %}">Pending Farmer Confirmation</a>
+    <a class="erp-tab{% if status_filter == 'confirmed' %} active{% endif %}" href="/completions/?status=confirmed{% if q %}&q={{ q|urlencode }}{% endif %}">Completed</a>
+  </div>
+
+  <div id="comp-error" class="erp-alert erp-toast" role="alert" hidden></div>
+
+  <div class="erp-card">
+    <form method="get" class="erp-filterbar">
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+      <input name="q" value="{{ q }}" placeholder="Search #request, farmer, operator, or service" aria-label="Search confirmations">
+      <button type="submit" class="erp-btn-primary">Search</button>
+      {% if q or status_filter %}<a class="erp-btn-outline" href="/completions/">Clear</a>{% endif %}
+    </form>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Farmer</th>
+            <th>Operator &amp; submitted</th>
+            <th>End meter / proof</th>
+            <th>Status</th>
+            <th>Confirmed by</th>
+            <th>WhatsApp</th>
+            <th class="col-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td class="mono">
+              <strong>#{{ r.request_id }}</strong>
+              <small>{{ r.request.service|default:"Work"|capfirst }}</small>
+            </td>
+            <td>
+              <strong>{% if r.request.farmer %}{{ r.request.farmer.name }}{% else %}—{% endif %}</strong>
+              <small>{% if r.request.plot %}{{ r.request.plot.label }}{% else %}—{% endif %}</small>
+            </td>
+            <td>
+              {{ r.submitted_by.username }}
+              <small>{{ r.submitted_at|date:"j M Y, g:i A" }}</small>
+            </td>
+            <td>
+              <strong class="mono">{{ r.final_meter|floatformat:"-2" }} h</strong>
+              <small><a class="erp-name" href="/completions/{{ r.pk }}/photo/" target="_blank" rel="noopener">View photo</a> · {{ r.acres|floatformat:"-2" }} ac</small>
+            </td>
+            <td>
+              {% if r.status == "confirmed" %}
+                <span class="erp-badge active">Completed</span>
+              {% else %}
+                <span class="erp-badge warn">Pending Farmer Confirmation</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.confirmed_by %}
+                {{ r.confirmed_by.username }}
+                <small>{{ r.confirmed_role }} · {{ r.confirmed_at|date:"j M Y, g:i A" }}</small>
+              {% else %}
+                <span class="erp-muted">Awaiting</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.notice %}
+                {% if r.notice.state == "sent" or r.notice.state == "delivered" or r.notice.state == "read" %}
+                  <span class="erp-badge active">{{ r.notice.state|capfirst }}</span>
+                {% elif r.notice.state == "failed" %}
+                  <span class="erp-badge danger">Failed</span>
+                {% else %}
+                  <span class="erp-badge muted">{{ r.notice.state|capfirst }}</span>
+                {% endif %}
+              {% else %}
+                <span class="erp-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="col-actions">
+              <div class="erp-row-actions">
+                {% if r.status == "pending_confirmation" %}
+                  <button type="button" class="erp-btn-primary erp-btn-sm"
+                    data-comp-confirm
+                    data-id="{{ r.pk }}"
+                    data-version="{{ r.version }}">
+                    Confirm completion
+                  </button>
+                {% elif r.notice and r.notice.state == "failed" %}
+                  <button type="button" class="erp-action-link"
+                    data-comp-retry
+                    data-id="{{ r.pk }}">
+                    Retry WhatsApp
+                  </button>
+                {% elif r.notice and r.notice.state == "pending" %}
+                  <button type="button" class="erp-action-link"
+                    data-comp-retry
+                    data-id="{{ r.pk }}">
+                    Send WhatsApp
+                  </button>
+                {% else %}
+                  <span class="erp-muted">Done</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="erp-empty-cell">No completion submissions found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function csrfToken() {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    return m ? m.content : '';
+  }
+  function showError(msg) {
+    var el = document.getElementById('comp-error');
+    if (el) { el.textContent = msg; el.hidden = false; }
+  }
+  document.addEventListener('click', async function (event) {
+    var btn = event.target.closest('[data-comp-confirm],[data-comp-retry]');
+    if (!btn) return;
+    var errEl = document.getElementById('comp-error');
+    if (errEl) errEl.hidden = true;
+    btn.disabled = true;
+    try {
+      var isConfirm = btn.hasAttribute('data-comp-confirm');
+      var url = isConfirm
+        ? '/completions/' + btn.dataset.id + '/confirm/'
+        : '/completions/' + btn.dataset.id + '/retry-notice/';
+      var headers = { 'X-CSRFToken': csrfToken() };
+      var opts = { method: 'POST', headers: headers };
+      if (isConfirm) {
+        headers['Content-Type'] = 'application/json';
+        headers['Idempotency-Key'] = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+        opts.body = JSON.stringify({ version: Number(btn.dataset.version) });
+      }
+      var res = await fetch(url, opts);
+      if (res.ok) { location.reload(); return; }
+      var data = {};
+      try { data = await res.json(); } catch (_) {}
+      showError(data.message || 'Action failed.');
+    } catch (_) {
+      showError('Network error. Please refresh and try again.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

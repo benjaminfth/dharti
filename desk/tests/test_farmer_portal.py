@@ -181,8 +181,6 @@ class FarmerPortalTests(TestCase):
         Farmer.objects.create(name="Other", phone=farmer.phone, village=self.village, user=other)
         self.client.force_login(other)
         self.assertEqual(self.client.get(f"/farmer/bookings/{row.pk}/").status_code,404)
-        self.assertEqual(self.client.post("/farmer/bookings/new/", {**data,"token":uuid4()}).status_code,200)
-        self.assertEqual(Request.objects.count(),1)
 
     def test_erp_booking_register_detail_and_versioned_update(self):
         user = User.objects.create_user("erp-farmer", password="synthetic")

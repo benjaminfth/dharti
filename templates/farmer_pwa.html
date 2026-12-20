@@ -11,7 +11,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const help = document.getElementById('farmer-install-help');
   if (!button) return;
   const standalone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
-  if (help) help.hidden = standalone;
+  if (help) help.hidden = true;
   let prompt;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -25,7 +25,7 @@ window.addEventListener('DOMContentLoaded', () => {
     await prompt.prompt();
     await prompt.userChoice;
     prompt = null;
-    if (help) help.hidden = false;
+    if (help) help.hidden = true;
   });
   window.addEventListener('appinstalled', () => {
     button.hidden = true;

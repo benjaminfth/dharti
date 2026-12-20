@@ -35,4 +35,4 @@ class DefaultDjangoBusinessAdapter:
 
 def get_business_adapter() -> BusinessServiceContract:
     path = os.getenv("WHATSAPP_BUSINESS_ADAPTER")
-    return import_string(path)() if path else DefaultDjangoBusinessAdapter()
+    return import_string(path)() if path else import_string("desk.whatsapp.django_adapter.DjangoBusinessAdapter")()

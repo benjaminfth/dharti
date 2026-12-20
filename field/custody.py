@@ -99,6 +99,7 @@ def return_tool(*, actor_id, loan_id, token, payload):
         loan.damage = values["damage"]
         loan.refund = loan.deposit - loan.damage
         loan.save(update_fields=["returned", "in_condition", "damage", "refund"])
+        Slot.objects.filter(request=loan.request, released=None).update(released=counter_time())
         transition(loan.request, "done")
         from ledger.posting import post_tool
         post_tool(loan)

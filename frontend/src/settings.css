@@ -15,14 +15,27 @@
 .admin .entry,.admin .panel>p,.admin .record>p{padding:6px 22px 18px}
 .admin .panel>p,.admin .record>p{font-size:.875rem;color:var(--muted)}
 .admin .record{border-top:1px solid var(--line)}
-.admin .record summary{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(0,1fr) 96px 18px;color:var(--ink);font-weight:450}
+.admin .record > summary{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(0,1fr) 96px 18px;color:var(--ink);font-weight:450}
+.admin .emp-subactions{border-top:1px solid var(--line);background:#fafbfc}
+.admin .emp-reset > summary{display:flex;align-items:center;gap:8px;padding:12px 22px;white-space:nowrap;color:#1f2937;font-size:.875rem;font-weight:600}
+.admin .emp-danger-row{padding:12px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.admin .emp-delete-btn{min-height:36px;padding:0 14px;border-radius:6px;border:1px solid #fecaca;background:#fff;color:#991b1b;font-size:.85rem;font-weight:600}
+.admin .emp-delete-btn:hover{background:#fef2f2;border-color:#dc2626}
+.admin .emp-dialog{width:min(94%,26rem);border:1px solid #cbd2d9;border-radius:8px;padding:20px;color:#1f2937;background:#fff}
+.admin .emp-dialog::backdrop{background:rgba(17,24,39,.45)}
+.admin .emp-dialog h3{margin:0 0 8px;font-size:16px;font-weight:650}
+.admin .emp-dialog p{margin:0 0 10px;font-size:13px;line-height:1.5}
+.admin .emp-dialog-error{color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
+.admin .emp-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.admin .emp-delete-confirm{min-height:36px;padding:0 14px;border-radius:6px;border:1px solid #991b1b;background:#991b1b;color:#fff;font-size:.85rem;font-weight:600}
+.admin .emp-delete-confirm:hover:not(:disabled){background:#7f1d1d}
 .admin .good,.admin .off{justify-self:start;background:var(--tint);color:var(--green);border-radius:18px;padding:4px 10px;font-size:.78rem;font-weight:600}
 .admin .off{background:#ffeecd;color:var(--warn)}
 .admin .entry input:focus-visible{outline-color:var(--green)}
 @media(max-width:680px){
-  .admin .record summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:5px 10px;padding-inline:14px}
-  .admin .record summary .avatar{display:none}
-  .admin .record summary span:nth-child(3){grid-column:1;grid-row:2;font-size:.8rem}
+  .admin .record > summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:5px 10px;padding-inline:14px}
+  .admin .record > summary .avatar{display:none}
+  .admin .record > summary span:nth-child(3){grid-column:1;grid-row:2;font-size:.8rem}
   .admin .entry,.admin .panel>p,.admin .record>p{padding-inline:14px}
   .sections a{padding:0 10px}
 }

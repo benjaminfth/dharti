@@ -24,7 +24,7 @@
     }
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      return {code:response.status, fields:error?.fields, reason:error?.code};
+      return {code:response.status, fields:error?.fields, reason:error?.code, message:error?.message};
     }
     return {code:response.status, data:await response.json()};
   }

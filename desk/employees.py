@@ -1,5 +1,6 @@
 import re
-from django.db.models import Q
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError, Q
 from django.utils import timezone
 from django.contrib.auth.models import Group, User
 from django.contrib.sessions.models import Session
@@ -151,3 +152,25 @@ def reset_password(actor, pk, data):
     revoke(info)
     info.save()
     return pk, "reset"
+
+
+def delete_employee(actor, pk, data):
+    user, info = managed(actor, pk, data)
+    if hasattr(user, "resource"):
+        protect_work(user.resource)
+    try:
+        with transaction.atomic():
+            revoke(info)
+            if hasattr(user, "resource"):
+                user.resource.delete()
+            if hasattr(user, "employee") and user.employee.pk:
+                user.employee.delete()
+            user.delete()
+    except (ProtectedError, IntegrityError):
+        raise Problem(
+            409,
+            "has_history",
+            "This employee has linked historical records and cannot be permanently deleted. "
+            "Disable their account instead to preserve audit history.",
+        ) from None
+    return pk, "deleted"

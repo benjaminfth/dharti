@@ -62,14 +62,6 @@ def start(request, id, *, begin):
     ))
 
 
-@require_POST
-@csrf_protect
-def quote(request, id):
-    require_role(request.user, "F")
-    terms = quote_inputs(request.user, id, json_body(request))
-    return JsonResponse({"job": id, **work_quote(**terms)})
-
-
 def records(actor):
     from .models import Job
 

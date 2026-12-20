@@ -271,7 +271,10 @@ def inbox(filters, page, sort):
         rows = rows.filter(Q(phone__icontains=term) | Q(farmer__name__icontains=term)
                            | Q(plot__label__icontains=term))
     if state := filters.get("state"):
-        rows = rows.filter(state=state)
+        if state == "active":
+            rows = rows.exclude(state__in=("done", "cancelled"))
+        else:
+            rows = rows.filter(state=state)
     if village := filters.get("village"):
         rows = rows.filter(Q(plot__village_id=village) | Q(plot=None, farmer__village_id=village))
     start = (page - 1) * 25

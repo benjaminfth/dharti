@@ -10,7 +10,7 @@ from shared.commands import check_version, lock_gate
 from shared.errors import Problem
 from .bundles import validate, interval, overlaps
 from .commands import timestamp
-from .models import Notice, Slot, Request
+from .models import EquipmentCustody, Notice, Slot, Request
 from .notices import enqueue, key
 
 
@@ -160,6 +160,9 @@ def begin(row, actor):
             request=row, released=None, resource__operator=actor).exists():
         raise Problem(404, "not_found", "Assignment unavailable.")
     transition(row, "running")
+    EquipmentCustody.objects.filter(
+        request=row, returned_at=None, status="dispatched",
+    ).update(status="in_use")
 
 
 def is_disrupted(row):
@@ -214,7 +217,7 @@ def enqueue_reaper(parent):
 
 def complete(row):
     require_command()
-    if row.state != "running":
+    if row.state not in ("running", "pending_confirmation"):
         raise Problem(409, "already_closed", "Work is not running.")
     Slot.objects.filter(request=row, released=None).update(released=timezone.now())
     transition(row, "done")

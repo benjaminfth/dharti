@@ -1,17 +1,61 @@
-<section id="diesel">
-  <span class="badge">In progress · #{{ visit.request_id }}</span>
-  <h2>{{ visit.request.farmer.name }}</h2>
-  <p>{{ visit.request.service|capfirst }} · {{ visit.machine.resource.code }} · {{ visit.request.plot.label }}, {{ visit.request.plot.village.name }} · {{ visit.request.plot.acres|floatformat:"-6" }} ac</p>
-  <details>
-    <summary>Diesel refills ({{ visit.fill_set.count }})</summary>
-    <ul id="fills">{% for fill in visit.fill_set.all %}
-      <li>{{ fill.created_at|date:"j M, H:i" }} IST · {{ fill.litres|floatformat:"-6" }} L · ₹{{ fill.cost }}</li>
-    {% endfor %}</ul>
-    <form id="refill">
-      <label>Litres added now<input name="litres" type="number" inputmode="decimal" min="0.000001" step="0.000001" required></label>
-      <label>Total cost (₹)<input name="cost" type="number" inputmode="decimal" min="0" step=".01" required></label>
-      <button class="primary">Record refill</button>
-      <p role="status"></p>
-    </form>
-  </details>
-</section>
+<div class="side-stack">
+  <section id="diesel">
+    <div class="row">
+      <h2>Diesel refills (<span id="fill-count">{{ visit.fill_set.count }}</span>)</h2>
+      <span class="badge">{{ visit.machine.resource.code }}</span>
+    </div>
+    <p class="card-sub">
+      Request #{{ visit.request_id }} · {{ visit.request.farmer.name }}
+      {% if visit.request.plot %} · {{ visit.request.plot.label }}, {{ visit.request.plot.village.name }} ({{ visit.request.plot.acres|floatformat:"-6" }} ac){% endif %}
+    </p>
+    <details open>
+      <summary>Add or review refills</summary>
+      <ul id="fills" class="fill-list">
+        {% for fill in visit.fill_set.all %}
+        <li>
+          <span>{{ fill.created_at|date:"j M, H:i" }} IST</span>
+          <strong>{{ fill.litres|floatformat:"-6" }} L · ₹{{ fill.cost }}</strong>
+        </li>
+        {% empty %}
+        <li class="empty-li" id="fills-empty">No refills recorded for this job.</li>
+        {% endfor %}
+      </ul>
+      <form id="refill" class="form-grid" autocomplete="off">
+        <div class="two-col">
+          <label>Litres added
+            <input name="litres" type="number" inputmode="decimal" min="0.000001" step="0.000001" placeholder="20" required>
+          </label>
+          <label>Total cost (₹)
+            <input name="cost" type="number" inputmode="decimal" min="0" step=".01" placeholder="1850.00" required>
+          </label>
+        </div>
+        <button type="submit" class="primary">Record refill</button>
+        <p role="status" class="form-status"></p>
+      </form>
+    </details>
+  </section>
+
+  <section id="fault-card" class="fault-card">
+    <details>
+      <summary class="fault-summary">Report machine fault · {{ visit.machine.resource.code }}</summary>
+      <p class="help" style="margin-top:8px">
+        Marks {{ visit.machine.resource.code }} down, interrupts Job #{{ visit.pk }}, accrues wages to the current meter, and releases affected bookings.
+      </p>
+      <form id="fault-form" class="form-grid" autocomplete="off" style="margin-top:10px">
+        <label>Fault description
+          <input name="detail" type="text" maxlength="255" placeholder="Describe the issue" required>
+        </label>
+        <div class="two-col">
+          <label>Current final meter (h)
+            <input name="reading" inputmode="decimal" maxlength="17" placeholder="≥ {{ visit.initial|floatformat:'-6' }}" required>
+          </label>
+          <label>Idle hours
+            <input name="idle" inputmode="decimal" maxlength="17" value="0" required>
+          </label>
+        </div>
+        <button type="submit" class="danger-btn">Submit fault report</button>
+        <p role="alert" class="issue" id="fault-status"></p>
+      </form>
+    </details>
+  </section>
+</div>

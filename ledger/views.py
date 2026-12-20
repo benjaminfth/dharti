@@ -42,7 +42,8 @@ def valid_id(pk):
 def billing_page(request, role, title, data):
     return render(request, "dashboard.html", {
         "title": title, "assets": frontend_assets(),
-        "dashboard": {"billing": data, "role": role, "username": request.user.username, "expires": request.session.get_expiry_date()},
+        "dashboard": {"billing": data, "role": role, "username": request.user.username,
+                      "expires": request.session.get_expiry_date()},
     })
 
 

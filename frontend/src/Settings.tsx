@@ -1,5 +1,6 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ChevronDown,UserRoundPlus} from 'lucide-react'
+import {jsonCommand,RequestError} from './api'
 import {context,useRead,type EquipmentType} from './data'
 import {Command} from './Intake'
 import {Feedback,Pager,SearchField} from './Queue'
@@ -35,6 +36,40 @@ function Password(){
     maxLength={255} autoComplete="new-password" required placeholder="12 or more characters"/></label>
 }
 
+function DeleteEmployee({person}:{person:Employee}){
+  const dialogRef=useRef<HTMLDialogElement>(null)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  async function confirmDelete(){
+    setBusy(true)
+    setError('')
+    try{
+      await jsonCommand('/settings/employees/'+person.id+'/delete/',{version:person.version})()
+      location.reload()
+    }catch(err){
+      setError(err instanceof RequestError ? err.message : 'Unable to delete employee.')
+      setBusy(false)
+    }
+  }
+  return <div className="emp-danger-row">
+    <button type="button" className="emp-delete-btn" onClick={()=>{setError('');dialogRef.current?.showModal()}}>
+      Delete employee
+    </button>
+    <dialog ref={dialogRef} className="emp-dialog" aria-labelledby={'del-title-'+person.id}>
+      <h3 id={'del-title-'+person.id}>Delete employee account?</h3>
+      <p>You are about to permanently delete <strong>{person.name}</strong> (@{person.username} · {person.code}).</p>
+      <p className="muted">Employees with historical jobs, bills, or audit activity cannot be deleted and should be disabled instead.</p>
+      {error && <p role="alert" className="emp-dialog-error">{error}</p>}
+      <div className="emp-dialog-actions">
+        <button type="button" className="outline" disabled={busy} onClick={()=>dialogRef.current?.close()}>Cancel</button>
+        <button type="button" className="emp-delete-confirm" disabled={busy} onClick={()=>void confirmDelete()}>
+          {busy?'Deleting…':'Confirm delete'}
+        </button>
+      </div>
+    </dialog>
+  </div>
+}
+
 function Directory({people}:{people:Employee[]}){
   const [query,set]=useState('')
   const rows=people.filter(p=>[p.name,p.username,p.code,roles[p.role]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
@@ -61,19 +96,23 @@ function Directory({people}:{people:Employee[]}){
           <span><strong>{p.name}</strong><small>@{p.username} · {p.code}</small></span>
           <span>{roles[p.role]}</span><span className={p.active?'good':'off'}>{!p.active?'Disabled':p.temporary?'Setup due':'Active'}</span>
           <ChevronDown size={16}/></summary>
-        {p.username===context.username?<p>Your account · Another owner must change your role or status.</p>:
+        {p.username===context.username?<p>Your account · Another owner must change your role or status.</p>:<>
           <Command path={'/settings/employees/'+p.id+'/'} action="Save changes" values={{version:p.version}}>
             <Details person={p}/>
             <label>Access<select name="active" defaultValue={String(p.active)}>
               <option value="true">Active</option><option value="false">Disabled</option>
             </select></label>
-          </Command>}
-        {p.active && p.username!==context.username && <details className="simple">
-          <summary>Reset password<ChevronDown size={16}/></summary>
-          <Command path={'/settings/employees/'+p.id+'/reset/'} values={{version:p.version}} action="Reset and sign out">
-            <Password/><small>Revokes this employee’s sessions. Share their setup password privately.</small>
           </Command>
-        </details>}
+          <div className="emp-subactions">
+            {p.active && <details className="simple emp-reset">
+              <summary>Reset password<ChevronDown size={16}/></summary>
+              <Command path={'/settings/employees/'+p.id+'/reset/'} values={{version:p.version}} action="Reset and sign out">
+                <Password/><small>Revokes this employee’s sessions. Share their setup password privately.</small>
+              </Command>
+            </details>}
+            <DeleteEmployee person={p}/>
+          </div>
+        </>}
       </details>)}
       {!rows.length && <p className="empty">No matching employees</p>}
     </section>

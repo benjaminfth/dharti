@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from shared.commands import execute
 from shared.permissions import require_role
 from .commands import integer, invalid, read_object
-from .employees import create_employee, employees, edit_employee, reset_password
+from .employees import create_employee, delete_employee, employees, edit_employee, reset_password
 from .passwords import password_page
 from .roster import book_leave, release_leave, roster
 from .catalog import (activate_unit, create_equipment_type, equipment, equipment_types, register_unit,
@@ -85,6 +85,7 @@ def change(route, handler, fields, roles="O", optional=""):
 urlpatterns = [
     path("password/", password_page),
     change("employees/<int:id>/reset/", reset_password, "version password"),
+    change("employees/<int:id>/delete/", delete_employee, "version"),
     path("settings/", settings_page),
     path("api/settings/", settings_data),
     change("employees/<int:id>/", edit_employee, "version name phone role active"),
