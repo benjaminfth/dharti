@@ -138,8 +138,9 @@ function AddEquipmentPanel({group,data,close}:{group:FarmerGroup,data:Schedule,c
   if(!dir) return <div className="addEquipmentBox"><Feedback error={error} retry={retry}/></div>
   const plots = dir.plots.filter(p=>p.farmer===group.farmerId)
   const farmerRec = dir.farmers.find(f=>f.id===group.farmerId)
+  const activePlot = plot || plots[0]?.id || 0
   const behavior = serviceOptions.find(s=>s.code===service)?.behavior ?? service
-  const villageId = service==='tool' ? farmerRec?.village : plots.find(p=>p.id===plot)?.village
+  const villageId = service==='tool' ? farmerRec?.village : plots.find(p=>p.id===activePlot)?.village
   const villageName = (id:number) => context.villages.find(v=>v.id===id)?.name ?? ''
   return <div className="addEquipmentBox">
     <div className="addEquipmentHead">
@@ -151,13 +152,13 @@ function AddEquipmentPanel({group,data,close}:{group:FarmerGroup,data:Schedule,c
         {serviceOptions.map(opt=><option key={opt.code} value={opt.code}>{opt.name}</option>)}
       </select></label>
       {service==='tool' ? <label>Tool<select name="tool_type"><option value="SPR">Sprayer</option><option value="PMP">Pump</option></select></label> : <>
-        <label>Field<select name="plot" required value={plot||plots[0]?.id||''} onChange={e=>setPlot(+e.target.value)}>
+        <label>Field<select name="plot" required value={activePlot||''} onChange={e=>setPlot(+e.target.value)}>
           <option value="">Choose field</option>
           {plots.map(p=><option key={p.id} value={p.id}>{p.label} · {villageName(p.village)} · {Number(p.acres)} ac</option>)}
         </select></label>
         <label>Crop<input name="crop" required maxLength={255} defaultValue={group.allRequests.find(r=>r.crop)?.crop ?? ''}/></label>
       </>}
-      <label key={service+':'+plot}>Group deal (optional)<select name="deal" defaultValue="">
+      <label key={service+':'+activePlot}>Group deal (optional)<select name="deal" defaultValue="">
         <option value="">No group deal</option>
         {context.deals.filter(d=>d.service===service && d.village_id===villageId)
           .map(d=><option key={d.id} value={d.id}>{d.name} · ₹{d.rate}</option>)}

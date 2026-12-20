@@ -330,7 +330,8 @@ table{font-size:13px}th,td{border-color:#eaeaea;padding-top:8px;padding-bottom:8
 .addEquipmentHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .farmerFormMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 22px;border-bottom:1px solid var(--line);background:#fcfdfc;font-size:.8125rem;color:var(--muted)}
 .farmerFormBody{padding:16px 22px 22px}
-.farmerFormBody .booking .entry fieldset>button.primary{grid-column:1/-1;justify-self:start;padding:0 24px}
+.farmerForm .entry input,.farmerForm .entry select{border-color:var(--line);border-radius:6px;min-height:38px;font-size:.9375rem}
+.farmerForm .entry fieldset>button.primary{grid-column:1/-1;justify-self:start;padding:0 24px}
 .farmerFormBody .booking details{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 @media(max-width:680px){
   .farmerFormHeader,.requestTabs,.farmerFormMeta,.farmerFormBody,.addEquipmentBox,.removeConfirm{padding-inline:14px}
