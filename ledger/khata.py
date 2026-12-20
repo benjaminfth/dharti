@@ -134,7 +134,11 @@ def charge_description(charge):
     if charge.kind == "tool_damage":
         return "Equipment Damage Charge"
     if req and req.service:
-        return SERVICE_LABELS.get(req.service, req.service.replace("_", " ").title())
+        if req.service in SERVICE_LABELS:
+            return SERVICE_LABELS[req.service]
+        from desk.models import EquipmentType
+        et_name = EquipmentType.objects.filter(code=req.service).values_list("name", flat=True).first()
+        return et_name or req.service.replace("_", " ").title()
     return CHARGE_KIND_LABELS.get(charge.kind, "Farm service")
 
 
