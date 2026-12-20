@@ -1,6 +1,7 @@
 import {useRef,useState,type FormEvent,type ReactNode} from 'react'
-import {Boxes,ClipboardList,Menu,RotateCw,Tractor,TriangleAlert} from 'lucide-react'
+import {Menu,RotateCw} from 'lucide-react'
 import {Sidebar} from './Navigation'
+import {FleetNav} from './FleetNav'
 import {useDrawer} from './useDrawer'
 import {context,when} from './data'
 import {jsonCommand,RequestError} from './api'
@@ -103,7 +104,7 @@ function MachineActions({unit,canService}:{unit:Machine,canService:boolean}){
 export function Fleet({data}:{data:FleetData}){
   const drawer=useDrawer()
   const initial=location.hash.slice(1)
-  const [section,setSection]=useState<Section>(Object.hasOwn(sections,initial)?initial as Section:'machines')
+  const [section]=useState<Section>(Object.hasOwn(sections,initial)?initial as Section:'machines')
   const [prefs,setPrefs]=useState(preferences)
   const [partQuery,searchParts]=useState('')
   const [stock,setStock]=useState(false)
@@ -111,11 +112,6 @@ export function Fleet({data}:{data:FleetData}){
   const canService=context.role==='M'||context.role==='O'
   const parts=data.parts.filter(p=>(!stock||p.balance<p.minimum)&&
     (p.sku+' '+p.label).toLowerCase().includes(partQuery.trim().toLowerCase()))
-  const icons={machines:Tractor,faults:TriangleAlert,parts:Boxes,history:ClipboardList}
-  function choose(next:Section){
-    setSection(next)
-    history.replaceState(null,'','#'+next)
-  }
   function change(key:keyof typeof prefs,value:boolean){
     const next={...prefs,[key]:value}
     setPrefs(next)
@@ -134,22 +130,11 @@ export function Fleet({data}:{data:FleetData}){
       <button ref={drawer.trigger} className="mobile icon" aria-label="Open navigation" aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
       <div className="heading"><h1>Fleet</h1><div className="metadata">{context.username} ? {context.role==='M'?'Mechanic':context.role==='O'?'Owner':'Dispatcher'}</div></div>
       <div className="actions">
-        <a className="outline" href="/fleet/overview/">Overview</a>
-        <a className="outline" href="/fleet/fuel/">Fuel logs</a>
-        <a className="outline" href="/fleet/inventory/">Inventory</a>
-        {context.role==='O' && <a className="outline" href="/settings/#equipment">Equipment settings</a>}
         <button className="icon" aria-label="Refresh fleet" onClick={()=>location.reload()}><RotateCw size={17}/></button>
       </div>
     </header>
     <main>
-      <div className="fleet-tabs" aria-label="Fleet sections">
-        {Object.entries(sections).map(([key,title])=>{
-          const Icon=icons[key as Section]
-          return <button type="button" key={key} aria-pressed={section===key} onClick={()=>choose(key as Section)}>
-            <Icon size={17}/>{title}{key==='faults'&&<span className="count">{data.faults.length}</span>}
-          </button>
-        })}
-      </div>
+      <FleetNav/>
       {section==='machines' && <section className="panel fleet-panel">
         <div className="panelHeading"><h2>Machine register</h2><small>Page {data.page}</small></div>
         <form className="fleet-toolbar" method="get" action="/fleet/#machines" onSubmit={e=>{

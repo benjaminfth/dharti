@@ -12,6 +12,7 @@ import {useDrawer} from './useDrawer'
 import {Sidebar,staffLinks,activeStaffLink} from './Navigation'
 import './styles.css'
 import {Fleet} from './Fleet'
+import {FleetNav} from './FleetNav'
 import {Billing} from './Billing'
 import {Statement} from './Statement'
 import {OwnerReport} from './OwnerReport'
@@ -125,9 +126,10 @@ function current(){
 
 function App(){
   const [page,set]=useState(current)
+  const [hash,setHash]=useState(location.hash)
   const drawer=useDrawer()
   useEffect(()=>{
-    const navigate=()=>{set(current());window.scrollTo(0,0)}
+    const navigate=()=>{set(current());setHash(location.hash);window.scrollTo(0,0)}
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
@@ -162,6 +164,7 @@ function App(){
           </div>
       </header>
       <main>
+        {settings && hash === '#equipment' && <FleetNav/>}
         {settings ? <Settings/> : context.counter ? <Counter data={context.counter}/> :
           page==='statement' ? <Statement/> : dated ? <Board page={page}/> :
           <Requests key={page} leads={page==='callbacks'}/>}
@@ -180,7 +183,8 @@ function StaffWorkspace(){
       section.hidden=false
     }
   },[])
-  const title=staffLinks.find(([href])=>href===activeStaffLink)?.[1]??'Staff workspace'
+  const isFleetPage = location.pathname.startsWith('/fleet/')
+  const title = isFleetPage ? 'Fleet' : (staffLinks.find(([href])=>href===activeStaffLink)?.[1]??'Staff workspace')
   return <div className={drawer.open?'shell showing':'shell'}>
     <div className="shade" onClick={drawer.close}/>
     <Sidebar page="" drawer={drawer}/>
@@ -190,7 +194,10 @@ function StaffWorkspace(){
           aria-controls="navigation" aria-expanded={drawer.open} onClick={drawer.show}><Menu/></button>
         <strong>{title}</strong>
       </header>
-      <main>{context.billing ? <Billing data={context.billing} embedded/> : <div ref={content}/>}</main>
+      <main>
+        {isFleetPage && <FleetNav/>}
+        {context.billing ? <Billing data={context.billing} embedded/> : <div ref={content}/>}
+      </main>
     </div>
   </div>
 }
