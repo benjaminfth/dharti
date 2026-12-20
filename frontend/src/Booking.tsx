@@ -1,9 +1,12 @@
 import {useRef} from 'react'
-import {clock,context,day,shortDate,type Intake,type Assignment,type Schedule,type Resource} from './data'
+import {clock,context,day,shortDate,type Intake,type Assignment,type Schedule,type Resource,type Plan,type Followup} from './data'
 import {Command} from './Intake'
 
-function ResourceChoices({kind,data,toolType,selected}:{kind:string,data:Schedule,toolType:string|null,selected?:number}){
-  const items=data.items.filter(unit=>unit.kind===kind && (!toolType||unit.code.startsWith(toolType)))
+function ResourceChoices({kind,data,toolType,serviceCode,selected}:{
+  kind:string,data:Schedule,toolType:string|null,serviceCode?:string,selected?:number
+}){
+  const customType=serviceCode?data.equipment_types.find(t=>t.code===serviceCode && t.code!==t.behavior && t.behavior===kind):undefined
+  const items=data.items.filter(unit=>unit.kind===kind && (!toolType||unit.code.startsWith(toolType)) && (!customType||unit.equipment_type===customType.code))
   const operator=kind==='operator'
   const label=operator?'Operator':data.equipment_types.find(type=>type.code===kind)?.name ?? kind
   const options=(units:Resource[])=>units.map(unit=>
@@ -41,12 +44,14 @@ export function FreeTimes({data,unit}:{data:Schedule,unit:Resource}){
   return <small>{ranges.length?'Free '+ranges.join(', '):'No free time'}</small>
 }
 
-export function Booking({row,data,move}:{row:Intake,data:Schedule,move?:Assignment}){
+export function Booking({row,data,move,plan:customPlan}:{
+  row:Intake,data:Schedule,move?:Assignment,plan?:Plan & {followup?:Followup|null}
+}){
   const selectedDay=useRef(day)
-  const plan=move??context.labels[row.id]
+  const plan=move??customPlan??context.labels[row.id]
   if(!plan)return <p>Refresh to load the latest booking details.</p>
   const url='/requests/'+row.id
-  const followup=move?null:context.labels[row.id]?.followup
+  const followup=move?null:(customPlan?.followup??context.labels[row.id]?.followup)
   return <section className="booking">
     <small>{plan.duration} min work · {plan.travel} min inbound · Finish by {shortDate(row.latest!)} {clock(row.latest!)} IST</small>
     {followup?.parent && <p>Reaper for combine #{followup.parent} · {followup.status}</p>}
@@ -70,8 +75,8 @@ export function Booking({row,data,move}:{row:Intake,data:Schedule,move?:Assignme
     <Command path={url+'/reserve/'} action={move?'Save move':'Reserve'} values={{version:row.version}}>
       <label>Work starts (IST)<input type="datetime-local" name="start" required min={local(row.desired!)}
         max={local(row.latest!)} defaultValue={local(move?.start??row.desired!)}/></label>
-      {data.bundles[row.service!].map(kind=><ResourceChoices key={kind} kind={kind} data={data}
-        toolType={plan.tool_type} selected={move?.codes[kind]}/>)}
+      {(data.bundles[row.service!]??[]).map(kind=><ResourceChoices key={kind} kind={kind} data={data}
+        toolType={plan.tool_type} serviceCode={row.service!} selected={move?.codes[kind]}/>)}
     </Command>}
     {followup?.status!=='Awaiting rate' && <details><summary>Put on weather hold</summary>
       <Command path={url+'/hold/'} action="Hold and release resources" values={{version:row.version,hold:true}}>
@@ -105,7 +110,9 @@ export function GroupAndWeather({data}:{data:Schedule}){
         <label>Group name<input name="name" required maxLength={255}/></label>
         <label>Village<select name="village" required>{context.villages.map(v=>
           <option key={v.id} value={v.id}>{v.name}, {v.district}</option>)}</select></label>
-        <label>Service<select name="service">{Object.keys(data.bundles).map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Service<select name="service">{(data.equipment_types.filter(t=>t.active && t.bookable).length
+          ? data.equipment_types.filter(t=>t.active && t.bookable).map(t=><option key={t.code} value={t.code}>{t.name}</option>)
+          : Object.keys(data.bundles).map(s=><option key={s} value={s}>{s}</option>))}</select></label>
         <label>Agreed rate<input name="rate" required inputMode="decimal" pattern="[0-9]+[.][0-9]{2}"/></label>
       </Command>
       {context.held.length===0 && <small>No requests on hold.</small>}

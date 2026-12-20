@@ -5,7 +5,7 @@ from shared.commands import check_version
 from shared.errors import Problem
 from .bundles import interval
 from .commands import invalid, timestamp
-from .models import Deal, Farmer, Plot, Request, Village, SERVICES
+from .models import Deal, EquipmentType, Farmer, Plot, Request, Village, SERVICES
 
 from .catalog import business
 
@@ -60,9 +60,19 @@ def plot(_, data):
     return row.pk, "created"
 
 
+def resolve_service(code):
+    et = EquipmentType.objects.filter(code=code).first()
+    if et is not None:
+        if not et.active or not et.bookable:
+            invalid("service")
+        return et, et.behavior
+    if code in SERVICES:
+        return None, code
+    invalid("service")
+
+
 def deal(_, data):
-    if data["service"] not in SERVICES:
-        invalid("service")
+    resolve_service(data["service"])
     find(Village, data["village"])
     rate = data["rate"]
     if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", rate) or Decimal(rate) <= 0:
@@ -79,8 +89,7 @@ def queue(row, data):
     if row.channel == "portal" and row.farmer_id != data["farmer"]:
         raise Problem(422, "invalid_measurement", "Keep the verified portal farmer.")
     row.service = data["service"]
-    if row.service not in SERVICES:
-        invalid("service")
+    et, behavior = resolve_service(row.service)
     if followup and (row.service != "reaper" or data["farmer"] != row.farmer_id
                      or data.get("plot") != row.plot_id or data.get("crop") != row.crop):
         invalid("plot")
@@ -106,14 +115,16 @@ def queue(row, data):
             raise Problem(422, "invalid_measurement", "Choose a deal for this service and village.")
         row.deal = agreement
         row.rate = agreement.rate
-    elif row.service == "reaper":
+    elif behavior == "reaper":
         if not re.fullmatch(r"[0-9]{1,14}\.[0-9]{2}", data.get("rate", "")) or Decimal(data["rate"]) <= 0:
             invalid("rate")
         row.rate = Decimal(data["rate"])
     elif "rate" in data:
         invalid("rate")
+    elif et is not None and et.rate is not None:
+        row.rate = et.rate
     else:
-        row.rate = Decimal(getattr(business(), row.service))
+        row.rate = Decimal(getattr(business(), behavior))
     row.desired, row.latest = timestamp(data["desired"]), timestamp(data["latest"])
     row.travel, row.duration = data["travel"], data["duration"]
     interval(row, row.desired)

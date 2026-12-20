@@ -1,9 +1,9 @@
 import {Booking} from './Booking'
-import {Capture,Complete} from './Intake'
-import {useEffect,useState} from 'react'
-import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowRight, X,
+import {Capture,Command,Complete} from './Intake'
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, ArrowLeft, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
-import {clock, context, day, shortDate, when, useRead, type Intake,type Schedule} from './data'
+import {clock, context, day, shortDate, when, useRead, type Assignment, type DispatchItem, type Intake, type Schedule} from './data'
 
 export const icons:Record<string,LucideIcon> = {
   tractor:Tractor, rotavator:Sprout, tool:Wrench, operator:Users, combine:Combine,
@@ -12,6 +12,16 @@ export const icons:Record<string,LucideIcon> = {
 export const label:Record<string,string> = {
   tractor:'Tractor', rotavator:'Rotavator', drill:'Seed drill', tool:'Tool',
   operator:'Operator', combine:'Combine', reaper:'Reaper'
+}
+const stateLabel:Record<string,string> = {
+  queued:'Queued', reserved:'Reserved', running:'Running', out:'Tool out', done:'Done', held:'Held'
+}
+const isDispatched = (state:string) => ['reserved','running','out','done'].includes(state)
+
+function serviceMeta(code:string, types:Schedule['equipment_types']){
+  const found = types.find(t=>t.code===code)
+  const behavior = found?.behavior ?? code
+  return {name: found?.name ?? label[code] ?? code, behavior, Icon: icons[behavior] ?? Tractor}
 }
 
 export function SearchField({value,set,placeholder}:{value:string,set:(s:string)=>void,placeholder:string}){
@@ -35,87 +45,337 @@ export function Feedback({error,retry}:{error?:string,retry:()=>void}){
   return <div className="skeleton" role="status" aria-label="Loading records"><i/><i/><i/></div>
 }
 
-function Row({row,open,toggle,data}:{row:Intake,data:Schedule,open:boolean,toggle:()=>void}){
-  const farmer = context.labels[row.id]
-  const service = row.service!
-  const Icon = icons[service] ?? Tractor
-  const nextDay = when(row.latest!,{dateStyle:'short'}) !== when(day,{dateStyle:'short'})
+interface FarmerGroup {
+  key: string
+  farmerId: number | null
+  name: string
+  village: string
+  phone: string
+  dayRequests: DispatchItem[]
+  allRequests: DispatchItem[]
+}
+
+function toDispatchItem(row: Intake): DispatchItem {
+  const meta = context.labels[row.id]
+  return {
+    ...row,
+    name: meta?.name ?? 'Request #' + row.id,
+    village: meta?.village ?? '',
+    plot_label: meta?.plot ?? null,
+    duration: meta?.duration ?? 120,
+    travel: meta?.travel ?? 30,
+    tool_type: meta?.tool_type ?? null,
+    arrival: meta?.arrival ?? row.desired ?? '',
+    rank: meta?.rank ?? null,
+    followup: meta?.followup ?? null,
+    deal: context.deal_by_request[row.id] ?? null,
+    day: row.desired ? when(row.desired, {year:'numeric', month:'2-digit', day:'2-digit'}).split('/').reverse().join('-') : day,
+  }
+}
+
+function toAssignment(item: DispatchItem): Assignment {
+  return {
+    ...item,
+    earlier: item.earlier ?? [],
+    codes: item.codes ?? {},
+    start: item.start ?? item.desired!,
+  }
+}
+
+function groupByFarmer(items: DispatchItem[]): FarmerGroup[] {
+  const groups: FarmerGroup[] = []
+  const byKey = new Map<string, FarmerGroup>()
+  for (const item of items) {
+    const key = item.farmer != null ? 'f:' + item.farmer : 'r:' + item.id
+    let group = byKey.get(key)
+    if (!group) {
+      const farmerHistory = item.farmer != null ? context.farmer_requests[String(item.farmer)] : undefined
+      group = {
+        key,
+        farmerId: item.farmer,
+        name: item.name,
+        village: item.village,
+        phone: item.phone,
+        dayRequests: [],
+        allRequests: farmerHistory?.length ? farmerHistory : [],
+      }
+      byKey.set(key, group)
+      groups.push(group)
+    }
+    group.dayRequests.push(item)
+  }
+  for (const group of groups) {
+    if (!group.allRequests.length) group.allRequests = group.dayRequests
+  }
+  return groups
+}
+
+function RemoteDaySchedule({targetDay,children}:{
+  targetDay:string,children:(schedule:Schedule)=>React.ReactNode
+}){
+  const {data,error,retry} = useRead<Schedule>('/api/board/?day='+targetDay)
+  if(!data) return <Feedback error={error} retry={retry}/>
+  return <>{children(data)}</>
+}
+
+function RequestDaySchedule({targetDay,fallback,children}:{
+  targetDay:string|null|undefined,fallback:Schedule,children:(schedule:Schedule)=>React.ReactNode
+}){
+  if(!targetDay || targetDay === day) return <>{children(fallback)}</>
+  return <RemoteDaySchedule targetDay={targetDay}>{children}</RemoteDaySchedule>
+}
+
+function RequestFormPanel({item,data}:{item:DispatchItem,data:Schedule}){
+  const service = item.service!
+  const {name:serviceName, behavior, Icon} = serviceMeta(service, data.equipment_types)
+  const isSlotBased = isDispatched(item.state)
+  const startIso = isSlotBased && item.start ? item.start : item.desired!
+  const endIso = isSlotBased && item.end ? item.end : item.latest!
+  const targetDay = isSlotBased ? (item.slot_day ?? item.day) : item.day
+  const nextDay = when(endIso,{dateStyle:'short'}) !== when(startIso,{dateStyle:'short'})
+  const otherDay = targetDay && targetDay !== day
+
   return <>
-    <tr className={open?'expanded':''} onClick={toggle}>
-      <td className="ref">#{row.id}</td>
-      <td><button id={'booking-'+row.id} className="name" aria-expanded={open}>{farmer?.name ?? 'Request #'+row.id}</button>
-        <small>{farmer?.village}</small>
-        {farmer?.followup && <small className="followup">{farmer.followup.status}</small>}</td>
-      <td><span className={'service '+service}><Icon size={17}/>{label[service] ?? service}</span></td>
-      <td>{clock(row.desired!)} – {clock(row.latest!)}{nextDay && <small>Ends {shortDate(row.latest!)}</small>}</td>
-      <td aria-hidden="true">{open?<ChevronDown/>:<ChevronRight/>}</td>
-    </tr>
-    {open && <tr className="details"><td colSpan={5}>
-      <div><a href={'tel:'+row.phone}><Phone size={15}/>{row.phone}</a>
-        {farmer?.plot && <span>Plot · {farmer.plot}</span>}
-        {row.crop && <span>Crop · {row.crop}</span>}
-        <span>Source · {row.channel}</span>
-      </div>
-      {farmer && <small>Service rank {farmer.rank} · Received {shortDate(farmer.arrival)} {clock(farmer.arrival)} IST</small>}
-      <Booking row={row} data={data}/>
-    </td></tr>}
+    <div className="farmerFormMeta">
+      <span className="ref">#{item.id}</span>
+      <span className={'statePill '+item.state}>{stateLabel[item.state] ?? item.state}</span>
+      <span className={'service '+behavior}><Icon size={17}/>{serviceName}</span>
+      <span>{shortDate(startIso)} · {clock(startIso)} – {clock(endIso)}{nextDay ? ` (Ends ${shortDate(endIso)})` : ''}</span>
+      {item.plot_label && <span>Plot · {item.plot_label}</span>}
+      {item.crop && <span>Crop · {item.crop}</span>}
+      <span>Source · {item.channel}</span>
+      {item.resources?.length ? <span>Assigned · <strong>{item.resources.join(', ')}</strong></span> : null}
+      {item.rank && <small>Service rank {item.rank} · Received {shortDate(item.arrival)} {clock(item.arrival)} IST</small>}
+      {otherDay && <a className="openDayLink" href={'/board/?day='+targetDay}>Open {shortDate(startIso)} board →</a>}
+    </div>
+
+    <div className="farmerFormBody">
+      {item.state==='queued' && <RequestDaySchedule targetDay={targetDay} fallback={data}>
+        {schedule=><Booking key={item.id} row={item} data={schedule}
+          plan={{duration:item.duration,travel:item.travel,tool_type:item.tool_type,followup:item.followup}}/>}
+      </RequestDaySchedule>}
+
+      {item.state==='reserved' && <>
+        {!!item.earlier?.length && <details className="earlierCheck">
+          <summary>Earlier requests at this time · current check ({item.earlier.length})</summary>
+          {item.earlier.map(reason=><small key={reason}>{reason}</small>)}
+        </details>}
+        <RequestDaySchedule targetDay={targetDay} fallback={data}>
+          {schedule=><Booking key={item.id} row={item} move={toAssignment(item)} data={schedule}/>}
+        </RequestDaySchedule>
+      </>}
+
+      {item.state==='held' && <section className="booking">
+        <p>This request is currently on weather hold.</p>
+        <Command path={'/requests/'+item.id+'/hold/'} action="Return to queue" values={{version:item.version,hold:false}}>
+          <label>Reason<input required name="reason" maxLength={255}/></label>
+        </Command>
+        <details><summary>Cancel request</summary>
+          <Command path={'/requests/'+item.id+'/cancel/'} action="Confirm cancellation" values={{version:item.version}}>
+            <label>Reason<input required name="reason" maxLength={255}/></label>
+          </Command>
+        </details>
+      </section>}
+
+      {(item.state==='running' || item.state==='out' || item.state==='done') && <section className="booking">
+        <p>{item.state==='done' ? 'Completed work.' : item.state==='out' ? 'Tool currently checked out.' : 'Work is currently running in the field.'}</p>
+        <small>{item.duration} min work · {item.travel} min inbound{item.resources?.length ? ` · Resources: ${item.resources.join(', ')}` : ''}</small>
+      </section>}
+    </div>
   </>
 }
 
+function FarmerRow({group,types,open}:{group:FarmerGroup,types:Schedule['equipment_types'],open:()=>void}){
+  const items = context.is_past ? group.dayRequests : group.allRequests
+  const primary = group.dayRequests[0]
+  const followups = items.map(r=>r.followup).filter(Boolean)
+  const services = Array.from(new Set(items.map(r=>r.service!).filter(Boolean)))
+  const queuedCount = items.filter(r=>r.state==='queued').length
+  const dispatchedCount = items.filter(r=>isDispatched(r.state)).length
+  const heldCount = items.filter(r=>r.state==='held').length
+  const timeItem = group.dayRequests[0]
+  const startIso = isDispatched(timeItem.state) && timeItem.start ? timeItem.start : timeItem.desired!
+  const endIso = isDispatched(timeItem.state) && timeItem.end ? timeItem.end : timeItem.latest!
+  const nextDay = when(endIso,{dateStyle:'short'}) !== when(day,{dateStyle:'short'})
+  return <tr onClick={open}>
+    <td className="ref">#{primary.id}{items.length>1 && <small>+{items.length-1} more</small>}</td>
+    <td><button type="button" id={'booking-'+primary.id} className="name">{group.name}</button>
+      {group.village && <small>{group.village}</small>}
+      <div className="rowBadges">
+        {queuedCount>0 && <span className="statePill queued">{queuedCount>1?`${queuedCount} queued`:'Queued'}</span>}
+        {dispatchedCount>0 && <span className="statePill reserved">{dispatchedCount>1?`${dispatchedCount} dispatched`:stateLabel[items.find(r=>isDispatched(r.state))!.state]}</span>}
+        {heldCount>0 && <span className="statePill held">{heldCount>1?`${heldCount} held`:'Held'}</span>}
+      </div>
+      {followups.length>0 && <small className="followup">{followups[0]!.status}{followups.length>1 ? ` (+${followups.length-1})` : ''}</small>}</td>
+    <td><div className="serviceList">{services.map(service=>{
+      const {name:serviceName, behavior, Icon} = serviceMeta(service, types)
+      return <span key={service} className={'service '+behavior}><Icon size={17}/>{serviceName}</span>
+    })}</div>{items.length>1 && <small>{items.length} requests</small>}</td>
+    <td>{clock(startIso)} – {clock(endIso)}{nextDay && <small>Ends {shortDate(endIso)}</small>}</td>
+    <td aria-hidden="true"><ChevronRight/></td>
+  </tr>
+}
+
+function FarmerFormView({group,data,activeId,selectRequest,back}:{
+  group:FarmerGroup,data:Schedule,activeId:number,selectRequest:(id:number)=>void,back:()=>void
+}){
+  const requests = group.allRequests
+  const active = requests.find(r=>r.id===activeId) ?? group.dayRequests[0] ?? requests[0]
+  const backRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(()=>{
+    backRef.current?.focus()
+  },[group.key])
+
+  useEffect(()=>{
+    function onKey(e:KeyboardEvent){
+      if(e.key==='Escape') back()
+    }
+    window.addEventListener('keydown',onKey)
+    return ()=>window.removeEventListener('keydown',onKey)
+  },[back])
+
+  return <section className="panel queue farmerForm" aria-label={`Booking form for ${group.name}`}>
+    <div className="farmerFormHeader">
+      <button ref={backRef} type="button" className="outline backBtn" onClick={back}>
+        <ArrowLeft size={16}/>Back to queue
+      </button>
+      <div className="farmerIdentity">
+        <h2>{group.name} <span className="count">{requests.length} {requests.length===1?'request':'requests'}</span></h2>
+        <div className="farmerContacts">
+          {group.village && <span>{group.village}</span>}
+          <a href={'tel:'+group.phone}><Phone size={15}/>{group.phone}</a>
+        </div>
+      </div>
+    </div>
+
+    <div className="requestTabs" role="tablist" aria-label="Farmer requests">
+      {requests.map(r=>{
+        const {name:serviceName, behavior, Icon:SvcIcon} = serviceMeta(r.service!, data.equipment_types)
+        const selected = r.id===active.id
+        const startIso = isDispatched(r.state) && r.start ? r.start : r.desired!
+        const endIso = isDispatched(r.state) && r.end ? r.end : r.latest!
+        return <button key={r.id} type="button" role="tab" aria-selected={selected}
+          className={selected?'requestTab active':'requestTab'} onClick={()=>selectRequest(r.id)}>
+          <span className="ref">#{r.id}</span>
+          <span className={'statePill '+r.state}>{stateLabel[r.state] ?? r.state}</span>
+          <span className={'service '+behavior}><SvcIcon size={15}/>{serviceName}</span>
+          <span className="tabTime">{shortDate(startIso)} · {clock(startIso)} – {clock(endIso)}</span>
+          {r.followup && <small className="followup">{r.followup.status}</small>}
+        </button>
+      })}
+    </div>
+
+    <RequestFormPanel key={active.id} item={active} data={data}/>
+  </section>
+}
+
 export function Queue({data}:{data:Schedule}){
-  const rows=data.queue
   const [term,search] = useState('')
   const [deal,chooseDeal] = useState(0)
   const [kind,filter] = useState('')
+  const [statusFilter,setStatusFilter] = useState<'all'|'queued'|'dispatched'>('all')
   const [page,go] = useState(1)
-  const [expanded,expand] = useState<number>()
+  const [selected,selectFarmer] = useState<{key:string,requestId:number}|null>(null)
+  const returnFocusId = useRef<number|null>(null)
+
+  const dayItems = useMemo(()=>{
+    if(context.is_past) return context.dispatched
+    const byId = new Map<number,DispatchItem>()
+    for(const q of data.queue) byId.set(q.id, toDispatchItem(q))
+    for(const d of context.dispatched) byId.set(d.id, d)
+    return Array.from(byId.values()).sort((a,b)=>a.arrival.localeCompare(b.arrival) || a.id-b.id)
+  },[data.queue])
+
   useEffect(()=>{
     function openFollowup(){
       const id=Number(location.hash.match(/^#followup-(\d+)$/)?.[1])
       if(!context.attention.some(r=>r.id===id && r.day===day))return
-      const index=rows.findIndex(r=>r.id===id)
+      const allGroups = groupByFarmer(dayItems)
+      const index=allGroups.findIndex(g=>g.allRequests.some(r=>r.id===id) || g.dayRequests.some(r=>r.id===id))
       if(index<0)return
-      search('');filter('');chooseDeal(0);go(Math.floor(index/8)+1);expand(id)
-      requestAnimationFrame(()=>document.getElementById('booking-'+id)?.focus())
+      search('');filter('');chooseDeal(0);setStatusFilter('all');go(Math.floor(index/8)+1)
+      returnFocusId.current = allGroups[index].dayRequests[0].id
+      selectFarmer({key:allGroups[index].key, requestId:id})
     }
     openFollowup()
     window.addEventListener('hashchange',openFollowup)
     return ()=>window.removeEventListener('hashchange',openFollowup)
-  },[rows])
-  const matching = rows.filter(row=>{
-    const who = context.labels[row.id]
-    return (!deal || context.deal_by_request[row.id]===deal) && (!kind || row.service===kind) &&
-      [who?.name,who?.village,'#'+row.id,row.phone].some(s=>s?.toLowerCase().includes(term.toLowerCase().trim()))
+  },[dayItems])
+
+  const matching = dayItems.filter(item=>{
+    if(!context.is_past){
+      if(statusFilter==='queued' && item.state!=='queued') return false
+      if(statusFilter==='dispatched' && !isDispatched(item.state)) return false
+    }
+    if(deal && item.deal!==deal && context.deal_by_request[item.id]!==deal) return false
+    if(kind && item.service!==kind) return false
+    const q = term.toLowerCase().trim()
+    if(!q) return true
+    const extraIds = item.farmer!=null ? (context.farmer_requests[String(item.farmer)] ?? []).map(r=>'#'+r.id) : []
+    return [item.name,item.village,'#'+item.id,item.phone,...extraIds].some(s=>s?.toLowerCase().includes(q))
   })
-  const start=(page-1)*8
-  function reset(){go(1); expand(undefined)}
+  const groups = groupByFarmer(matching)
+  const totalPages = Math.max(1, Math.ceil(groups.length/8))
+  const currentPage = Math.min(page, totalPages)
+  const start=(currentPage-1)*8
+  function reset(){go(1); selectFarmer(null)}
+
+  const closeForm = useCallback(()=>{
+    const focusId = returnFocusId.current
+    selectFarmer(null)
+    requestAnimationFrame(()=>{
+      if(focusId) document.getElementById('booking-'+focusId)?.focus()
+    })
+  },[])
+
+  const activeGroup = selected ? groups.find(g=>g.key===selected.key) : undefined
+  if(activeGroup && selected){
+    return <FarmerFormView group={activeGroup} data={data} activeId={selected.requestId}
+      selectRequest={id=>selectFarmer({key:activeGroup.key, requestId:id})} back={closeForm}/>
+  }
+
+  const serviceChoices = data.equipment_types.filter(t=>t.active && t.bookable)
   return <section className="panel queue">
-    <div className="panelHeading"><h2>Booking queue <span className="count">{matching.length}</span></h2>
-      <span className="muted">Oldest first</span></div>
-    <div className="filters">
-      <SearchField value={term} set={v=>{search(v);reset()}} placeholder="Search farmer, village or ID"/>
-      <label className="select"><select aria-label="Filter by service" value={kind} onChange={e=>{filter(e.target.value);reset()}}>
-        <option value="">All services</option>
-        {Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}
-      </select><ChevronDown size={16}/></label>
+    {context.overruns.map(id=><p role="alert" className="overrunBanner" key={id}>Request #{id} is past its slot. Check the active work before handoff.</p>)}
+    <div className="panelHeading">
+      <h2>{context.is_past ? 'Assigned dispatches' : 'Dispatch queue'} <span className="count">{groups.length}</span></h2>
+      <span className="muted">{context.is_past ? 'Previous date · Assigned only' : 'Queued & dispatched · Oldest first'}</span>
     </div>
     <div className="filters">
+      <SearchField value={term} set={v=>{search(v);reset()}} placeholder="Search farmer, village or ID"/>
+      {!context.is_past && <label className="select"><select aria-label="Filter by status" value={statusFilter}
+        onChange={e=>{setStatusFilter(e.target.value as 'all'|'queued'|'dispatched');reset()}}>
+        <option value="all">Queued &amp; dispatched</option>
+        <option value="queued">Queued only</option>
+        <option value="dispatched">Dispatched only</option>
+      </select><ChevronDown size={16}/></label>}
+      <label className="select"><select aria-label="Filter by service" value={kind} onChange={e=>{filter(e.target.value);reset()}}>
+        <option value="">All services</option>
+        {(serviceChoices.length ? serviceChoices.map(t=><option key={t.code} value={t.code}>{t.name}</option>)
+          : Object.entries(label).filter(([k])=>!['tractor','operator'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>))}
+      </select><ChevronDown size={16}/></label>
+    </div>
+    {!context.is_past && <div className="filters">
       <label>Group deal <select value={deal} onChange={e=>{chooseDeal(+e.target.value);reset()}}>
         <option value={0}>All groups</option>
         {context.deals.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
       </select></label>
-    </div>
-    {matching.length ? <>
+    </div>}
+    {groups.length ? <>
       <table className="bookings">
-        <thead><tr><th>ID</th><th>Farmer</th><th>Service</th><th>Requested time</th><th aria-label="Details"/></tr></thead>
-        <tbody>{matching.slice(start,start+8).map(row=><Row data={data} key={row.id} row={row} open={expanded===row.id}
-          toggle={()=>expand(row.id===expanded?undefined:row.id)}/>)}</tbody>
+        <thead><tr><th>ID</th><th>Farmer</th><th>Service</th><th>Time</th><th aria-label="Form"/></tr></thead>
+        <tbody>{groups.slice(start,start+8).map(group=><FarmerRow key={group.key} group={group} types={data.equipment_types}
+          open={()=>{
+            returnFocusId.current = group.dayRequests[0].id
+            selectFarmer({key:group.key, requestId:group.dayRequests[0].id})
+          }}/>)}</tbody>
       </table>
-      <footer><span>{start+1}–{Math.min(start+8,matching.length)} of {matching.length}</span>
-        <Pager page={page} go={p=>{go(p);expand(undefined)}} more={start+8<matching.length}/></footer>
-    </>:<div className="empty">{rows.length ?
-      <>No requests match your search.<button className="outline" onClick={()=>{search('');filter('');chooseDeal(0);reset()}}>Clear filters</button></> :
-      'No requests start on this day. Choose another date to check the queue.'}</div>}
+      <footer><span>{start+1}–{Math.min(start+8,groups.length)} of {groups.length}{matching.length>groups.length ? ` (${matching.length} on day)` : ''}</span>
+        <Pager page={currentPage} go={p=>{go(p);selectFarmer(null)}} more={start+8<groups.length}/></footer>
+    </>:<div className="empty">{dayItems.length ?
+      <>No entries match your search.<button className="outline" onClick={()=>{search('');filter('');chooseDeal(0);setStatusFilter('all');reset()}}>Clear filters</button></> :
+      (context.is_past ? 'No assigned dispatches on this date.' : 'No queued or dispatched requests on this day.')}</div>}
   </section>
 }
 

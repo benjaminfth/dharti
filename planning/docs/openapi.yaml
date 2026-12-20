@@ -1216,12 +1216,7 @@ paths:
                   minimum: 1
                 service:
                   type: string
-                  enum:
-                  - rotavator
-                  - drill
-                  - combine
-                  - reaper
-                  - tool
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
                 rate:
                   type: string
                   pattern: ^\d{1,14}\.\d{2}$
@@ -1336,12 +1331,7 @@ paths:
                   maxLength: 255
                 service:
                   type: string
-                  enum:
-                  - rotavator
-                  - drill
-                  - combine
-                  - reaper
-                  - tool
+                  pattern: '^[a-z][a-z0-9_-]{0,31}$'
                 tool_type:
                   type: string
                   enum:
@@ -4887,6 +4877,10 @@ paths:
                 name: {type: string, minLength: 1, maxLength: 80}
                 behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
                 position: {type: integer, minimum: 1, maximum: 2147483647}
+                bookable: {type: boolean}
+                requires_tractor: {type: boolean}
+                requires_operator: {type: boolean}
+                rate: {type: string, maxLength: 255}
       responses:
         '200':
           description: Saved
@@ -4922,6 +4916,10 @@ paths:
                 name: {type: string, minLength: 1, maxLength: 80}
                 position: {type: integer, minimum: 1, maximum: 2147483647}
                 active: {type: boolean}
+                bookable: {type: boolean}
+                requires_tractor: {type: boolean}
+                requires_operator: {type: boolean}
+                rate: {type: string, maxLength: 255}
       responses:
         '200':
           description: Saved
@@ -5084,6 +5082,7 @@ paths:
                 version: {type: integer, minimum: 1}
                 name: {type: string, minLength: 1, maxLength: 255}
                 phone: {type: string}
+                tractor: {type: string, minLength: 1, maxLength: 255}
                 rotavator: {type: string, minLength: 1, maxLength: 255}
                 drill: {type: string, minLength: 1, maxLength: 255}
                 combine: {type: string, minLength: 1, maxLength: 255}
@@ -5195,7 +5194,7 @@ components:
     EquipmentType:
       type: object
       additionalProperties: false
-      required: [id, code, name, behavior, position, active, version]
+      required: [id, code, name, behavior, position, active, bookable, requires_tractor, requires_operator, rate, version]
       properties:
         id: {type: integer, minimum: 1}
         code: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$'}
@@ -5203,6 +5202,10 @@ components:
         behavior: {$ref: '#/components/schemas/EquipmentBehavior'}
         position: {type: integer, minimum: 1}
         active: {type: boolean}
+        bookable: {type: boolean}
+        requires_tractor: {type: boolean}
+        requires_operator: {type: boolean}
+        rate: {type: string, maxLength: 255}
         version: {type: integer, minimum: 1}
     Settings_resources:
       type: object
@@ -5239,11 +5242,12 @@ components:
     BusinessSettings:
       type: object
       additionalProperties: false
-      required: [version, name, phone, rotavator, drill, combine, tool]
+      required: [version, name, phone, tractor, rotavator, drill, combine, tool]
       properties:
         version: {type: integer, minimum: 1}
         name: {type: string, minLength: 1, maxLength: 255}
         phone: {type: string}
+        tractor: {type: string, minLength: 1, maxLength: 255}
         rotavator: {type: string, minLength: 1, maxLength: 255}
         drill: {type: string, minLength: 1, maxLength: 255}
         combine: {type: string, minLength: 1, maxLength: 255}
@@ -5494,7 +5498,7 @@ components:
           reason: booking}
         queue: []
         equipment_types:
-        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, version: 1}
+        - {id: 1, code: tractor, name: Tractor, behavior: tractor, position: 10, active: true, bookable: true, requires_tractor: false, requires_operator: false, rate: '', version: 1}
         bundles: {rotavator: [tractor, rotavator, operator]}
       type: object
       additionalProperties: false
