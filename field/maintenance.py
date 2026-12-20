@@ -3,6 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.db.models import Sum
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
@@ -36,8 +37,13 @@ def service_machine(*, actor_id, machine_id, token, payload):
         if due >= Decimal("10000000000"):
             raise Problem(422, "invalid_measurement", "The next due meter exceeds the supported range.")
         record = Service.objects.create(machine=machine, mechanic=actor, **values)
+        now = timezone.now()
         machine.due = due
-        machine.save(update_fields=["due"])
+        machine.last_service_meter = machine.meter
+        machine.last_service_at = now
+        machine.save(update_fields=["due", "last_service_meter", "last_service_at"])
+        from .fleet_services import sync_alerts
+        sync_alerts(machine)
         return record.pk, "serviced"
 
     return execute(actor_id=actor_id, roles="MO", token=token, action="service",
@@ -68,8 +74,11 @@ def move_part(*, actor_id, part_id, token, payload):
         balance = Movement.objects.filter(part=part).aggregate(total=Sum("delta", default=0))["total"]
         if balance + delta < 0:
             raise Problem(409, "insufficient_stock", "There are not enough units on hand.")
-        movement = Movement.objects.create(part=part, delta=delta, reason=reason.strip(),
-                                           service_id=service_id)
+        movement_kind = "issue" if delta < 0 and service_id is not None else "receipt" if delta > 0 else "adjustment"
+        movement = Movement.objects.create(
+            part=part, delta=delta, kind=movement_kind, unit_cost=part.unit_cost,
+            reason=reason.strip(), service_id=service_id, recorded_by=actor,
+        )
         return movement.pk, "recorded"
 
     return execute(actor_id=actor_id, roles="MO", token=token, action="part_move",

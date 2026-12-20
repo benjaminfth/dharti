@@ -57,8 +57,14 @@ def finish_visit(*, actor_id, job_id, token, data, files, complete, post_work):
         visit.photo = evidence["photo"]
         visit.state = "signed"
         visit.save(update_fields=["end", "assent", "final", "idle", "acres", "photo", "state"])
+        previous_meter = machine.meter
         machine.meter = visit.final
         machine.save(update_fields=["meter"])
+        from .fleet_services import record_meter_log
+        record_meter_log(
+            machine=machine, previous=previous_meter, new=visit.final,
+            source="job", actor=actor, job=visit, reason=f"Job #{visit.pk} completed",
+        )
         complete(visit.request)
         post_work(visit)
         return visit.pk, visit.state

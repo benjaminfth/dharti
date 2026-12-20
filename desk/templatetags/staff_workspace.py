@@ -9,7 +9,7 @@ register = template.Library()
 @register.simple_tag(takes_context=True)
 def staff_dashboard(context):
     request = context["request"]
-    return {"serverPage": True, "role": require_role(request.user, "DO"),
+    return {"serverPage": True, "role": require_role(request.user, "MDO"),
             "username": request.user.username, "expires": request.session.get_expiry_date()}
 
 

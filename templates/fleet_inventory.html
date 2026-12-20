@@ -1,0 +1,126 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section">
+  <div class="erp-header">
+    <div>
+      <h1>Spare parts inventory</h1>
+      <p class="erp-sub">Manage parts stock, reorder thresholds, and stock movements</p>
+    </div>
+  </div>
+
+  <div class="erp-metrics">
+    <div class="erp-metric"><span>Active parts</span><strong>{{ total_parts }}</strong></div>
+    <div class="erp-metric erp-metric-warn"><span>Low stock</span><strong>{{ low_stock }}</strong></div>
+    <div class="erp-metric erp-metric-danger"><span>Out of stock</span><strong>{{ out_of_stock }}</strong></div>
+    <div class="erp-metric"><span>Stock valuation</span><strong>₹{{ total_value }}</strong></div>
+  </div>
+
+  <div class="erp-card">
+    <form method="get" class="erp-filterbar">
+      <input name="q" value="{{ q }}" placeholder="Search SKU, name, category, or machine">
+      <select name="status" aria-label="Filter by stock status">
+        <option value="">All statuses</option>
+        <option value="in_stock"{% if status_filter == 'in_stock' %} selected{% endif %}>In stock</option>
+        <option value="low_stock"{% if status_filter == 'low_stock' %} selected{% endif %}>Low stock</option>
+        <option value="out_of_stock"{% if status_filter == 'out_of_stock' %} selected{% endif %}>Out of stock</option>
+      </select>
+      <button type="submit" class="erp-btn-outline">Filter</button>
+      {% if q or status_filter %}<a class="erp-btn-outline" href="/fleet/inventory/">Clear</a>{% endif %}
+      {% if can_manage %}
+        <button type="button" class="erp-btn-primary" id="inv-open-modal" style="margin-left:auto">+ Add Spare Part</button>
+      {% endif %}
+    </form>
+
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>SKU</th><th>Part name</th><th>Compatible</th><th>Available</th><th>Minimum</th><th>Unit cost</th><th>Status</th><th class="col-actions">Action</th></tr></thead>
+      <tbody>
+        {% for p in parts %}
+        <tr>
+          <td class="mono"><strong><a class="erp-name" href="/fleet/inventory/{{ p.pk }}/">{{ p.sku }}</a></strong></td>
+          <td>{{ p.label }}<small>{{ p.category }}</small></td>
+          <td>{{ p.compatible_types|default:"All" }}</td>
+          <td class="mono"><strong>{{ p.balance }}</strong> {{ p.unit }}</td>
+          <td class="mono">{{ p.minimum }}</td>
+          <td class="mono">₹{{ p.unit_cost }}</td>
+          <td>
+            {% if p.status == "out_of_stock" %}<span class="erp-badge danger">Out of stock</span>
+            {% elif p.status == "low_stock" %}<span class="erp-badge warn">Low stock</span>
+            {% else %}<span class="erp-badge active">In stock</span>{% endif %}
+          </td>
+          <td class="col-actions"><a class="erp-action-link" href="/fleet/inventory/{{ p.pk }}/">Manage</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="8" class="erp-empty-cell">No spare parts found.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  {% if can_manage %}
+  <dialog id="inv-create-dialog" class="erp-dialog" style="max-width:640px">
+    <div class="erp-dialog-head">
+      <h2>Add spare part</h2>
+      <button type="button" class="erp-dialog-close" data-inv-close aria-label="Close">×</button>
+    </div>
+    <form id="inv-create-form" class="erp-dialog-body erp-form">
+      <div id="inv-error" class="erp-alert" role="alert" hidden style="margin:0"></div>
+      <div class="erp-detail-grid">
+        <div class="erp-field"><label>SKU *</label><input name="sku" required maxlength="64" placeholder="e.g. BELT-001"></div>
+        <div class="erp-field"><label>Part name *</label><input name="label" required maxlength="150" placeholder="e.g. Replacement V-Belt"></div>
+        <div class="erp-field"><label>Category</label><input name="category" maxlength="64" placeholder="e.g. Transmission"></div>
+        <div class="erp-field"><label>Compatible equipment</label><input name="compatible_types" maxlength="255" placeholder="e.g. Combine, Tractor"></div>
+        <div class="erp-field"><label>Unit cost (₹)</label><input name="unit_cost" type="number" step="0.01" min="0" value="0.00"></div>
+        <div class="erp-field"><label>Minimum stock threshold</label><input name="minimum" type="number" min="0" value="2"></div>
+        <div class="erp-field"><label>Opening stock</label><input name="opening_stock" type="number" min="0" value="0"></div>
+        <div class="erp-field"><label>Unit</label><input name="unit" maxlength="24" value="unit"></div>
+      </div>
+      <div class="erp-form-actions">
+        <button type="submit" class="erp-btn-primary">Add part</button>
+        <button type="button" class="erp-btn-outline" data-inv-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</div>
+<script>
+(function () {
+  var dlg = document.getElementById('inv-create-dialog');
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#inv-open-modal') && dlg) {
+      var err = document.getElementById('inv-error');
+      if (err) err.hidden = true;
+      dlg.showModal();
+    } else if (e.target.closest('[data-inv-close]') && dlg) {
+      dlg.close();
+    }
+  });
+  document.addEventListener('submit', async function (e) {
+    if (e.target.id !== 'inv-create-form') return;
+    e.preventDefault();
+    var err = document.getElementById('inv-error');
+    if (err) err.hidden = true;
+    var p = {};
+    new FormData(e.target).forEach(function (v, k) { p[k] = v; });
+    var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    var btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      var res = await fetch('/fleet/inventory/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf, 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify(p),
+      });
+      if (res.ok) {
+        if (dlg) dlg.close();
+        location.reload();
+        return;
+      }
+      var d = {}; try { d = await res.json(); } catch (_) {}
+      if (err) { err.textContent = d.message || 'Could not add part.'; err.hidden = false; }
+    } catch (_) {
+      if (err) { err.textContent = 'Network error. Please try again.'; err.hidden = false; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

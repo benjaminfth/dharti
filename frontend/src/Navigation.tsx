@@ -40,7 +40,7 @@ export function Sidebar({page,drawer}:{page:string,drawer:ReturnType<typeof useD
         aria-current={page===key?'page':undefined} onClick={close}><Icon/>{title}{key==='callbacks' && !context.counter && context.leads!==undefined && <span>{context.leads}</span>}</a>)}
       {context.role!=='M' && staffLinks.map(([href,label,Icon])=><a key={href} href={href} aria-current={activeStaffLink===href?'page':undefined} onClick={close}><Icon/>{label}</a>)}
       {context.role!=='M' && <a href="/tools/" aria-current={context.counter?'page':undefined} onClick={close}><ClipboardList/>Tool counter</a>}
-      <a href="/fleet/" aria-current={path==='/fleet/'?'page':undefined} onClick={close}><Tractor/>Fleet</a>
+      <a href="/fleet/" aria-current={path.startsWith('/fleet/')?'page':undefined} onClick={close}><Tractor/>Fleet</a>
       {context.role!=='M' && <a href="/settings/" aria-current={settings?'page':undefined} onClick={close}><SettingsIcon/>{context.role==='O'?'Settings':'Leave'}</a>}
     </nav>
     <Furrows/>

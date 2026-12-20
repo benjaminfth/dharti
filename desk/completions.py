@@ -95,8 +95,14 @@ def submit_completion(*, actor_id, job_id, token, data, files):
         visit.photo = evidence["photo"]
         visit.state = "signed"
         visit.save(update_fields=["end", "assent", "final", "idle", "acres", "photo", "state"])
+        prev_meter = machine.meter
         machine.meter = visit.final
         machine.save(update_fields=["meter"])
+        from field.fleet_services import record_meter_log
+        record_meter_log(
+            machine=machine, previous=prev_meter, new=visit.final,
+            source="job", actor=actor, job=visit, reason=f"Job #{visit.pk} submitted",
+        )
 
         CompletionConfirmation.objects.create(
             request=visit.request,

@@ -1,0 +1,69 @@
+{% extends "staff_workspace.html" %}
+{% block panel %}
+<div class="erp-section erp-section-narrow">
+  <div class="erp-header">
+    <div>
+      <a class="erp-back" href="/fleet/inventory/">← Spare parts inventory</a>
+      <div class="erp-title-row">
+        <h1>{{ part.label }}</h1>
+        {% if part.status == "out_of_stock" %}<span class="erp-badge danger">Out of stock</span>
+        {% elif part.status == "low_stock" %}<span class="erp-badge warn">Low stock</span>
+        {% else %}<span class="erp-badge active">In stock</span>{% endif %}
+      </div>
+      <p class="erp-sub"><span class="mono">{{ part.sku }}</span> · {{ part.balance }} {{ part.unit }} on hand · Minimum {{ part.minimum }} · Unit cost ₹{{ part.unit_cost }}</p>
+    </div>
+  </div>
+  {% if can_manage %}
+  <div id="part-error" class="erp-alert erp-toast" role="alert" hidden></div>
+  <section class="erp-card erp-card-spaced">
+    <div class="erp-card-head"><h2>Record stock movement</h2></div>
+    <form id="part-move-form" class="erp-card-body erp-form">
+      <div class="erp-detail-grid">
+        <div class="erp-field"><label>Quantity (+ receive, - issue) *</label><input name="delta" type="number" step="1" required></div>
+        <div class="erp-field"><label>Reason *</label><input name="reason" maxlength="255" required placeholder="e.g. Received shipment / Used in service"></div>
+        <div class="erp-field"><label>Service reference (optional, for issues)</label><select name="service"><option value="">None</option>{% for s in services %}<option value="{{ s.pk }}">#{{ s.pk }} · {{ s.machine.resource.code }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="erp-form-actions"><button type="submit" class="erp-btn-primary">Record movement</button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="erp-card">
+    <div class="erp-card-head"><h2>Stock movement history</h2><span class="erp-count">{{ movements|length }}</span></div>
+    <div class="erp-table-wrap"><table class="erp-table">
+      <thead><tr><th>Date</th><th>Kind</th><th>Qty</th><th>Unit cost</th><th>Reason</th><th>By</th></tr></thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td>{{ m.created_at|date:"j M Y, g:i A" }}</td>
+          <td><span class="erp-badge muted">{{ m.kind|capfirst }}</span></td>
+          <td class="mono">{% if m.delta > 0 %}+{% endif %}{{ m.delta }}</td>
+          <td class="mono">₹{{ m.unit_cost }}</td>
+          <td>{{ m.reason }}{% if m.service_id %}<small>Service #{{ m.service_id }} ({{ m.service.machine.resource.code }})</small>{% endif %}</td>
+          <td>{{ m.recorded_by.username|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="erp-empty-cell">No stock movements recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+<script>
+document.addEventListener('submit', async function (e) {
+  if (e.target.id !== 'part-move-form') return;
+  e.preventDefault();
+  var err = document.getElementById('part-error');
+  if (err) err.hidden = true;
+  var fd = new FormData(e.target);
+  var p = { delta: Number(fd.get('delta')), reason: String(fd.get('reason')) };
+  if (fd.get('service')) p.service = Number(fd.get('service'));
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var res = await fetch('/parts/{{ part.pk }}/move/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf, 'Idempotency-Key': crypto.randomUUID() },
+    body: JSON.stringify(p),
+  });
+  if (res.ok) { location.reload(); return; }
+  var d = {}; try { d = await res.json(); } catch (_) {}
+  if (err) { err.textContent = d.message || 'Movement failed.'; err.hidden = false; }
+});
+</script>
+{% endblock %}
