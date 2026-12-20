@@ -134,6 +134,68 @@ export const when = (iso:string, options:Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString('en-GB', {timeZone:'Asia/Kolkata', ...options})
 export const clock = (iso:string) => when(iso,{hour:'2-digit', minute:'2-digit'})
 export const shortDate = (iso:string) => when(iso,{day:'numeric', month:'short'})
+
+export interface BookingWindow {
+  startLocal: string
+  duration: number
+  travel: number
+  requestId?: number
+}
+
+export interface AvailabilityWindow {
+  startMs: number
+  endMs: number
+  excludeRequestId?: number
+}
+
+export function currentIstTime(){
+  return new Date(Date.now()+330*60000).toISOString().slice(11,16)
+}
+
+export function compactTime(iso:string){
+  const localTime=new Date(Date.parse(iso)+330*60000)
+  const h24=localTime.getUTCHours(),min=localTime.getUTCMinutes()
+  const period=h24>=12?'pm':'am'
+  const h12=h24%12||12
+  return min?`${h12}:${String(min).padStart(2,'0')}${period}`:`${h12}${period}`
+}
+
+export function conflictLabel(slots:Schedule['slots']){
+  return slots.map(slot=>{
+    if(slot.reason==='leave' && Date.parse(slot.end)-Date.parse(slot.start)>=86400000)return 'On leave'
+    const range=`${compactTime(slot.start)}–${compactTime(slot.end)}`
+    return slot.reason==='leave'?`${range} leave`:range
+  }).join(', ')
+}
+
+export function windowFromLocal(localDatetime:string, durationMin=0, travelMin=0, excludeRequestId?:number): AvailabilityWindow | null {
+  if(localDatetime.length<16)return null
+  const startMs=Date.parse(localDatetime+':00+05:30')
+  if(Number.isNaN(startMs))return null
+  return {
+    startMs: startMs-travelMin*60000,
+    endMs: startMs+durationMin*60000,
+    excludeRequestId,
+  }
+}
+
+export function slotOverlaps(slot:Schedule['slots'][number], win:AvailabilityWindow){
+  const s=Date.parse(slot.start)
+  const e=Date.parse(slot.end)
+  return win.endMs>win.startMs ? (s<win.endMs && e>win.startMs) : (s<=win.startMs && e>win.startMs)
+}
+
+export function resourceStateAt(unit:Resource, slots:Schedule['slots'], win:AvailabilityWindow | null): {
+  status: Resource['status']
+  conflicts: Schedule['slots']
+}{
+  if(unit.status==='inactive')return {status:'inactive', conflicts:[]}
+  if(!win)return {status:unit.status, conflicts:[]}
+  const conflicts=slots.filter(slot=>
+    slot.resource===unit.id && slot.request!==win.excludeRequestId && slotOverlaps(slot, win))
+  if(!conflicts.length)return {status:'available', conflicts:[]}
+  return {status:conflicts.some(slot=>slot.reason==='leave')?'leave':'reserved', conflicts}
+}
 export function shift(iso:string, delta:number) {
   const date = new Date(iso)
   date.setUTCDate(date.getUTCDate()+delta)

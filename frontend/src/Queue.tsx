@@ -3,7 +3,7 @@ import {Capture,Command,Complete} from './Intake'
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {ChevronDown, ChevronRight, ChevronLeft, Search, Phone, Plus, Minus, ArrowLeft, ArrowRight, X,
   Wheat, Tractor, Sprout, Wrench, Users, Scissors, Combine, type LucideIcon} from 'lucide-react'
-import {clock, context, day, shortDate, when, useRead, type Assignment, type DispatchItem, type Intake, type Schedule} from './data'
+import {clock, context, day, shortDate, when, useRead, type Assignment, type BookingWindow, type DispatchItem, type Intake, type Schedule} from './data'
 
 export const icons:Record<string,LucideIcon> = {
   tractor:Tractor, rotavator:Sprout, tool:Wrench, operator:Users, combine:Combine,
@@ -173,7 +173,9 @@ function AddEquipmentPanel({group,data,close}:{group:FarmerGroup,data:Schedule,c
   </div>
 }
 
-function RequestFormPanel({item,data}:{item:DispatchItem,data:Schedule}){
+function RequestFormPanel({item,data,onWindowChange}:{
+  item:DispatchItem,data:Schedule,onWindowChange?:(win:BookingWindow|null)=>void
+}){
   const isSlotBased = isDispatched(item.state)
   const startIso = isSlotBased && item.start ? item.start : item.desired!
   const targetDay = isSlotBased ? (item.slot_day ?? item.day) : item.day
@@ -191,7 +193,7 @@ function RequestFormPanel({item,data}:{item:DispatchItem,data:Schedule}){
 
     <div className="farmerFormBody">
       {item.state==='queued' && <RequestDaySchedule targetDay={targetDay} fallback={data}>
-        {schedule=><Booking key={item.id} row={item} data={schedule}
+        {schedule=><Booking key={item.id} row={item} data={schedule} onWindowChange={onWindowChange}
           plan={{duration:item.duration,travel:item.travel,tool_type:item.tool_type,followup:item.followup}}/>}
       </RequestDaySchedule>}
 
@@ -201,7 +203,7 @@ function RequestFormPanel({item,data}:{item:DispatchItem,data:Schedule}){
           {item.earlier.map(reason=><small key={reason}>{reason}</small>)}
         </details>}
         <RequestDaySchedule targetDay={targetDay} fallback={data}>
-          {schedule=><Booking key={item.id} row={item} move={toAssignment(item)} data={schedule}/>}
+          {schedule=><Booking key={item.id} row={item} move={toAssignment(item)} data={schedule} onWindowChange={onWindowChange}/>}
         </RequestDaySchedule>
       </>}
 
@@ -256,8 +258,9 @@ function FarmerRow({group,types,open}:{group:FarmerGroup,types:Schedule['equipme
   </tr>
 }
 
-function FarmerFormView({group,data,activeId,selectRequest,back}:{
-  group:FarmerGroup,data:Schedule,activeId:number,selectRequest:(id:number)=>void,back:()=>void
+function FarmerFormView({group,data,activeId,selectRequest,back,onWindowChange}:{
+  group:FarmerGroup,data:Schedule,activeId:number,selectRequest:(id:number)=>void,back:()=>void,
+  onWindowChange?:(win:BookingWindow|null)=>void
 }){
   const requests = group.allRequests
   const active = requests.find(r=>r.id===activeId) ?? group.dayRequests[0] ?? requests[0]
@@ -333,11 +336,11 @@ function FarmerFormView({group,data,activeId,selectRequest,back}:{
       </Command>
     </div>}
 
-    <RequestFormPanel key={active.id} item={active} data={data}/>
+    <RequestFormPanel key={active.id} item={active} data={data} onWindowChange={onWindowChange}/>
   </section>
 }
 
-export function Queue({data}:{data:Schedule}){
+export function Queue({data,onWindowChange}:{data:Schedule,onWindowChange?:(win:BookingWindow|null)=>void}){
   const [term,search] = useState('')
   const [deal,chooseDeal] = useState(0)
   const [kind,filter] = useState('')
@@ -401,7 +404,8 @@ export function Queue({data}:{data:Schedule}){
   const activeGroup = selected ? groups.find(g=>g.key===selected.key) : undefined
   if(activeGroup && selected){
     return <FarmerFormView group={activeGroup} data={data} activeId={selected.requestId}
-      selectRequest={id=>selectFarmer({key:activeGroup.key, requestId:id})} back={closeForm}/>
+      selectRequest={id=>selectFarmer({key:activeGroup.key, requestId:id})} back={closeForm}
+      onWindowChange={onWindowChange}/>
   }
 
   const serviceChoices = data.equipment_types.filter(t=>t.active && t.bookable)

@@ -1,19 +1,21 @@
 import {useState} from 'react'
 import {AlertTriangle, ArrowRight, CheckCircle2, IndianRupee, Layers, Tractor, TrendingUp} from 'lucide-react'
-import {context, day, shortDate, when, type Schedule} from './data'
+import {context, day, resourceStateAt, shortDate, when, type AvailabilityWindow, type Schedule} from './data'
 import {icons, label} from './Queue'
 import {inr} from './Statement'
 
 const isDispatched = (state:string) => ['reserved','running','out','done'].includes(state)
 
-export function OwnerOverview({data}:{data:Schedule}){
+export function OwnerOverview({data,evalWindow,evalLabel}:{
+  data:Schedule, evalWindow?:AvailabilityWindow|null, evalLabel?:string
+}){
   const [villageTab,setVillageTab] = useState<'dues'|'demand'>('dues')
   const summary = context.owner_summary
   if(!summary) return null
 
   const {day_stats, week_series, top_villages, finances, operations} = summary
   const dayTotal = day_stats.queued + day_stats.dispatched + day_stats.done
-  const freeEquipment = data.items.filter(u=>u.kind!=='operator' && u.status==='available').length
+  const freeEquipment = data.items.filter(u=>u.kind!=='operator' && resourceStateAt(u,data.slots,evalWindow ?? null).status==='available').length
   const totalEquipment = data.items.filter(u=>u.kind!=='operator').length
 
   const attentionRows = [
@@ -76,6 +78,7 @@ export function OwnerOverview({data}:{data:Schedule}){
         <div className="kpi-top"><span>Fleet readiness</span><Tractor size={16}/></div>
         <strong>{freeEquipment} <small>/ {totalEquipment} free</small></strong>
         <div className="kpi-sub">
+          {evalLabel && <span>{evalLabel}</span>}
           <span>{operations.running_jobs} running now</span>
           <span>{operations.machines_down} down · {operations.service_due} service due</span>
         </div>
